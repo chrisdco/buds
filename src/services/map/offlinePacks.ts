@@ -79,15 +79,29 @@ export async function ensureTripPack(lat: number, lng: number): Promise<void> {
   }
 }
 
-/** Drop the trip pack (room teardown). Never throws. */
+/**
+ * Drop the trip pack (room teardown). Also sweeps packs left by an earlier
+ * app run (the id above only lives in memory), so a trip's tiles never
+ * outlive it. Never throws.
+ */
 export async function clearTripPack(): Promise<void> {
   activeKey = null;
-  if (!activePackId) return;
-  const id = activePackId;
   activePackId = null;
+  await deleteStaleTripPacks();
+}
+
+// MapLibre's browse cache (tiles seen while panning, separate from the trip
+// pack) defaults to 50 MB. 25 MB still holds a city's worth of tiles.
+const AMBIENT_CACHE_BYTES = 25 * 1024 * 1024;
+let cacheConfigured = false;
+
+/** Cap the browse cache once per launch. Never throws. */
+export async function configureMapCache(): Promise<void> {
+  if (cacheConfigured) return;
+  cacheConfigured = true;
   try {
-    await OfflineManager.deletePack(id);
+    await OfflineManager.setMaximumAmbientCacheSize(AMBIENT_CACHE_BYTES);
   } catch {
-    // Reclaimed by the next ensureTripPack sweep.
+    // Default cap stays.
   }
 }
