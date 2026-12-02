@@ -11,10 +11,11 @@ grant() {
 }
 grant
 
-# Maestro first: after the e2e package ran, its driver install failed
-# ("Broken pipe"); first, it runs on a fresh emulator.
+# Maestro first: run after the e2e package, its driver install failed
+# ("Broken pipe"). Going first, it gets a fresh emulator.
 start=$(date +%s)
-maestro test .maestro/suite.yml --format junit --output maestro-report.xml \n  --test-output-dir maestro-out --debug-output maestro-debug
+maestro test .maestro/suite.yml --format junit --output maestro-report.xml \
+  --test-output-dir maestro-out --debug-output maestro-debug
 m_rc=$?
 echo "::notice title=Maestro::exit $m_rc in $(( $(date +%s) - start ))s"
 
