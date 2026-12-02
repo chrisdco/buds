@@ -47,10 +47,12 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@e2e-dev/mobile": "^0.13.0",
     "@resvg/resvg-js": "^2.6.2",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.2.2",
+    "e2e": "^0.26.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~57.0.2",
     "eslint-plugin-oxlint": "^1.94.0",
@@ -67,6 +69,8 @@
     "start": "expo start",
     "android": "expo run:android",
     "android:local": "node scripts/android-local.mjs",
+    "android:emu-release": "node scripts/android-emu-release.mjs",
+    "test:e2e": "e2e run",
     "art": "node scripts/rasterize-art.mjs",
     "map-icons": "node scripts/rasterize-map-icons.mjs",
     "ios": "expo run:ios",
