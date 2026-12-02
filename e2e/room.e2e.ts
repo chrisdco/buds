@@ -10,6 +10,20 @@ async function longPressMap(screen: Screen, y: `${number}%`) {
   await screen.swipe({ from: { x: "50%", y }, to: { x: "50%", y }, duration: 800 });
 }
 
+// Opens your member detail. A tap while the sheet is still resizing (a
+// route just landed) can miss, so tap again once if nothing opened.
+async function openMemberDetail(screen: Screen) {
+  for (let i = 0; i < 2; i++) {
+    await screen.getByTestId(/^member-card-/).tap();
+    try {
+      await expect(screen.getByText("Focus on map")).toBeVisible({ timeout: 5_000 });
+      return;
+    } catch (e) {
+      if (i === 1) throw e;
+    }
+  }
+}
+
 test("create a room, search, route, arrive, end", async ({ app, device, screen }) => {
   await device.setLocation({ latitude: 19.076, longitude: 72.8777 });
   await app.open();
@@ -42,8 +56,7 @@ test("create a room, search, route, arrive, end", async ({ app, device, screen }
   });
 
   await test.step("member focus from the detail screen", async () => {
-    await screen.getByTestId(/^member-card-/).tap();
-    await expect(screen.getByText("Focus on map")).toBeVisible({ timeout: 10_000 });
+    await openMemberDetail(screen);
     await screen.getByTestId("member-follow").tap();
     await expect(screen.getByTestId("lens-focus")).toBeVisible();
     await screen.getByTestId("room-recenter").tap();
@@ -61,8 +74,7 @@ test("create a room, search, route, arrive, end", async ({ app, device, screen }
 
   await test.step("destination on your own spot: arrive, then end the trip", async () => {
     // Follow yourself so the map center is your position.
-    await screen.getByTestId(/^member-card-/).tap();
-    await expect(screen.getByText("Focus on map")).toBeVisible({ timeout: 10_000 });
+    await openMemberDetail(screen);
     await screen.getByTestId("member-follow").tap();
     await expect(screen.getByTestId("lens-focus")).toBeVisible();
     await longPressMap(screen, "50%");

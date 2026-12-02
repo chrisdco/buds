@@ -10,7 +10,8 @@ test("tabs switch and a preset opens create", async ({ app, device, screen }) =>
   await expect(screen.getByText("Where to?")).toBeVisible({ timeout: 60_000 });
 
   await screen.getByTestId("tab-trips").tap();
-  await expect(screen.getByText("Past")).toBeVisible();
+  // Not "Past": the room test runs first and leaves a trip this week.
+  await expect(screen.getByTestId("stat-trips")).toBeVisible();
 
   await screen.getByTestId("tab-profile").tap();
   await expect(screen.getByText("Your name")).toBeVisible();
