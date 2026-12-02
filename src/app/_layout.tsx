@@ -1,6 +1,6 @@
 import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
-import { useRouter, DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from "expo-router";
+import { useNavigationContainerRef, useRouter, DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from "expo-router";
 import Stack from "expo-router/stack";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -22,7 +22,7 @@ import { appFonts } from "@/constants/fonts";
 import { LoadingView } from "@/components/ui";
 import { ConfirmSheet } from "@/features/room/ConfirmSheet";
 import { loadAppConfig } from "@/lib/appConfig";
-import { initMonitoring, reportError, withMonitoring } from "@/lib/monitoring";
+import { initMonitoring, registerNavigation, reportError, withMonitoring } from "@/lib/monitoring";
 import { supabaseConfigured } from "@/lib/supabaseClient";
 import { destCreateParams } from "@/lib/tripPresets";
 import { getPlannedTrips } from "@/lib/planned";
@@ -38,6 +38,8 @@ initMonitoring();
 void SplashScreen.preventAutoHideAsync();
 
 function RootLayout() {
+  const navRef = useNavigationContainerRef();
+  useEffect(() => registerNavigation(navRef), [navRef]);
   return <ThemeProvider>{supabaseConfigured ? <AppRoot /> : <MissingConfig />}</ThemeProvider>;
 }
 

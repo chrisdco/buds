@@ -71,7 +71,7 @@
       // Crash reporting (src/lib/monitoring.ts). Source map / mapping upload is
       // off (SENTRY_DISABLE_AUTO_UPLOAD in eas.json) until a Sentry auth token
       // is added as an EAS secret.
-      "@sentry/react-native",
+      ["@sentry/react-native", { "organization": "chris-sc", "project": "buds" }],
       // In-app icon choice (Profile -> App icon). Default stays the
       // top-level icon (Geist Serif "buds"); these are the alternates.
       // Rendered by scripts/render-icons.mjs from assets/icons/src/.
