@@ -12,7 +12,7 @@ grant() {
 grant
 
 # Maestro first: after the e2e package ran, its driver install failed
-# ("Broken pipe"), and this order matches the suite it replaces.
+# ("Broken pipe"); first, it runs on a fresh emulator.
 start=$(date +%s)
 maestro test .maestro/suite.yml --format junit --output maestro-report.xml \n  --test-output-dir maestro-out --debug-output maestro-debug
 m_rc=$?
