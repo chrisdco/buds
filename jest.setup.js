@@ -40,3 +40,12 @@ jest.mock("@maplibre/maplibre-react-native", () => {
     { get: (t, key) => (key in t ? t[key] : Stub) },
   );
 });
+
+// EAS Observe's native metrics module isn't in Jest: render the app as is,
+// record nothing.
+jest.mock("expo-observe", () => ({
+  __esModule: true,
+  Observe: { configure: () => {}, logEvent: () => {}, reportError: () => {} },
+  ObserveRoot: { wrap: (component) => component },
+  ObserveInteractiveMarker: () => null,
+}));
