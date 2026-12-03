@@ -62,7 +62,7 @@ export function MemberActionSheet({
       <Column spacing={space.sm} style={{ padding: space.md }}>
         <Text
           testID="member-actions-title"
-          textStyle={{ fontSize: 20, fontWeight: "700", fontFamily: fontFamily.bold, color: colors.text }}
+          textStyle={{ fontSize: 22, fontWeight: "400", fontFamily: fontFamily.serif, color: colors.text }}
         >
           {name}
         </Text>

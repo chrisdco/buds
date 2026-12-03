@@ -47,5 +47,5 @@ const useStyles = makeStyles((colors) => ({
   row: { flexDirection: "row", alignItems: "center" },
   ring: { backgroundColor: colors.surface },
   more: { alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceAlt },
-  moreText: { color: colors.text, fontSize: 11, fontFamily: fontFamily.semiBold },
+  moreText: { color: colors.text, fontSize: 12, fontFamily: fontFamily.semiBold },
 }));

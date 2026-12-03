@@ -31,7 +31,7 @@ function radiusM(snap: ClientSnapshot): number {
 
 export const formationStrategy: ModeStrategy = {
   id: "formation",
-  label: "Formation",
+  label: "Stay together",
   destinationPolicy: "room",
 
   effectiveDestinationFor: (snap, userId) => {

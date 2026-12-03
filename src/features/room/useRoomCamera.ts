@@ -14,10 +14,9 @@ import { useUiStore } from "@/stores/uiStore";
 const LENS_SWITCH_MS = 400;
 const FOLLOW_MS = 700;
 const FIT_MS = 800;
-// Room views are flat and north-up with no padding of their own; this also
-// undoes guidance's tilted, heading-up camera when navigation ends.
+// Room views are flat and north-up; this also undoes guidance's tilted,
+// heading-up camera when navigation ends.
 const FLAT = { pitch: 0, bearing: 0 } as const;
-const NO_PAD = { top: 0, bottom: 0, left: 0, right: 0 };
 
 export function useRoomCamera(args: {
   cameraRef: RefObject<CameraRef | null>;
@@ -40,10 +39,13 @@ export function useRoomCamera(args: {
   const apply = useCallback(
     (target: CameraTarget, fast = false) => {
       if (!snap) return;
+      // Centre in the map strip above the sheet, not behind it (explicit
+      // padding also replaces guidance's own).
+      const pad = { top: 0, bottom: padBottom, left: 0, right: 0 };
       const posOf = (uid: string) => snap.members[uid]?.pos;
       if (target.kind === "follow") {
         const p = posOf(target.userId);
-        if (p) cameraRef.current?.easeTo({ center: [p.lng, p.lat], ...FLAT, padding: NO_PAD, duration: fast ? LENS_SWITCH_MS : FOLLOW_MS });
+        if (p) cameraRef.current?.easeTo({ center: [p.lng, p.lat], ...FLAT, padding: pad, duration: fast ? LENS_SWITCH_MS : FOLLOW_MS });
         return;
       }
       const pool =
@@ -67,7 +69,7 @@ export function useRoomCamera(args: {
       });
       if (points.length === 0) return;
       if (points.length === 1) {
-        cameraRef.current?.easeTo({ center: points[0], zoom: 15, ...FLAT, padding: NO_PAD, duration: fast ? LENS_SWITCH_MS : FOLLOW_MS });
+        cameraRef.current?.easeTo({ center: points[0], zoom: 15, ...FLAT, padding: pad, duration: fast ? LENS_SWITCH_MS : FOLLOW_MS });
         return;
       }
       const lngs = points.map((p) => p[0]);

@@ -48,7 +48,7 @@ function insightsFor(snap: ClientSnapshot, viewerId: string) {
 
 export const multitrackStrategy: ModeStrategy = {
   id: "multitrack",
-  label: "Multi-track",
+  label: "Own way",
   destinationPolicy: "per-member",
 
   effectiveDestinationFor: (snap, userId) => personalDest(snap, userId),

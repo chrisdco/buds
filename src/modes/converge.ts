@@ -6,7 +6,7 @@ import type { MemberInsight, ModeStrategy } from "@/modes/types";
 // persisted arrived_at ordering (DB truth), never from broadcasts.
 export const convergeStrategy: ModeStrategy = {
   id: "converge",
-  label: "Converge",
+  label: "Meet up",
   destinationPolicy: "room",
 
   effectiveDestinationFor: (snap, userId) => {
@@ -38,7 +38,7 @@ export const convergeStrategy: ModeStrategy = {
 
     let headline: string | null = null;
     if (!snap.destRoom) {
-      headline = "No destination yet — the host long-presses the map to set one";
+      headline = "No destination yet";
     } else if (all.length > 0 && arrived.length === all.length) {
       headline = "Everyone has arrived";
     } else if (slowestEtaS != null) {

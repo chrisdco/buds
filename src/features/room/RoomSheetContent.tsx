@@ -223,36 +223,9 @@ export const RoomFacts = memo(function RoomFacts({
   );
 });
 
-/** The pinned CTA row: one primary + an optional square secondary (Uber's ▢). */
-export function SheetFooter({
-  action,
-  onAction,
-  secondary,
-}: {
-  action: PrimaryAction;
-  onAction: () => void;
-  secondary?: { label: string; onPress: () => void } | null;
-}) {
-  const styles = useStyles();
-  const colors = useColors();
-  return (
-    <View style={styles.footerRow}>
-      <View style={styles.footerMain}>
-        <Button label={ACTION_LABEL[action]} testID={`room-cta-${action}`} onPress={onAction} />
-      </View>
-      {secondary && (
-        <Pressable
-          style={({ pressed }) => [styles.square, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel={secondary.label}
-          testID="room-cta-secondary"
-          onPress={secondary.onPress}
-        >
-          <AppSymbol name={icons.share} fallback={icons.share.fallback} size={22} tintColor={colors.text} />
-        </Pressable>
-      )}
-    </View>
-  );
+/** The pinned CTA: one full-width primary. Invite lives in the sheet header. */
+export function SheetFooter({ action, onAction }: { action: PrimaryAction; onAction: () => void }) {
+  return <Button label={ACTION_LABEL[action]} testID={`room-cta-${action}`} onPress={onAction} />;
 }
 
 const useStyles = makeStyles((colors) => ({
@@ -296,14 +269,4 @@ const useStyles = makeStyles((colors) => ({
   searchText: { color: colors.text, fontSize: 17, fontFamily: fontFamily.semiBold, flex: 1 },
   searchPlaceholder: { color: colors.textDim, fontFamily: fontFamily.medium },
   facts: { marginTop: space.md },
-  footerRow: { flexDirection: "row", alignItems: "stretch", gap: space.sm },
-  footerMain: { flex: 1 },
-  square: {
-    width: 56,
-    marginTop: 12, // matches Button's outer margin so the two align
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceAlt,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 }));

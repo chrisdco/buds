@@ -15,6 +15,8 @@ export type TripPresetId = "meet-up" | "follow-leader" | "stay-together";
 export interface TripPreset {
   id: TripPresetId;
   title: string;
+  /** One-word tile label (the For-you grid fits ~8 characters). */
+  short: string;
   blurb: string;
   icon: IconName;
   /** Short badge over the tile (Uber "Promo"/"Faster" language). */
@@ -36,6 +38,7 @@ export const TRIP_PRESETS: TripPreset[] = [
   {
     id: "meet-up",
     title: "Meet up",
+    short: "Meet up",
     blurb: "Everyone heads to one spot",
     icon: "flag",
     badge: "Popular",
@@ -48,6 +51,7 @@ export const TRIP_PRESETS: TripPreset[] = [
   {
     id: "follow-leader",
     title: "Follow leader",
+    short: "Convoy",
     blurb: "One leader, everyone keeps up",
     icon: "star",
     art: OrderRideArt,
@@ -59,6 +63,7 @@ export const TRIP_PRESETS: TripPreset[] = [
   {
     id: "stay-together",
     title: "Stay together",
+    short: "Group",
     blurb: "Hold formation on the move",
     icon: "recenter",
     art: TravelTogetherArt,
