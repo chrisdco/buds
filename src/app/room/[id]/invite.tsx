@@ -62,7 +62,7 @@ export default function InviteScreen() {
       <Text style={styles.code}>{room.code}</Text>
       <Text style={styles.expiry}>
         {room.expires_at
-          ? `Works until ${new Date(room.expires_at).toLocaleString()}`
+          ? `Works until ${expiryLabel(room.expires_at)}`
           : "No expiry — works until the host ends the room"}
       </Text>
 
@@ -80,9 +80,9 @@ export default function InviteScreen() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, ts) => ({
   header: { marginBottom: 18 },
-  sub: { color: colors.textDim, fontSize: 14, fontFamily: fontFamily.regular, marginTop: 4 },
+  sub: { ...ts.rowSub, marginTop: 4 },
   qrBox: {
     alignSelf: "center",
     backgroundColor: "#FFFFFF",
@@ -107,3 +107,11 @@ const useStyles = makeStyles((colors) => ({
     marginBottom: 6,
   },
 }));
+
+/** "4:30 PM" today, "Fri 5 Dec, 4:30 PM" otherwise: no seconds, no numeric date. */
+function expiryLabel(iso: string): string {
+  const d = new Date(iso);
+  const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (d.toDateString() === new Date().toDateString()) return time;
+  return `${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}, ${time}`;
+}

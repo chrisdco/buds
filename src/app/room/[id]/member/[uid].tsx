@@ -2,8 +2,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
-import { NavHeader } from "@/components/layout";
-import { Button, Label, Screen } from "@/components/ui";
+import { GroupedCard, ListRow, NavHeader } from "@/components/layout";
+import { Button, Screen } from "@/components/ui";
+import { icons } from "@/components/Symbol";
 
 import { PeepAvatar } from "@/components/PeepAvatar";
 import { space } from "@/constants/theme";
@@ -83,8 +84,8 @@ export default function MemberDetailScreen() {
             <Text style={styles.sub}>
               {[
                 member.role === "spectator" ? "Spectator" : presenceLabel(state, member, nowMs),
-                isHost ? "host" : null,
-                isLeader ? "leader" : null,
+                isHost ? "Host" : null,
+                isLeader ? "Leader" : null,
                 distanceToMe != null ? `${formatDistanceM(distanceToMe, units)} from you` : null,
               ]
                 .filter(Boolean)
@@ -92,33 +93,45 @@ export default function MemberDetailScreen() {
             </Text>
           </View>
 
-          <Label>Route</Label>
-          {route ? (
-            <Text style={styles.stat}>
-              {formatDistanceM(route.distanceM, units)} · ETA {formatDurationS(route.durationS)}
-              {route.source === "straightline" ? " (estimate)" : ""}
-            </Text>
-          ) : (
-            <Text style={styles.dim}>
-              {member.arrivedAt
-                ? "Arrived — no active route."
-                : "No route yet — waiting for a destination or position."}
-            </Text>
-          )}
-
-          <Label>Position</Label>
-          {member.pos ? (
-            <Text style={styles.stat}>
-              Updated {Math.max(0, Math.round((nowMs - member.pos.atMs) / 1000))}s ago
-              {member.pos.speed != null
-                ? units === "mi"
-                  ? ` · ${(member.pos.speed * 2.237).toFixed(0)} mph`
-                  : ` · ${(member.pos.speed * 3.6).toFixed(0)} km/h`
-                : ""}
-            </Text>
-          ) : (
-            <Text style={styles.dim}>No position shared yet.</Text>
-          )}
+          <GroupedCard style={styles.card}>
+            <ListRow
+              icon={icons.navigate}
+              title={
+                route
+                  ? `${formatDistanceM(route.distanceM, units)} · ETA ${formatDurationS(route.durationS)}`
+                  : member.arrivedAt
+                    ? "Arrived"
+                    : "No route yet"
+              }
+              sub={
+                route
+                  ? route.source === "straightline"
+                    ? "Route · straight-line estimate"
+                    : "Route"
+                  : member.arrivedAt
+                    ? "No active route"
+                    : "Waiting for a destination or position"
+              }
+              divider
+            />
+            <ListRow
+              icon={icons.pin}
+              title={
+                member.pos
+                  ? `Updated ${Math.max(0, Math.round((nowMs - member.pos.atMs) / 1000))}s ago`
+                  : "No position yet"
+              }
+              sub={
+                member.pos
+                  ? member.pos.speed != null
+                    ? units === "mi"
+                      ? `${(member.pos.speed * 2.237).toFixed(0)} mph`
+                      : `${(member.pos.speed * 3.6).toFixed(0)} km/h`
+                    : "Position"
+                  : "Not shared yet"
+              }
+            />
+          </GroupedCard>
         </View>
 
         {/* Bottom-anchored: primary action lands in the thumb zone and the
@@ -158,7 +171,6 @@ const useStyles = makeStyles((colors) => ({
     marginTop: 4,
     textAlign: "center",
   },
-  stat: { color: colors.text, fontSize: 15, fontFamily: fontFamily.semiBold },
-  dim: { color: colors.textDim, fontSize: 14, fontFamily: fontFamily.regular },
+  card: { marginTop: space.lg },
   actions: { marginTop: "auto", paddingTop: space.md },
 }));

@@ -208,7 +208,7 @@ function AppRoot() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, ts) => ({
   flex: { flex: 1 },
   loading: {
     flex: 1,
@@ -217,6 +217,6 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: "center",
     padding: 32,
   },
-  configTitle: { color: colors.text, fontSize: 22, textAlign: "center", marginBottom: 12 },
-  configBody: { color: colors.textDim, fontSize: 16, lineHeight: 22, textAlign: "center" },
+  configTitle: { ...ts.section, textAlign: "center", marginBottom: 12 },
+  configBody: { ...ts.body, color: colors.textDim, textAlign: "center" },
 }));

@@ -12,9 +12,9 @@ export const MODE_OPTIONS: {
   tag?: string;
   icon: (typeof icons)[keyof typeof icons];
 }[] = [
-  { id: "converge", label: "Converge", blurb: "Everyone heads to one shared destination.", tag: "Popular", icon: icons.flag },
+  { id: "converge", label: "Meet up", blurb: "Everyone heads to one shared destination.", tag: "Popular", icon: icons.flag },
   { id: "leader", label: "Follow leader", blurb: "One leader, everyone keeps up.", icon: icons.star },
-  { id: "formation", label: "Formation", blurb: "Stay within a set radius of the group.", icon: icons.group },
-  { id: "multitrack", label: "Multi-track", blurb: "Each traveler has their own destination.", icon: icons.trips },
-  { id: "solo", label: "Solo", blurb: "Just share where you are. Others can watch.", icon: icons.profile },
+  { id: "formation", label: "Stay together", blurb: "Stay within a set radius of the group.", icon: icons.group },
+  { id: "multitrack", label: "Own way", blurb: "Each traveler has their own destination.", icon: icons.trips },
+  { id: "solo", label: "Share live", blurb: "Just share where you are. Others can watch.", icon: icons.profile },
 ];

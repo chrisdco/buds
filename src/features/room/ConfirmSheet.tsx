@@ -29,9 +29,10 @@ export function ConfirmSheet() {
         <Text
           testID="confirm-title"
           textStyle={{
-            fontSize: 20,
-            fontWeight: "700",
-            fontFamily: fontFamily.bold,
+            // ts.sheetTitle: Geist Serif heads like every other title.
+            fontSize: 22,
+            fontWeight: "400",
+            fontFamily: fontFamily.serif,
             color: colors.text,
           }}
         >

@@ -110,7 +110,7 @@ export function PresetCircles({
         <Cell
           key={preset.id}
           size={size}
-          title={preset.title}
+          title={preset.short}
           badge={preset.badge}
           a11yLabel={`Start a ${preset.title} trip`}
           a11yHint={preset.blurb}

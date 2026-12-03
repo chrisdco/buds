@@ -314,10 +314,10 @@ export default function DestSearchScreen() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, ts) => ({
   chips: { gap: space.sm, paddingVertical: space.md },
   lead: { minWidth: 48, alignItems: "flex-start", gap: 2 },
-  caption: { color: colors.textDim, fontSize: 13, fontFamily: fontFamily.regular, marginTop: 12 },
+  caption: { ...ts.meta, marginTop: 12 },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -343,7 +343,7 @@ const useStyles = makeStyles((colors) => ({
     alignSelf: "flex-start",
   },
   retryText: { color: colors.text, fontSize: 14, fontFamily: fontFamily.semiBold },
-  rowName: { color: colors.text, fontSize: 16, fontFamily: fontFamily.semiBold },
-  rowSub: { color: colors.textDim, fontSize: 13, fontFamily: fontFamily.regular, marginTop: 1 },
+  rowName: ts.rowTitle,
+  rowSub: { ...ts.rowSub, marginTop: 1 },
   chev: { color: colors.textDim, fontSize: 20, fontFamily: fontFamily.regular },
 }));
