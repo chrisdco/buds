@@ -44,3 +44,6 @@ example
 
 # local env (Supabase keys)
 .env
+
+# e2e package: run results and reports (agent recordings would live in .e2e/cache)
+.e2e/

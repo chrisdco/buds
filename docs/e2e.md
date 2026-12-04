@@ -30,6 +30,21 @@ the device suite's job.
 4. Device checks Maestro can't do: two-person live sync, screen-off
    sharing, notifications, how things look.
 
+## Pilot: the e2e package
+
+[e2e](https://e2e.com) (Expo documents it alongside Maestro) runs the same
+flows as TypeScript tests: `e2e.config.ts`, tests in `e2e/*.e2e.ts`, the
+same testIDs. Exact steps only for now, so no model or key. On top of
+Maestro it offers AI steps that are recorded once and replayed without a
+model, and an MCP server a coding agent can use to drive the app.
+
+- CI: the E2E workflow runs both suites on the same emulator and APK and
+  prints each one's time as a notice (`scripts/ci-e2e.sh`).
+- Locally: `npm run android:emu-release` (a release build for x86_64 only,
+  much faster than all four ABIs), grant location with `adb shell pm grant`,
+  then `npm run test:e2e`. On a Windows host its device daemon is unreliable
+  (permission grants and runs time out); its docs recommend WSL.
+
 # E2E testing with Maestro
 
 Maestro drives the real app on emulator/hardware: YAML flows, zero

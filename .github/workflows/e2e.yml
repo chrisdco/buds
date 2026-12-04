@@ -97,10 +97,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            adb shell settings put global hide_error_dialogs 1
-            adb install -r android/app/build/outputs/apk/release/app-release.apk
-            maestro test .maestro/suite.yml --format junit --output maestro-report.xml --test-output-dir maestro-out --debug-output maestro-debug || (adb logcat -d > logcat.txt; exit 1)
+          script: bash scripts/ci-e2e.sh
 
       - name: Upload results
         if: always()
@@ -111,6 +108,8 @@ jobs:
             maestro-report.xml
             maestro-out
             maestro-debug
+            .e2e/results
+            .e2e/report.json
             logcat.txt
           if-no-files-found: ignore
 
