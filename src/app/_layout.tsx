@@ -17,7 +17,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 // scope so the OS can run it when the app is backgrounded (required placement).
 import "@/services/location/backgroundTask";
 
-import { appFonts } from "@/constants/fonts";
+import { appFonts, fontFamily } from "@/constants/fonts";
 
 import { LoadingView } from "@/components/ui";
 import { ConfirmSheet } from "@/features/room/ConfirmSheet";
@@ -240,7 +240,7 @@ function AppRoot() {
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, ts) => ({
   flex: { flex: 1 },
   loading: {
     flex: 1,
@@ -249,8 +249,8 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: "center",
     padding: 32,
   },
-  configTitle: { color: colors.text, fontSize: 22, textAlign: "center", marginBottom: 12 },
-  configBody: { color: colors.textDim, fontSize: 16, lineHeight: 22, textAlign: "center" },
+  configTitle: { ...ts.section, textAlign: "center", marginBottom: 12 },
+  configBody: { ...ts.body, color: colors.textDim, textAlign: "center" },
   retry: {
     marginTop: 24,
     minHeight: 48,
@@ -260,5 +260,5 @@ const useStyles = makeStyles((colors) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  retryText: { color: colors.bg, fontSize: 16, fontWeight: "600" },
+  retryText: { ...ts.body, color: colors.bg, fontFamily: fontFamily.semiBold },
 }));

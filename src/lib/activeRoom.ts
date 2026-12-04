@@ -95,7 +95,12 @@ export async function getRecentRooms(): Promise<ActiveRoomRef[]> {
 export async function pushRecentRoom(ref: ActiveRoomRef): Promise<void> {
   try {
     const recents = await getRecentRooms();
-    const next = [ref, ...recents.filter((r) => r.id !== ref.id)].slice(0, MAX_RECENTS);
+    // Keep what earlier visits learned (mode, destination, buds): a rejoin
+    // passes only the bare ref. Stamp the visit now so the row has a date
+    // even if the snapshot never lands.
+    const prev = recents.find((r) => r.id === ref.id);
+    const entry: ActiveRoomRef = { ...prev, ...ref, lastAtMs: Date.now() };
+    const next = [entry, ...recents.filter((r) => r.id !== ref.id)].slice(0, MAX_RECENTS);
     await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(next));
   } catch {
     // History is convenience only; never block joining.

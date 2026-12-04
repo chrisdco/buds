@@ -769,15 +769,7 @@ export default function RoomScreen() {
           // While guiding to your destination the banner is the control.
           action && !(guide.active && nav?.kind === "dest" && action === "navigate")
             ? () => (
-                <SheetFooter
-                  action={action}
-                  onAction={runAction}
-                  secondary={
-                    action === "invite" || action === "endTrip" || action === "leave"
-                      ? null
-                      : { label: "Invite buds", onPress: onInvite }
-                  }
-                />
+                <SheetFooter action={action} onAction={runAction} />
               )
             : undefined
         }

@@ -108,7 +108,7 @@ export default function CreateRoomScreen() {
   };
 
   const modeLabel = MODES.find((m) => m.id === mode)?.label ?? "";
-  const summary = `${limit} traveler${limit === 1 ? "" : "s"} · ${
+  const summary = `${modeLabel} · ${limit} traveler${limit === 1 ? "" : "s"} · ${
     durationHours == null ? "no expiry" : `expires in ${durationHours}h`
   }`;
 
@@ -249,7 +249,7 @@ export default function CreateRoomScreen() {
       {/* Uber "Choose Auto": one pinned CTA that names the choice. */}
       <StickyFooter summary={summary}>
         <Button
-          label={`Create ${modeLabel} room`}
+          label="Create room"
           busy={busy}
           testID="create-submit"
           onPress={() => void create()}
@@ -271,7 +271,7 @@ const useStyles = makeStyles((colors) => ({
     paddingHorizontal: space.md,
   },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  chooseTitle: { textAlign: "center", marginTop: space.lg, marginBottom: space.sm },
+  chooseTitle: { marginTop: space.lg, marginBottom: space.sm },
   divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.border,
