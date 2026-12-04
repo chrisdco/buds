@@ -24,10 +24,23 @@ async function openMemberDetail(screen: Screen) {
   }
 }
 
+// A freshly booted CI emulator can put a system app in front of the first
+// launch (System UI still settling): reopen once before failing.
+async function openHome(app: { open: () => Promise<unknown> }, screen: Screen) {
+  for (let i = 0; i < 2; i++) {
+    await app.open();
+    try {
+      await expect(screen.getByText("Where to?")).toBeVisible({ timeout: 45_000 });
+      return;
+    } catch (e) {
+      if (i === 1) throw e;
+    }
+  }
+}
+
 test("create a room, search, route, arrive, end", async ({ app, device, screen }) => {
   await device.setLocation({ latitude: 19.076, longitude: 72.8777 });
-  await app.open();
-  await expect(screen.getByText("Where to?")).toBeVisible({ timeout: 60_000 });
+  await openHome(app, screen);
 
   await test.step("create a room", async () => {
     await screen.getByTestId("home-create").tap();
@@ -66,9 +79,8 @@ test("create a room, search, route, arrive, end", async ({ app, device, screen }
   await test.step("destination ~400 m away gets a road route and Navigate", async () => {
     await longPressMap(screen, "30%");
     await expect(screen.getByText("Drag the map to fine-tune the pin")).toBeVisible();
+    // A first destination saves straight from the pin card.
     await screen.getByTestId("adjust-confirm").tap();
-    await expect(screen.getByText("Set room destination?")).toBeVisible();
-    await screen.getByTestId("confirm-ok").tap();
     await expect(screen.getByTestId("room-cta-navigate")).toBeVisible({ timeout: 30_000 });
   });
 
@@ -79,7 +91,8 @@ test("create a room, search, route, arrive, end", async ({ app, device, screen }
     await expect(screen.getByTestId("lens-focus")).toBeVisible();
     await longPressMap(screen, "50%");
     await screen.getByTestId("adjust-confirm").tap();
-    await expect(screen.getByText("Set room destination?")).toBeVisible();
+    // Replacing one asks once more.
+    await expect(screen.getByText("Change room destination?")).toBeVisible();
     await screen.getByTestId("confirm-ok").tap();
     // Inside the radius you arrive on your own; "I'm here" covers a pin
     // that landed a little off.
