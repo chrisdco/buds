@@ -302,6 +302,9 @@ const useStyles = makeStyles((colors, ts) => ({
     borderRadius: radius.md,
     minHeight: 52,
     paddingVertical: 14,
+    // Content-sized buttons (alignItems: flex-start parents) hug their label
+    // without this; full-width ones don't notice it.
+    paddingHorizontal: space.md,
     alignItems: "center",
     justifyContent: "center",
     ...pressTransition,
