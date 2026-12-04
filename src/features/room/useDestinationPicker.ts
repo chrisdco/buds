@@ -215,18 +215,22 @@ export function useDestinationPicker(args: {
       end();
       return;
     }
+    // Unnamed pins share the default label: "X instead of X" says nothing.
+    const sameName = label === current.label;
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm(
         roomLevel
           ? {
               title: "Change room destination?",
-              body: `Everyone will head to ${label} instead of ${current.label}.`,
+              body: sameName
+                ? "Everyone will head to the new pin instead."
+                : `Everyone will head to ${label} instead of ${current.label}.`,
               confirmLabel: "Change destination",
               destructive: false,
             }
           : {
               title: "Change your destination?",
-              body: `${label} instead of ${current.label}.`,
+              body: sameName ? "You'll head to the new pin instead." : `${label} instead of ${current.label}.`,
               confirmLabel: "Change destination",
               destructive: false,
             },
