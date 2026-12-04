@@ -7,6 +7,7 @@ import { haversineMeters, isNullIsland } from "@/lib/geo";
 import { ensureTripPack } from "@/services/map/offlinePacks";
 import { reversePlace } from "@/services/places/photon";
 import { roomsRpc } from "@/services/rpc/rooms";
+import { useRoomStore } from "@/stores/roomStore";
 import { useUiStore } from "@/stores/uiStore";
 import type { MemberLive, RoomRow } from "@/types/contracts";
 
@@ -198,29 +199,39 @@ export function useDestinationPicker(args: {
     if (!room || !myUserId || !adjust) return;
     const { lat, lng, label } = adjust;
     const roomLevel = strategy.destinationPolicy === "room";
+    const save = () => {
+      if (roomLevel) {
+        setDestinationAndWarm({ roomId: room.id, lat, lng, label });
+      } else if (myMemberId) {
+        setDestinationAndWarm({ roomId: room.id, lat, lng, label, memberId: myMemberId });
+      }
+    };
+    // Tapping "Set destination" on the pin card is the confirmation. A second
+    // sheet only earns its place when it replaces a destination already set.
+    const { destRoom, destByMember } = useRoomStore.getState();
+    const current = roomLevel ? destRoom : myMemberId ? destByMember[myMemberId] : undefined;
+    if (!current) {
+      save();
+      end();
+      return;
+    }
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm(
         roomLevel
           ? {
-              title: "Set room destination?",
-              body: `${label} — everyone will head here.`,
-              confirmLabel: "Set destination",
+              title: "Change room destination?",
+              body: `Everyone will head to ${label} instead of ${current.label}.`,
+              confirmLabel: "Change destination",
               destructive: false,
             }
           : {
-              title: "Set your destination?",
-              body: label,
-              confirmLabel: "Set destination",
+              title: "Change your destination?",
+              body: `${label} instead of ${current.label}.`,
+              confirmLabel: "Change destination",
               destructive: false,
             },
       );
-      if (ok) {
-        if (roomLevel) {
-          setDestinationAndWarm({ roomId: room.id, lat, lng, label });
-        } else if (myMemberId) {
-          setDestinationAndWarm({ roomId: room.id, lat, lng, label, memberId: myMemberId });
-        }
-      }
+      if (ok) save();
       end();
     })();
   };

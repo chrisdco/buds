@@ -7,15 +7,19 @@ appId: com.buds.app
 ---
 # Not launchApp: a relaunch reopens on Home, not the room.
 - runFlow: in-room.yml
-# Long-press seeds adjust-pin mode; confirm opens the host-only sheet.
+# Long-press seeds adjust-pin mode; the pin card's button saves it.
 - longPressOn:
     point: "50%,30%"
 - assertVisible: "Drag the map to fine-tune the pin"
 - tapOn:
     id: "adjust-confirm"
-- assertVisible: "Set room destination?"
-- tapOn:
-    id: "confirm-ok"
+# A first destination saves straight away; only replacing one asks again.
+- runFlow:
+    when:
+      visible: "Change room destination?"
+    commands:
+      - tapOn:
+          id: "confirm-ok"
 # Route reconciliation fetches the road route; the pinned CTA becomes Navigate.
 - extendedWaitUntil:
     visible:
