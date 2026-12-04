@@ -40,7 +40,9 @@ export function staleAge(m: MemberLive, nowMs: number): number | null {
 // itself. The sender re-raises to extend (set_sos re-stamps sos_at).
 export const SOS_TTL_MS = 30 * 60_000;
 
-function fromRow(row: MemberRow, prev?: MemberLive): MemberLive {
+type PresenceMap = Record<string, PresenceMeta[]>;
+
+function fromRow(row: MemberRow, prev: MemberLive | undefined, presence: PresenceMap): MemberLive {
   const dbPos =
     row.last_lat != null && row.last_lng != null
       ? {
@@ -59,6 +61,7 @@ function fromRow(row: MemberRow, prev?: MemberLive): MemberLive {
       ? prev.pos
       : dbPos;
 
+  const metas = presence[row.user_id];
   return {
     userId: row.user_id,
     memberId: row.id,
@@ -66,8 +69,10 @@ function fromRow(row: MemberRow, prev?: MemberLive): MemberLive {
     role: row.role,
     sharing: row.sharing,
     arrivedAt: row.arrived_at,
-    online: prev?.online ?? false,
-    appState: prev?.appState,
+    // Presence may have synced before this row existed (snapshot races the
+    // channel join): the last known presence state is the truth, not "offline".
+    online: metas != null || (prev?.online ?? false),
+    appState: metas?.[metas.length - 1]?.appState ?? prev?.appState,
     moving: prev?.moving ?? false,
     pos,
   };
@@ -87,16 +92,20 @@ interface MembersState {
   never from a peer broadcast. Expired by TTL at read time; every viewer
   derives the banner locally. */
   sosByUser: Record<string, number>;
+  /** Last presence state seen, so members whose rows arrive after a sync
+  still start with the right online flag. */
+  presence: PresenceMap;
   applySnapshot: (rows: MemberRow[]) => void;
   applyMemberRow: (row: MemberRow) => void;
   applyTick: (tick: LocTick) => void;
-  syncPresence: (state: Record<string, PresenceMeta[]>) => void;
+  syncPresence: (state: PresenceMap) => void;
   reset: () => void;
 }
 
 export const useMembersStore = create<MembersState>()((set, get) => ({
   members: {},
   sosByUser: {},
+  presence: {},
 
   applySnapshot: (rows) => {
     const prev = get().members;
@@ -105,7 +114,7 @@ export const useMembersStore = create<MembersState>()((set, get) => ({
     const sos: Record<string, number> = {};
     for (const row of rows) {
       if (row.left_at) continue;
-      next[row.user_id] = fromRow(row, prev[row.user_id]);
+      next[row.user_id] = fromRow(row, prev[row.user_id], get().presence);
       const at = sosAtMs(row);
       if (at != null) sos[row.user_id] = at;
     }
@@ -119,7 +128,7 @@ export const useMembersStore = create<MembersState>()((set, get) => ({
     if (row.left_at) {
       delete members[row.user_id];
     } else {
-      members[row.user_id] = fromRow(row, members[row.user_id]);
+      members[row.user_id] = fromRow(row, members[row.user_id], get().presence);
     }
     if (at != null) sos[row.user_id] = at;
     else delete sos[row.user_id];
@@ -168,10 +177,10 @@ export const useMembersStore = create<MembersState>()((set, get) => ({
       members ??= { ...prev };
       members[userId] = { ...m, online, appState };
     }
-    if (members) set({ members });
+    set(members ? { members, presence: state } : { presence: state });
   },
 
-  reset: () => set({ members: {}, sosByUser: {} }),
+  reset: () => set({ members: {}, sosByUser: {}, presence: {} }),
 }));
 
 /** Fresh, unexpired SOS alerts for the banner; pure so every viewer derives it locally. */
