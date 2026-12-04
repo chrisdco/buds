@@ -73,4 +73,11 @@ describe("member rows", () => {
       "Watching",
     );
   });
+
+  it("keeps the status line to three parts, dropping the shared-route note first", () => {
+    const tags = { isMe: false, isHost: true, isLeader: false, sos: false };
+    const overlap = { ...insights.fast, overlapPct: 80 };
+    expect(memberMeta(m("fast"), overlap, "km", Date.now(), tags)).not.toMatch(/shared route/);
+    expect(memberMeta(m("fast"), overlap, "km", Date.now(), { ...tags, isHost: false })).toMatch(/80% shared route$/);
+  });
 });
