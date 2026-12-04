@@ -162,7 +162,7 @@ const MemberRow = memo(function MemberRow({
         <Text style={typeScale.rowTitle} numberOfLines={1}>
           {name}
         </Text>
-        <Text style={[typeScale.rowSub, sos && styles.sosText]} numberOfLines={1}>
+        <Text style={[typeScale.rowSub, sos && styles.sosText]} numberOfLines={2}>
           {meta}
         </Text>
       </View>

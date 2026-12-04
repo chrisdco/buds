@@ -4,7 +4,7 @@ import { formatDurationS } from "@/lib/time";
 
 export const soloStrategy: ModeStrategy = {
   id: "solo",
-  label: "Solo",
+  label: "Share live",
   destinationPolicy: "optional-personal",
 
   effectiveDestinationFor: (snap, userId) => personalDest(snap, userId),

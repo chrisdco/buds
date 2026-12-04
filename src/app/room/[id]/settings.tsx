@@ -43,7 +43,7 @@ function Toggle({
       accessibilityLabel={label}
       onValueChange={onValueChange}
       trackColor={{ true: colors.success, false: colors.raised }}
-      thumbColor={colors.text}
+      thumbColor={colors.onStatus}
     />
   );
 }

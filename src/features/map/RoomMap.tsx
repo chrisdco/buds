@@ -5,10 +5,11 @@ import {
   type LngLat,
   type MapRef,
 } from "@maplibre/maplibre-react-native";
-import type { ReactNode, RefObject } from "react";
+import { useEffect, type ReactNode, type RefObject } from "react";
 import { StyleSheet } from "react-native";
 
 import { basemapStyle, type MapScheme } from "@/services/map/basemap";
+import { configureMapCache } from "@/services/map/offlinePacks";
 import { useScheme } from "@/theme";
 
 // Mirrors MapLibre's OrnamentViewPosition (not exported from the package
@@ -49,6 +50,9 @@ export function RoomMap({
   children,
 }: RoomMapProps) {
   const appScheme = useScheme();
+  useEffect(() => {
+    void configureMapCache();
+  }, []);
   return (
     <Map
       style={StyleSheet.absoluteFill}

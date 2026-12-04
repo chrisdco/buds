@@ -68,7 +68,8 @@ export function PrivacyRow() {
   const styles = useStyles();
   const ts = useTypeScale();
   const { width } = useWindowDimensions();
-  const tileW = Math.round((width - GUTTER * 2) * 0.46);
+  // Two tiles and a peek of the third, so the row reads as scrollable.
+  const tileW = Math.round((width - GUTTER * 2) * 0.42);
   return (
     <ScrollView
       horizontal

@@ -1,37 +1,42 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { z } from "zod";
 
 import { supabase, supabaseConfigured } from "@/lib/supabaseClient";
 
 /**
  * Settings we can change without a release (Supabase `app_config`, one row
- * per top-level key). Every section is parsed on its own with defaults, so
- * a bad or missing row only falls back that section; the app never depends
+ * per top-level key). Every field is read on its own with a default, so a
+ * bad or missing value only falls back that field; the app never depends
  * on this loading. Read sync via getAppConfig(); refreshed once at launch,
- * last good copy cached for offline starts.
+ * last good copy cached for offline starts. Hand-written rather than a
+ * schema library: two booleans don't justify ~800 KB of bundle.
  */
-const RoutingSchema = z.object({
-  /** Route through the `route` Edge Function before the direct chain. */
-  proxy: z.boolean().catch(true),
-});
-
-const RouteViewSchema = z.object({
-  /** Phase 1 lenses: chips, tiers by lens, lens camera (route-view 10). */
-  lenses: z.boolean().catch(true),
-});
-
-const AppConfigSchema = z.object({
-  routing: RoutingSchema.catch({ proxy: true }),
-  routeView: RouteViewSchema.catch({ lenses: true }),
-});
-
-export type AppConfig = z.infer<typeof AppConfigSchema>;
+export type AppConfig = {
+  routing: {
+    /** Route through the `route` Edge Function before the direct chain. */
+    proxy: boolean;
+  };
+  routeView: {
+    /** Phase 1 lenses: chips, tiers by lens, lens camera (route-view 10). */
+    lenses: boolean;
+  };
+};
 
 const CACHE_KEY = "app_config_v1";
 
+function section(raw: unknown, key: string): Record<string, unknown> {
+  const v = raw && typeof raw === "object" ? (raw as Record<string, unknown>)[key] : undefined;
+  return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+}
+
+function bool(v: unknown, fallback: boolean): boolean {
+  return typeof v === "boolean" ? v : fallback;
+}
+
 export function parseAppConfig(raw: unknown): AppConfig {
-  const obj = raw && typeof raw === "object" ? raw : {};
-  return AppConfigSchema.parse({ routing: {}, routeView: {}, ...obj });
+  return {
+    routing: { proxy: bool(section(raw, "routing").proxy, true) },
+    routeView: { lenses: bool(section(raw, "routeView").lenses, true) },
+  };
 }
 
 let current: AppConfig = parseAppConfig({});

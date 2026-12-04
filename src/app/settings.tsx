@@ -121,7 +121,7 @@ export default function SettingsScreen() {
         <SectionHeader title="Map" />
         <GroupedCard>
           <ListRow
-            icon={icons.navigate}
+            icon={icons.globe}
             title="Distance units"
             value={units === "km" ? "km" : "mi"}
             divider
@@ -148,6 +148,7 @@ export default function SettingsScreen() {
           {ALL_NOTIFY_CATEGORIES.map((c) => (
             <ListRow
               key={c}
+              icon={NOTIFY_ICONS[c]}
               title={NOTIFY_CATEGORY_LABELS[c]}
               divider
               trailing={
@@ -157,7 +158,7 @@ export default function SettingsScreen() {
                   accessibilityLabel={NOTIFY_CATEGORY_LABELS[c]}
                   onValueChange={(v) => useSessionStore.getState().setNotifyPref(c, v)}
                   trackColor={{ true: colors.success, false: colors.raised }}
-                  thumbColor={colors.text}
+                  thumbColor={colors.onStatus}
                 />
               }
             />
@@ -194,18 +195,20 @@ export default function SettingsScreen() {
         <ErrorText>{error}</ErrorText>
 
         <SectionHeader title="Help" />
-        <Text style={[ts.rowTitle, styles.question]}>How does it work?</Text>
-        <Text style={ts.rowSub}>
-          Create a room, share the code, and see each other move on one live map. Leave anytime.
-        </Text>
-        <Text style={[ts.rowTitle, styles.question]}>Who sees my location?</Text>
-        <Text style={ts.rowSub}>Only members of rooms you join, only while you share.</Text>
-        <Text style={[ts.rowTitle, styles.question]}>Does it drain battery?</Text>
-        <Text style={ts.rowSub}>
-          Foreground sharing sips; screen-off sharing uses more — toggle it per trip.
-        </Text>
-        <Text style={[ts.rowTitle, styles.question]}>Do I need an account?</Text>
-        <Text style={ts.rowSub}>No. Your identity is anonymous to this device.</Text>
+        <GroupedCard style={styles.faq}>
+          <Text style={ts.rowTitle}>How does it work?</Text>
+          <Text style={ts.rowSub}>
+            Create a room, share the code, and see each other move on one live map. Leave anytime.
+          </Text>
+          <Text style={[ts.rowTitle, styles.question]}>Who sees my location?</Text>
+          <Text style={ts.rowSub}>Only members of rooms you join, only while you share.</Text>
+          <Text style={[ts.rowTitle, styles.question]}>Does it drain battery?</Text>
+          <Text style={ts.rowSub}>
+            Foreground sharing sips; screen-off sharing uses more. You can turn it off per trip.
+          </Text>
+          <Text style={[ts.rowTitle, styles.question]}>Do I need an account?</Text>
+          <Text style={ts.rowSub}>No. Your identity is anonymous to this device.</Text>
+        </GroupedCard>
 
         <SectionHeader title="Support" />
         <GroupedCard>
@@ -236,6 +239,14 @@ export default function SettingsScreen() {
   );
 }
 
+// Every row in a card carries an icon, so titles share one left edge.
+const NOTIFY_ICONS = {
+  arrivals: icons.flag,
+  separation: icons.warning,
+  detours: icons.navigate,
+  reconnections: icons.reset,
+} as const;
+
 const THEME_OPTIONS = [
   { value: "system", label: "System" },
   { value: "light", label: "Light" },
@@ -247,5 +258,6 @@ const useStyles = makeStyles(() => ({
   subLabel: { marginTop: space.md, marginBottom: space.sm },
   caption: { marginBottom: space.sm },
   question: { marginTop: space.md, marginBottom: 2 },
+  faq: { padding: space.md },
   version: { textAlign: "center", marginTop: space.lg, marginBottom: space.xl },
 }));

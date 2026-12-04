@@ -259,19 +259,13 @@ export function LoadingView({ label, testID }: { label?: string; testID?: string
   );
 }
 
-const useStyles = makeStyles((colors) => ({
+const useStyles = makeStyles((colors, ts) => ({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,
     paddingHorizontal: 20,
   },
-  title: {
-    color: colors.text,
-    fontSize: 30,
-    fontFamily: fontFamily.bold,
-    letterSpacing: 0.2,
-    marginBottom: space.xs,
-  },
+  title: { ...ts.display, marginBottom: space.xs },
   label: {
     color: colors.textDim,
     fontSize: 13,

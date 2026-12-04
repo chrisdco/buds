@@ -112,16 +112,21 @@ export function RoomSheet({
         : H * (1 - FULL_RATIO);
   };
 
-  const translateY = useSharedValue(topFor(detent));
-  const dragStartY = useSharedValue(topFor(detent));
+  // Same as topFor, from the prop: render and effects must not read shared
+  // values (Reanimated warns, and the read can block on the UI thread).
+  const topOf = (d: SheetDetent): number =>
+    d === "peek" ? H - peekH : d === "half" ? H * (1 - HALF_RATIO) : H * (1 - FULL_RATIO);
+
+  const translateY = useSharedValue(topOf(detent));
+  const dragStartY = useSharedValue(topOf(detent));
   // Where the sheet is headed. A release already springs to its detent with
   // the finger's velocity; when React then reports that detent, re-springing
   // would restart the settle (new 300 ms clock, velocity lost) — a hitch.
-  const targetY = useSharedValue(topFor(detent));
+  const targetY = useSharedValue(topOf(detent));
 
   // Tap-handle / programmatic moves (and a re-measured peek) animate.
   useEffect(() => {
-    const to = topFor(detent);
+    const to = topOf(detent);
     if (Math.abs(targetY.get() - to) < 0.5) return;
     targetY.set(to);
     translateY.set(withSpring(to, SPRING));
@@ -235,7 +240,7 @@ export function RoomSheet({
   };
 
   // Body gets what the settled detent leaves between header and footer.
-  const bodyH = Math.max(0, H - topFor(detent) - headerH - footerHeight);
+  const bodyH = Math.max(0, H - topOf(detent) - headerH - footerHeight);
 
   return (
     <Animated.View style={[styles.sheet, { height: H }, sheetStyle]}>
