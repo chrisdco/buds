@@ -20,9 +20,13 @@ appId: com.buds.app
     point: "50%,50%"
 - tapOn:
     id: "adjust-confirm"
-- assertVisible: "Set room destination?"
-- tapOn:
-    id: "confirm-ok"
+# A first destination saves straight away; only replacing one asks again.
+- runFlow:
+    when:
+      visible: "Change room destination?"
+    commands:
+      - tapOn:
+          id: "confirm-ok"
 - waitForAnimationToEnd
 # Inside the arrival radius you arrive on your own after ~10 s. If the pin
 # landed a little off, "I'm here" does it.
