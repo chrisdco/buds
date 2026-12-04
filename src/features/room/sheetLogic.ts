@@ -78,7 +78,9 @@ export function memberMeta(
   } else if (insight?.distanceFromCentroidM != null) {
     parts.push(insight.outsideRadius ? "outside the group" : "from center");
   }
-  if (insight?.overlapPct != null && insight.overlapPct >= 30) {
+  // Three parts is what fits beside the value column; the shared-route note
+  // is the extra, so it only shows when there's room.
+  if (parts.length < 3 && insight?.overlapPct != null && insight.overlapPct >= 30) {
     parts.push(`${insight.overlapPct}% shared route`);
   }
   return parts.join(" · ");
