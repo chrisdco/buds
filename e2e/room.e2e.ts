@@ -45,7 +45,9 @@ test("create a room, search, route, arrive, end", async ({ app, device, screen }
   await test.step("create a room", async () => {
     await screen.getByTestId("home-create").tap();
     await expect(screen.getByText("Choose a mode")).toBeVisible();
-    await screen.getByTestId("create-your-name").fill("Tester");
+    // Asked only while the app has no name yet (as on a cleared install).
+    const yourName = screen.getByTestId("create-your-name");
+    if (await yourName.isVisible()) await yourName.fill("Tester");
     await screen.getByTestId("create-submit").tap();
     await expect(screen.getByTestId("room-invite")).toBeVisible({ timeout: 15_000 });
   });
