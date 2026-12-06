@@ -22,6 +22,9 @@ interface RoomState {
   lastSentAtMs: number | null;
   markSent: (atMs: number) => void;
   exitReason: ExitReason;
+  /** Room this device asked to end: its own "ended" needs no alert. */
+  endingRoomId: string | null;
+  setEnding: (roomId: string | null) => void;
   setRoom: (room: RoomRow) => void;
   applySnapshot: (snap: SnapshotPayload, myUserId: string | null) => void;
   applyDestChange: (
@@ -43,6 +46,9 @@ export const useRoomStore = create<RoomState>()((set, get) => ({
   connectionSince: 0,
   lastSentAtMs: null,
   exitReason: null,
+  endingRoomId: null,
+
+  setEnding: (endingRoomId) => set({ endingRoomId }),
 
   setRoom: (room) => {
     set({ room });
@@ -100,5 +106,6 @@ export const useRoomStore = create<RoomState>()((set, get) => ({
       connectionSince: 0,
       lastSentAtMs: null,
       exitReason: null,
+      endingRoomId: null,
     }),
 }));
