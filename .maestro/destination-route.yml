@@ -1,8 +1,8 @@
 # Destination + route: long-press the map, confirm, expect route UI.
 # Assumes the app is already inside a room as host (see suite.yml order).
-# Map points are percent-of-screen (1080x2400 Pixel). With only you on the
-# map the camera centers you at zoom 15, so 30% from the top is ~400 m away:
-# far enough that the CTA is Navigate, not "I'm here".
+# The long-press point alone lands too close to you (the camera frames you
+# above the sheet), so the pin is then dragged ~45% of the screen south:
+# about 1 km away, far enough that the CTA is Navigate, not "I'm here".
 appId: com.buds.app
 ---
 # Not launchApp: a relaunch reopens on Home, not the room.
@@ -11,6 +11,12 @@ appId: com.buds.app
 - longPressOn:
     point: "50%,30%"
 - assertVisible: "Drag the map to fine-tune the pin"
+# The pin stays screen-centered: dragging the map up moves it south.
+- swipe:
+    start: "50%,70%"
+    end: "50%,25%"
+    duration: 600
+- waitForAnimationToEnd
 - tapOn:
     id: "adjust-confirm"
 # A first destination saves straight away; only replacing one asks again.

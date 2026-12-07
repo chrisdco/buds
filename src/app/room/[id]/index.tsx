@@ -409,8 +409,10 @@ export default function RoomScreen() {
         destructive: false,
       });
       if (!ok || !room) return;
+      useRoomStore.getState().setEnding(room.id);
       const r = await roomsRpc.endRoom(room.id);
       if (!r.ok) {
+        useRoomStore.getState().setEnding(null);
         useUiStore.getState().pushAlerts([
           {
             id: `end-failed:${Date.now()}`,

@@ -197,9 +197,11 @@ export default function RoomLayout() {
     void stopBackgroundUpdates();
     pipelineRunning.current = false;
     clearActiveRoom();
-    Alert.alert("Room closed", EXIT_MESSAGES[exitReason]);
+    // You just ended it yourself: the screen change says enough.
+    const endedByMe = exitReason === "ended" && useRoomStore.getState().endingRoomId === id;
+    if (!endedByMe) Alert.alert("Room closed", EXIT_MESSAGES[exitReason]);
     router.replace("/");
-  }, [exitReason, router]);
+  }, [exitReason, router, id]);
 
   return (
     <Stack

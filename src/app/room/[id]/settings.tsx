@@ -153,7 +153,10 @@ export default function RoomSettingsScreen() {
         confirmLabel: "End room",
         destructive: true,
       });
-      if (ok) void roomsRpc.endRoom(room.id);
+      if (!ok) return;
+      useRoomStore.getState().setEnding(room.id);
+      const r = await roomsRpc.endRoom(room.id);
+      if (!r.ok) useRoomStore.getState().setEnding(null);
     })();
   };
 

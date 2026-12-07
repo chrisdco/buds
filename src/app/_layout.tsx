@@ -1,13 +1,15 @@
 import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
-import { useRouter, DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from "expo-router";
+import { useNavigationContainerRef, useRouter, DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from "expo-router";
 import Stack from "expo-router/stack";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { Asset } from "expo-asset";
+import { ObserveInteractiveMarker, ObserveRoot } from "expo-observe";
+import type { ErrorBoundaryProps } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -15,11 +17,12 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 // scope so the OS can run it when the app is backgrounded (required placement).
 import "@/services/location/backgroundTask";
 
-import { appFonts } from "@/constants/fonts";
+import { appFonts, fontFamily } from "@/constants/fonts";
 
 import { LoadingView } from "@/components/ui";
 import { ConfirmSheet } from "@/features/room/ConfirmSheet";
 import { loadAppConfig } from "@/lib/appConfig";
+import { initMonitoring, registerNavigation, reportError, withMonitoring } from "@/lib/monitoring";
 import { supabaseConfigured } from "@/lib/supabaseClient";
 import { destCreateParams } from "@/lib/tripPresets";
 import { getPlannedTrips } from "@/lib/planned";
@@ -31,10 +34,37 @@ import { useSessionStore } from "@/stores/sessionStore";
 import { useThemeStore } from "@/stores/themeStore";
 import { ThemeProvider, makeStyles, useColors, useScheme } from "@/theme";
 
+initMonitoring();
 void SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootLayout() {
+  const navRef = useNavigationContainerRef();
+  useEffect(() => registerNavigation(navRef), [navRef]);
   return <ThemeProvider>{supabaseConfigured ? <AppRoot /> : <MissingConfig />}</ThemeProvider>;
+}
+
+export default withMonitoring(ObserveRoot.wrap(RootLayout));
+
+/**
+ * Last-resort screen for a render crash anywhere in the app (expo-router
+ * renders this in place of the layout). The error goes to Sentry; the user
+ * gets a way back instead of a white screen.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const styles = useStyles();
+  useEffect(() => {
+    reportError(error, { where: "root-boundary" });
+    SplashScreen.hideAsync().catch(() => {});
+  }, [error]);
+  return (
+    <View style={styles.loading}>
+      <Text style={styles.configTitle}>Something went wrong</Text>
+      <Text style={styles.configBody}>Buds hit an unexpected problem. Try again, or restart the app if it keeps happening.</Text>
+      <Pressable accessibilityRole="button" onPress={() => void retry()} style={styles.retry}>
+        <Text style={styles.retryText}>Try again</Text>
+      </Pressable>
+    </View>
+  );
 }
 
 /**
@@ -202,6 +232,8 @@ function AppRoot() {
           here — requestConfirm() callers outside the room layout (home,
           settings) would otherwise await a sheet that never renders. */}
           <ConfirmSheet />
+          {/* First interactive frame for Observe's startup TTI. */}
+          <ObserveInteractiveMarker />
         </NavThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -219,4 +251,14 @@ const useStyles = makeStyles((colors, ts) => ({
   },
   configTitle: { ...ts.section, textAlign: "center", marginBottom: 12 },
   configBody: { ...ts.body, color: colors.textDim, textAlign: "center" },
+  retry: {
+    marginTop: 24,
+    minHeight: 48,
+    paddingHorizontal: 24,
+    borderRadius: 24,
+    backgroundColor: colors.text,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  retryText: { ...ts.body, color: colors.bg, fontFamily: fontFamily.semiBold },
 }));
