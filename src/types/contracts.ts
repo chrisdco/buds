@@ -11,6 +11,8 @@ export interface RoomSettings {
   arrival_radius_m?: number;
   /** Remote-tweakable throttle floor; lets the host degrade send cadence without an app release. */
   min_send_interval_ms?: number;
+  /** Share until I get home: the room ends when the host reaches their own destination (0014). */
+  stop_on_arrival?: boolean;
 }
 
 export interface RoomRow {

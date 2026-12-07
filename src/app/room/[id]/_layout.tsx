@@ -7,6 +7,7 @@ import { Alert, AppState } from "react-native";
 
 import { startRoomSession } from "@/features/room/session/roomSession";
 import { clearActiveRoom } from "@/lib/activeRoom";
+import { roomExitMessage } from "@/lib/roomExit";
 import {
   startBackgroundUpdates,
   stopBackgroundUpdates,
@@ -29,12 +30,6 @@ import { useRoomStore } from "@/stores/roomStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
 import { useColors } from "@/theme";
-
-const EXIT_MESSAGES = {
-  ended: "This room has ended.",
-  kicked: "The host removed you from this room.",
-  not_member: "You're no longer a member of this room.",
-} as const;
 
 // Location problems we've already explained, per room ("<id>:fg" etc.).
 // The room reconnects often (network flaps, app switches); each reconnect
@@ -199,7 +194,12 @@ export default function RoomLayout() {
     clearActiveRoom();
     // You just ended it yourself: the screen change says enough.
     const endedByMe = exitReason === "ended" && useRoomStore.getState().endingRoomId === id;
-    if (!endedByMe) Alert.alert("Room closed", EXIT_MESSAGES[exitReason]);
+    if (!endedByMe) {
+      const room = useRoomStore.getState().room;
+      const hostName = room ? (useMembersStore.getState().members[room.host_id]?.name ?? null) : null;
+      const msg = roomExitMessage(exitReason, room, useSessionStore.getState().userId, hostName, Date.now());
+      Alert.alert(msg.title, msg.body);
+    }
     router.replace("/");
   }, [exitReason, router, id]);
 

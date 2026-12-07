@@ -115,6 +115,12 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
             const userId = useSessionStore.getState().userId;
             if (res.ok) {
               if (userId) sendEvt({ k: "arrived", u: userId, t: serverNowMs() });
+              // Share until I get home: you're there, so sharing stops now
+              // (the server does the same from background fixes).
+              const room = useRoomStore.getState().room;
+              if (room?.id === roomId && room.settings.stop_on_arrival && room.host_id === userId) {
+                void roomsRpc.endRoom(roomId);
+              }
             } else {
               detector.reset();
             }

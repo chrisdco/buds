@@ -152,6 +152,25 @@ it("share live: one question, and No limit means no end time", async () => {
   expect(createRoom).toHaveBeenCalledWith(expect.objectContaining({ mode: "solo", expiresAt: null }));
 });
 
+it("share live: without Home there's no Till home, only a way to set it", async () => {
+  await open(createHref({ mode: "solo" }));
+  expect(screen.queryByTestId("create-live-for-home")).toBeNull();
+  expect(screen.getByTestId("create-live-set-home")).toBeTruthy();
+});
+
+it("share live till home: your own pin on Home, stops on arrival, 12 h safety", async () => {
+  usePlacesStore.setState({ saved: { home: { name: "Flat", address: "", lat: 19.07, lng: 72.87 }, work: null } } as never);
+  await open(createHref({ mode: "solo" }));
+  await fireEvent.press(screen.getByTestId("create-live-for-home"));
+  expect(screen.getByText("Until you're home")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("create-submit"));
+  const args = createRoom.mock.calls[0][0];
+  expect(args).toMatchObject({ mode: "solo", settings: { stop_on_arrival: true, arrival_radius_m: 100 } });
+  expect(args.name).not.toBe("Home");
+  expect(Date.parse(args.expiresAt) - Date.now()).toBeGreaterThan(11.9 * 3_600_000);
+  expect(setDestination).toHaveBeenCalledWith({ roomId: "r1", lat: 19.07, lng: 72.87, label: "Home", memberId: "m1" });
+});
+
 it("options state the defaults and open in place", async () => {
   await open(createHref({ mode: "multitrack" }));
   expect(screen.getByText("Up to 10 sharing · ends in 4h")).toBeTruthy();

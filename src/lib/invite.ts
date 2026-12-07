@@ -1,4 +1,4 @@
-import type { RoomMode } from "@/types/contracts";
+import type { RoomMode, RoomSettings } from "@/types/contracts";
 
 /**
  * Invite links are https, not buds://: WhatsApp and SMS only make web links
@@ -13,7 +13,8 @@ export function inviteUrl(code: string): string {
 }
 
 /** First line of the share text: the plan, not the code. */
-export function inviteHeadline(mode: RoomMode, name: string, dest: string | null): string {
+export function inviteHeadline(mode: RoomMode, name: string, dest: string | null, untilHome = false): string {
+  if (untilHome) return "Here's where I am, live, until I get home.";
   switch (mode) {
     case "converge":
       return dest ? `Meet me at ${dest}.` : `Join my meet-up “${name}”.`;
@@ -28,9 +29,12 @@ export function inviteHeadline(mode: RoomMode, name: string, dest: string | null
   }
 }
 
-export function inviteMessage(room: { mode: RoomMode; name: string; code: string }, dest: string | null): string {
+export function inviteMessage(
+  room: { mode: RoomMode; name: string; code: string; settings?: RoomSettings },
+  dest: string | null,
+): string {
   const follow = room.mode === "solo" ? "Follow along on the map:" : "See each other on the map on the way:";
-  return `${inviteHeadline(room.mode, room.name, dest)} ${follow}\n${inviteUrl(room.code)}\n(or enter code ${room.code} in Buds)`;
+  return `${inviteHeadline(room.mode, room.name, dest, room.settings?.stop_on_arrival === true)} ${follow}\n${inviteUrl(room.code)}\n(or enter code ${room.code} in Buds)`;
 }
 
 /** Opens WhatsApp's share picker with the text; a browser page if WhatsApp is missing. */

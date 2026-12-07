@@ -82,7 +82,9 @@ export default function InviteScreen() {
         </Text>
       </Pressable>
       <Text style={styles.expiry}>
-        {room.expires_at
+        {room.settings.stop_on_arrival
+          ? "Works until you get home"
+          : room.expires_at
           ? `Works until ${expiryLabel(room.expires_at)}`
           : "No expiry — works until the host ends the room"}
       </Text>

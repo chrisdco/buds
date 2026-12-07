@@ -450,13 +450,14 @@ export default function RoomScreen() {
     if (room) router.push(`/room/${room.id}/invite`);
   }, [room, router]);
   // Fresh from create (?invite=1): open the invite once the room has loaded,
-  // so the host shares it while still holding the phone. The param is
-  // cleared first, so coming back from the invite doesn't reopen it.
+  // so the host shares it while still holding the phone. Once per room: the
+  // param stays on the route, and coming back must not reopen it.
   const { id: routeId, invite } = useLocalSearchParams<{ id: string; invite?: string }>();
+  const invitedFor = useRef<string | null>(null);
   useEffect(() => {
     // The store can still hold the last room for a moment: wait for this one.
-    if (invite !== "1" || !room || room.id !== routeId) return;
-    router.setParams({ invite: undefined });
+    if (invite !== "1" || !room || room.id !== routeId || invitedFor.current === room.id) return;
+    invitedFor.current = room.id;
     router.push(`/room/${room.id}/invite`);
   }, [invite, room, routeId, router]);
   const onSettings = useCallback(() => {
@@ -557,7 +558,9 @@ export default function RoomScreen() {
   const travelerCount = tripProgress?.total ?? 0;
   const spectatorCount = members.filter((m) => m.role === "spectator").length;
   const status = insights.headline;
-  const meta = [strategy.label, expiryLabel, `${members.length} in room`].filter(Boolean).join(" · ");
+  // Share until I get home: the 12 h safety expiry isn't the plan, home is.
+  const endsLabel = room?.settings.stop_on_arrival ? "Until home" : expiryLabel;
+  const meta = [strategy.label, endsLabel, `${members.length} in room`].filter(Boolean).join(" · ");
   const etaByUser = useMemo(() => {
     const out: Record<string, number> = {};
     // ETA chips ride on emphasized faces only (and on everyone in the
