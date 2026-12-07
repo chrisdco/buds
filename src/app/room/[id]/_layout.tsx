@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Location from "expo-location";
 import * as Linking from "expo-linking";
 import { useEffect, useRef, useState } from "react";
-import { Alert, AppState } from "react-native";
+import { AppState } from "react-native";
 
 import { startRoomSession } from "@/features/room/session/roomSession";
 import { clearActiveRoom, finishTrip } from "@/lib/activeRoom";
@@ -30,7 +30,7 @@ import { useMembersStore } from "@/stores/membersStore";
 import { useRecentsStore } from "@/stores/recentsStore";
 import { useRoomStore } from "@/stores/roomStore";
 import { useSessionStore } from "@/stores/sessionStore";
-import { useUiStore } from "@/stores/uiStore";
+import { showNotice, useUiStore } from "@/stores/uiStore";
 import { useColors } from "@/theme";
 
 // Location problems we've already explained, per room ("<id>:fg" etc.).
@@ -216,13 +216,14 @@ export default function RoomLayout() {
         if (useRecentsStore.getState().recents?.some((r) => r.id === id)) {
           router.replace({ pathname: "/trip/[id]", params: { id, endTitle: title, endBody: body } });
         } else {
-          if (!endedByMe) Alert.alert(msg.title, msg.body);
+          if (!endedByMe) void showNotice(msg.title, msg.body, { keepOnReset: true });
           router.replace("/");
         }
       })();
       return;
     }
-    Alert.alert(msg.title, msg.body);
+    // Shown as you leave: it must outlast the room's UI reset.
+    void showNotice(msg.title, msg.body, { keepOnReset: true });
     router.replace("/");
   }, [exitReason, router, id]);
 

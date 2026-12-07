@@ -14,9 +14,14 @@ export interface ConfirmRequest {
   title: string;
   body?: string;
   confirmLabel: string;
-  /** Defaults to "Cancel". Priming sheets say "Not now". */
-  cancelLabel?: string;
+  /** Defaults to "Cancel". Priming sheets say "Not now". null: one button (a notice). */
+  cancelLabel?: string | null;
   destructive: boolean;
+  /**
+   * Survives the room teardown reset: for a notice shown as you leave a
+   * room ("The host removed you"), which the teardown would otherwise close.
+   */
+  keepOnReset?: boolean;
 }
 
 /** Destination picked in search, awaiting map adjust + confirm on the map. */
@@ -163,8 +168,11 @@ export const useUiStore = create<UiState>()((set, get) => ({
   },
 
   reset: () => {
-    confirmResolve?.(false);
-    confirmResolve = null;
+    const keep = get().confirm?.keepOnReset ? get().confirm : null;
+    if (!keep) {
+      confirmResolve?.(false);
+      confirmResolve = null;
+    }
     set({
       toasts: [],
       cameraMode: "auto",
@@ -173,9 +181,21 @@ export const useUiStore = create<UiState>()((set, get) => ({
       lastPanAtMs: 0,
       recenterHint: false,
       memberActionsFor: null,
-      confirm: null,
+      confirm: keep,
       destDraft: null,
       nav: null,
     });
   },
 }));
+
+/** A one-button notice in the themed sheet, in place of Alert.alert. */
+export function showNotice(title: string, body?: string, options: { keepOnReset?: boolean } = {}): Promise<boolean> {
+  return useUiStore.getState().requestConfirm({
+    title,
+    body,
+    confirmLabel: "OK",
+    cancelLabel: null,
+    destructive: false,
+    keepOnReset: options.keepOnReset,
+  });
+}
