@@ -137,6 +137,8 @@ describe("searchPlaces transport", () => {
     const [calledUrl, calledInit] = mock.mock.calls[0] as [unknown, RequestInit | undefined];
     expect(String(calledUrl)).toContain("photon.komoot.io");
     expect(calledInit?.signal).toBeInstanceOf(AbortSignal);
+    // Without our own agent Photon 403s Android's default okhttp one.
+    expect((calledInit?.headers as Record<string, string>)["User-Agent"]).toMatch(/^Buds-app/);
     expect(r.name).toBe("Cafe Mitte");
   });
 
