@@ -1,6 +1,6 @@
 import type { CameraRef, MapRef } from "@maplibre/maplibre-react-native";
 import * as Clipboard from "expo-clipboard";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -449,6 +449,16 @@ export default function RoomScreen() {
   const onInvite = useCallback(() => {
     if (room) router.push(`/room/${room.id}/invite`);
   }, [room, router]);
+  // Fresh from create (?invite=1): open the invite once the room has loaded,
+  // so the host shares it while still holding the phone. The param is
+  // cleared first, so coming back from the invite doesn't reopen it.
+  const { id: routeId, invite } = useLocalSearchParams<{ id: string; invite?: string }>();
+  useEffect(() => {
+    // The store can still hold the last room for a moment: wait for this one.
+    if (invite !== "1" || !room || room.id !== routeId) return;
+    router.setParams({ invite: undefined });
+    router.push(`/room/${room.id}/invite`);
+  }, [invite, room, routeId, router]);
   const onSettings = useCallback(() => {
     if (room) router.push(`/room/${room.id}/settings`);
   }, [room, router]);

@@ -220,11 +220,11 @@ export default function HomeScreen() {
                   </IconTile>
                 }
                 title={activeRoom.name}
-                sub={`Rejoin · ${activeRoom.role === "traveler" ? "Traveler" : "Spectator"}`}
+                sub={`Rejoin · ${activeRoom.host ? "Host" : activeRoom.role === "traveler" ? "Traveler" : "Spectator"}`}
                 chevron
                 divider={placeRows > 0}
                 a11yLabel={`Rejoin ${activeRoom.name}`}
-                a11yHint={`Code ${activeRoom.code}, joined as ${activeRoom.role}`}
+                a11yHint={`Code ${activeRoom.code}, ${activeRoom.host ? "you host it" : `joined as ${activeRoom.role}`}`}
                 testID="home-rejoin"
                 onPress={() => void rejoin()}
               />

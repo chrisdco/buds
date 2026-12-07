@@ -21,6 +21,12 @@ appId: com.buds.app
 # the screen. What's tapped next stays above the keyboard anyway.
 - tapOn:
     id: "create-submit"
+# Create opens the invite over the room; back goes to the map.
+- extendedWaitUntil:
+    visible:
+      id: "invite-whatsapp"
+    timeout: 15000
+- back
 # The room sheet: its header carries invite + settings.
 - extendedWaitUntil:
     visible:

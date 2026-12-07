@@ -1,0 +1,32 @@
+import { parseInviteCode } from "@/lib/ids";
+import { inviteHeadline, inviteMessage, inviteUrl, whatsappShareUrl } from "@/lib/invite";
+
+describe("invite links", () => {
+  it("are https and parse back to the code", () => {
+    const url = inviteUrl("ABC234");
+    expect(url).toMatch(/^https:\/\/.+\/join\/ABC234$/);
+    expect(parseInviteCode(url)).toBe("ABC234");
+  });
+
+  it("lead with the place when there is one", () => {
+    expect(inviteHeadline("converge", "Asha's meetup", "Juhu Beach")).toBe("Meet me at Juhu Beach.");
+    expect(inviteHeadline("converge", "Asha's meetup", null)).toBe("Join my meet-up “Asha's meetup”.");
+    expect(inviteHeadline("leader", "Goa run", "Baga Beach")).toBe("Convoy to Baga Beach, follow me.");
+    expect(inviteHeadline("solo", "x", null)).toBe("Here's where I am, live.");
+  });
+
+  it("message carries the link and the code fallback", () => {
+    const text = inviteMessage({ mode: "converge", name: "x", code: "ABC234" }, "Juhu Beach");
+    expect(text.split("\n")).toEqual([
+      "Meet me at Juhu Beach. See each other on the map on the way:",
+      inviteUrl("ABC234"),
+      "(or enter code ABC234 in Buds)",
+    ]);
+    // Whatever the room is called, the parser finds the link, not a code-shaped word.
+    expect(parseInviteCode(text)).toBe("ABC234");
+  });
+
+  it("WhatsApp gets the text encoded", () => {
+    expect(whatsappShareUrl("a b\nc")).toBe("https://wa.me/?text=a%20b%0Ac");
+  });
+});

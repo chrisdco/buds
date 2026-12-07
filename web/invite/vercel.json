@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/join/:code", "destination": "/api/join?code=:code" },
+    { "source": "/", "destination": "/api/join" }
+  ]
+}

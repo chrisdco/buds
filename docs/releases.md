@@ -47,6 +47,13 @@ The manual `npm run update:preview` still works for one-off updates.
   `eas submit`) after the two-phone drill. A production lane in this
   workflow comes later.
 
+## After a new APK
+
+- Point the invite page's "Get Buds" at it: `APK_URL` in
+  `web/invite/api/join.js`, then redeploy (`web/invite/README.md`). EAS
+  keeps internal build artifacts for a limited time, so an old link stops
+  working.
+
 ## One-time setup (owner)
 
 - Link the GitHub repo to the EAS project (expo.dev → project → Project

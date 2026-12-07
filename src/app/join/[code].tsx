@@ -6,7 +6,7 @@ import { joinErrorMessage } from "@/lib/joinErrors";
 import { Button, LoadingView, Screen, Title } from "@/components/ui";
 
 import { fontFamily } from "@/constants/fonts";
-import { setActiveRoom } from "@/lib/activeRoom";
+import { activeRefFrom, setActiveRoom } from "@/lib/activeRoom";
 import { CODE_LENGTH, normalizeCode } from "@/lib/ids";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -42,12 +42,7 @@ export default function DeepLinkJoinScreen() {
       const name = useSessionStore.getState().displayName.trim() || "Anonymous";
       const result = await roomsRpc.joinRoom({ code, displayName: name, role: "traveler" });
       if (result.ok) {
-        setActiveRoom({
-          id: result.room.id,
-          code: result.room.code,
-          name: result.room.name,
-          role: result.member.role,
-        });
+        setActiveRoom(activeRefFrom(result.room, result.member));
         router.replace(`/room/${result.room.id}`);
       } else {
         setError(result.error);

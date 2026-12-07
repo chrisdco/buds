@@ -43,3 +43,7 @@ enabled = false
 
 [analytics]
 enabled = false
+
+# Public: the web invite page calls it without a session or key.
+[functions.invite-preview]
+verify_jwt = false
