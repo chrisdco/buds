@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import { createAlertEngine, type LocalAlert } from "@/events/alertEngine";
 import { createArrivalDetector, type ArrivalDetector } from "@/events/arrivalDetector";
 import { alertCategory } from "@/events/notifyPrefs";
+import { WATCH_RADIUS_M, watchArrivedAlert } from "@/features/room/arrivalWatch";
 import { haversineMeters } from "@/lib/geo";
 import { serverNowMs } from "@/lib/time";
 import { modeRegistry } from "@/modes/registry";
@@ -16,6 +17,7 @@ import { useRoomStore } from "@/stores/roomStore";
 import { useRouteStore } from "@/stores/routeStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
+import { useWatchStore } from "@/stores/watchStore";
 
 // The room's non-visual brain: local alerts, route reconciliation and
 // self-reported arrival. It used to live in the room screen's effects, which
@@ -93,6 +95,8 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
   let engineKey: string | null = null; // room id + mode: identity for alert state
   let arrival: ArrivalDetector | null = null;
   let arrivalRoomId: string | null = null;
+  // "Tell me when they arrive": one detector per approved watch.
+  const watchDetectors = new Map<string, ArrivalDetector>();
   let scheduled = false;
   let stopped = false;
 
@@ -161,6 +165,34 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
     if (myDest && myDest.kind !== "leader" && me?.pos && me.arrivedAt == null) {
       detector.update(haversineMeters(me.pos.lat, me.pos.lng, myDest.lat, myDest.lng), now());
     }
+
+    evaluateWatches(snap, myUserId);
+  };
+
+  const evaluateWatches = (snap: ClientSnapshot, myUserId: string) => {
+    const mine = useWatchStore.getState().mine;
+    for (const id of watchDetectors.keys()) {
+      if (!Object.values(mine).some((w) => w.id === id && w.status === "on")) watchDetectors.delete(id);
+    }
+    for (const w of Object.values(mine)) {
+      if (w.status !== "on") continue;
+      const target = snap.members[w.targetUserId];
+      if (!target?.pos) continue;
+      let detector = watchDetectors.get(w.id);
+      if (!detector) {
+        detector = createArrivalDetector({
+          radiusM: () => WATCH_RADIUS_M,
+          onArrive: () => {
+            // One alert, then the watch is done.
+            useWatchStore.getState().remove(w.targetUserId, w.id);
+            watchDetectors.delete(w.id);
+            deliver([watchArrivedAlert(w.id, w.place, target.name)], myUserId);
+          },
+        });
+        watchDetectors.set(w.id, detector);
+      }
+      detector.update(haversineMeters(target.pos.lat, target.pos.lng, w.lat, w.lng), now());
+    }
   };
 
   // Coalesce bursts (one tick touches several stores) into a single pass.
@@ -178,6 +210,7 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
     useMembersStore.subscribe(schedule),
     useRouteStore.subscribe(schedule),
     useSessionStore.subscribe(schedule),
+    useWatchStore.subscribe(schedule),
   ];
   const timer = setInterval(evaluate, TICK_MS);
   schedule();
@@ -188,5 +221,6 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
     clearInterval(timer);
     for (const unsub of unsubs) unsub();
     arrival = null;
+    watchDetectors.clear();
   };
 }

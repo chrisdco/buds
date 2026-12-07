@@ -1,5 +1,6 @@
 import { AppState } from "react-native";
 
+import { handleWatchEvt } from "@/features/room/arrivalWatch";
 import { notifyAlert } from "@/services/notifications";
 import type { ControlEvent, PeerEvent } from "@/services/realtime/transport";
 import { useMembersStore } from "@/stores/membersStore";
@@ -58,6 +59,10 @@ function handleEvt(payload: unknown): void {
   // Arrivals are announced via the alert engine off persisted arrived_at
   // (member_change path) — only transient, non-DB events surface here.
   if (typeof evt.u !== "string" || !isSupportedVersion(evt)) return;
+  if (evt.k === "watch_ask" || evt.k === "watch_ok" || evt.k === "watch_no") {
+    if (evt.u !== useSessionStore.getState().userId) handleWatchEvt(evt);
+    return;
+  }
   // Unknown kinds (incl. legacy forgeable "sos" broadcasts) are dropped.
   if (evt.k !== "deviated" && evt.k !== "rejoined" && evt.k !== "arrived") return;
   if (evt.u === useSessionStore.getState().userId) return;

@@ -16,6 +16,7 @@ import { useRoomStore } from "@/stores/roomStore";
 import { useRouteStore } from "@/stores/routeStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
+import { useWatchStore } from "@/stores/watchStore";
 import type { LocTick, PresenceMeta, RoomEvt } from "@/types/contracts";
 import { PROTOCOL_VERSION } from "@/types/contracts";
 
@@ -175,5 +176,6 @@ export async function disconnectRoomChannel(): Promise<void> {
   useMembersStore.getState().reset();
   useRouteStore.getState().reset();
   useUiStore.getState().reset();
+  useWatchStore.getState().reset();
   if (t) await t.close();
 }
