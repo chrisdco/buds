@@ -6,8 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, AppState } from "react-native";
 
 import { startRoomSession } from "@/features/room/session/roomSession";
-import { clearActiveRoom } from "@/lib/activeRoom";
+import { clearActiveRoom, finishTrip } from "@/lib/activeRoom";
 import { roomExitMessage } from "@/lib/roomExit";
+import { flushTracks } from "@/lib/tripTrack";
 import {
   startBackgroundUpdates,
   stopBackgroundUpdates,
@@ -26,6 +27,7 @@ import {
 } from "@/services/realtime/roomChannel";
 import { resetRouteManager } from "@/services/routing/routeManager";
 import { useMembersStore } from "@/stores/membersStore";
+import { useRecentsStore } from "@/stores/recentsStore";
 import { useRoomStore } from "@/stores/roomStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -192,14 +194,35 @@ export default function RoomLayout() {
     void stopBackgroundUpdates();
     pipelineRunning.current = false;
     clearActiveRoom();
-    // You just ended it yourself: the screen change says enough.
     const endedByMe = exitReason === "ended" && useRoomStore.getState().endingRoomId === id;
-    if (!endedByMe) {
-      const room = useRoomStore.getState().room;
-      const hostName = room ? (useMembersStore.getState().members[room.host_id]?.name ?? null) : null;
-      const msg = roomExitMessage(exitReason, room, useSessionStore.getState().userId, hostName, Date.now());
-      Alert.alert(msg.title, msg.body);
+    const room = useRoomStore.getState().room;
+    const members = useMembersStore.getState().members;
+    const hostName = room ? (members[room.host_id]?.name ?? null) : null;
+    const msg = roomExitMessage(exitReason, room, useSessionStore.getState().userId, hostName, Date.now());
+
+    if (exitReason === "ended") {
+      // The trip is over: land on its recap. Arrivals are read now, before
+      // the channel teardown clears the members.
+      const arrivals: Record<string, number> = {};
+      for (const m of Object.values(members)) {
+        const ms = m.arrivedAt ? Date.parse(m.arrivedAt) : NaN;
+        if (Number.isFinite(ms)) arrivals[m.userId] = ms;
+      }
+      const title = endedByMe ? "Trip ended" : msg.title === "Room closed" ? "Trip over" : msg.title;
+      const body = endedByMe ? "" : msg.title === "Room closed" ? "The host ended this trip." : msg.body;
+      void (async () => {
+        await Promise.all([finishTrip(id, Date.now(), arrivals), flushTracks()]);
+        await useRecentsStore.getState().refresh();
+        if (useRecentsStore.getState().recents?.some((r) => r.id === id)) {
+          router.replace({ pathname: "/trip/[id]", params: { id, endTitle: title, endBody: body } });
+        } else {
+          if (!endedByMe) Alert.alert(msg.title, msg.body);
+          router.replace("/");
+        }
+      })();
+      return;
     }
+    Alert.alert(msg.title, msg.body);
     router.replace("/");
   }, [exitReason, router, id]);
 

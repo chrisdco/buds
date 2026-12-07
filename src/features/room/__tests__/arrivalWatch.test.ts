@@ -1,10 +1,10 @@
 import {
   answerNextAsk,
   askArrivalWatch,
-  handleWatchEvt,
   watchAskText,
   watchPlacesFor,
 } from "@/features/room/arrivalWatch";
+import { handleWatchEvt } from "@/features/room/watchInbound";
 import { sendEvt } from "@/services/realtime/roomChannel";
 import { useMembersStore } from "@/stores/membersStore";
 import { usePlacesStore } from "@/stores/placesStore";

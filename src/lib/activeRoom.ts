@@ -28,6 +28,29 @@ export interface ActiveRoomRef {
   buds?: { userId: string; name: string }[];
   /** Last time this device had the room open, ms epoch. */
   lastAtMs?: number;
+  /** Trip recap: when the room started and ended (ms epoch). */
+  startedAtMs?: number;
+  endedAtMs?: number;
+  /** Trip recap: when each person arrived (you included), ms epoch by userId. */
+  arrivals?: Record<string, number>;
+}
+
+function parseMs(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** Pure: arrivals so far plus any new ones (first arrival wins). */
+export function mergeArrivals(
+  prev: Record<string, number> | undefined,
+  next: Record<string, number>,
+): Record<string, number> | undefined {
+  const out = { ...prev };
+  for (const [userId, ms] of Object.entries(next)) {
+    if (out[userId] == null && Number.isFinite(ms)) out[userId] = ms;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /**
@@ -57,6 +80,17 @@ export function mergeVisit(
     destLng: roomDest?.lng ?? null,
     buds,
     lastAtMs: nowMs,
+    startedAtMs: parseMs(snap.room.created_at) ?? ref.startedAtMs,
+    endedAtMs: parseMs(snap.room.ended_at) ?? ref.endedAtMs,
+    arrivals: mergeArrivals(
+      ref.arrivals,
+      Object.fromEntries(
+        snap.members.flatMap((m) => {
+          const ms = parseMs(m.arrived_at);
+          return ms == null ? [] : [[m.user_id, ms]];
+        }),
+      ),
+    ),
   };
 }
 
@@ -138,6 +172,23 @@ export async function recordRoomVisit(snap: SnapshotPayload, myUserId: string | 
     const i = recents.findIndex((r) => r.id === snap.room.id);
     if (i < 0) return;
     recents[i] = mergeVisit(recents[i], snap, myUserId, Date.now());
+    await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
+  } catch {
+    // History is convenience only.
+  }
+}
+
+/**
+ * Trip over: stamps the end time and the arrivals seen live (the last
+ * snapshot can predate them), so the recap has the whole story.
+ */
+export async function finishTrip(id: string, endedAtMs: number, arrivals: Record<string, number>): Promise<void> {
+  try {
+    const recents = await getRecentRooms();
+    const i = recents.findIndex((r) => r.id === id);
+    if (i < 0) return;
+    const ref = recents[i];
+    recents[i] = { ...ref, endedAtMs: ref.endedAtMs ?? endedAtMs, arrivals: mergeArrivals(ref.arrivals, arrivals) };
     await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
   } catch {
     // History is convenience only.

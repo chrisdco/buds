@@ -1,15 +1,12 @@
-import { AppState } from "react-native";
-
 import type { LocalAlert } from "@/events/alertEngine";
 import { serverNowMs } from "@/lib/time";
-import { notifyAlert } from "@/services/notifications";
 import { sendEvt } from "@/services/realtime/roomChannel";
 import { useMembersStore } from "@/stores/membersStore";
 import { usePlacesStore } from "@/stores/placesStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
 import { useWatchStore } from "@/stores/watchStore";
-import type { RoomEvt, WatchPlaceKind } from "@/types/contracts";
+import type { WatchPlaceKind } from "@/types/contracts";
 
 // "Tell me when they arrive" (docs/product-plan.md, stage 2), the Find My
 // model: a bud asks for one alert when someone reaches a place of the
@@ -110,40 +107,4 @@ export async function answerNextAsk(): Promise<void> {
     destructive: false,
   });
   sendEvt({ k: ok ? "watch_ok" : "watch_no", u: me, t: serverNowMs(), to: ask.fromUserId, id: ask.id });
-}
-
-const PLACE_KINDS: readonly string[] = ["me", "home", "work"];
-
-/** Inbound watch_* events (peer payloads: shape-checked here). */
-export function handleWatchEvt(evt: RoomEvt): void {
-  if (evt.k !== "watch_ask" && evt.k !== "watch_ok" && evt.k !== "watch_no") return;
-  const me = useSessionStore.getState().userId;
-  if (!me || evt.to !== me || typeof evt.id !== "string" || evt.id.length > 40) return;
-
-  if (evt.k === "watch_ask") {
-    if (!PLACE_KINDS.includes(evt.pk)) return;
-    useWatchStore.getState().addAsk({ id: evt.id, fromUserId: evt.u, place: evt.pk });
-    if (AppState.currentState !== "active") {
-      void notifyAlert({
-        id: `watch-ask:${evt.id}`,
-        severity: "info",
-        title: `${nameOf(evt.u)} asked for a heads-up`,
-        body: "Open Buds to answer.",
-      });
-    }
-    return;
-  }
-
-  const name = nameOf(evt.u);
-  if (evt.k === "watch_ok") {
-    if (!useWatchStore.getState().approve(evt.u, evt.id)) return;
-    useUiStore.getState().pushAlerts([
-      { id: `watch-ok:${evt.id}`, severity: "info", title: `${name} said yes`, body: "You'll get one alert when they arrive." },
-    ]);
-  } else {
-    if (!useWatchStore.getState().remove(evt.u, evt.id)) return;
-    useUiStore.getState().pushAlerts([
-      { id: `watch-no:${evt.id}`, severity: "info", title: `${name} didn't share their arrival` },
-    ]);
-  }
 }
