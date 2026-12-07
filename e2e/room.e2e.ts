@@ -78,20 +78,22 @@ test("create a room, search, route, arrive, end", async ({ app, device, screen }
     await expect(screen.getByTestId("lens-focus")).toBeHidden();
   });
 
-  await test.step("destination ~400 m away gets a road route and Navigate", async () => {
+  await test.step("destination ~1 km away gets a road route and Navigate", async () => {
     await longPressMap(screen, "30%");
     await expect(screen.getByText("Drag the map to fine-tune the pin")).toBeVisible();
+    // The press point alone lands ~120 m from you (the camera frames you
+    // above the sheet). The pin stays screen-centered, so dragging the map
+    // up moves it ~1 km south: far enough for Navigate, not "I'm here".
+    await screen.swipe({ from: { x: "50%", y: "70%" }, to: { x: "50%", y: "25%" }, duration: 600 });
     // A first destination saves straight from the pin card.
     await screen.getByTestId("adjust-confirm").tap();
     await expect(screen.getByTestId("room-cta-navigate")).toBeVisible({ timeout: 30_000 });
   });
 
   await test.step("destination on your own spot: arrive, then end the trip", async () => {
-    // Follow yourself so the map center is your position.
-    await openMemberDetail(screen);
-    await screen.getByTestId("member-follow").tap();
-    await expect(screen.getByTestId("lens-focus")).toBeVisible();
-    await longPressMap(screen, "50%");
+    // "Meet at my location" pins exactly where you are, wherever the camera is.
+    await screen.getByTestId("room-dest-search").tap();
+    await screen.getByTestId("dest-search-here").tap();
     await screen.getByTestId("adjust-confirm").tap();
     // Replacing one asks once more.
     await expect(screen.getByText("Change room destination?")).toBeVisible();
@@ -105,8 +107,7 @@ test("create a room, search, route, arrive, end", async ({ app, device, screen }
     await screen.getByTestId("arrival-wrap-up").tap();
     await expect(screen.getByText("End trip for everyone?")).toBeVisible();
     await screen.getByTestId("confirm-ok").tap();
-    await expect(screen.getByText("Room closed")).toBeVisible({ timeout: 15_000 });
-    await screen.getByText("OK").tap();
-    await expect(screen.getByText("Where to?")).toBeVisible();
+    // The host who ended it goes straight Home (no "Room closed" alert).
+    await expect(screen.getByText("Where to?")).toBeVisible({ timeout: 15_000 });
   });
 });
