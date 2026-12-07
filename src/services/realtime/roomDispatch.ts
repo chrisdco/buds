@@ -1,6 +1,6 @@
 import { AppState } from "react-native";
 
-import { handleWatchEvt } from "@/features/room/arrivalWatch";
+import { handleWatchEvt } from "@/features/room/watchInbound";
 import { notifyAlert } from "@/services/notifications";
 import type { ControlEvent, PeerEvent } from "@/services/realtime/transport";
 import { useMembersStore } from "@/stores/membersStore";
