@@ -6,6 +6,12 @@ import { haversineMeters } from "@/lib/geo";
 export const PHOTON_BASE = "https://photon.komoot.io/";
 /** Search endpoint. */
 export const PHOTON_URL = `${PHOTON_BASE}api/`;
+/**
+ * Photon answers 403 to Android's default client ("okhttp/x.y"), which broke
+ * search on every Android phone. Its usage policy asks apps to identify
+ * themselves anyway.
+ */
+export const PHOTON_USER_AGENT = "Buds-app (location sharing; +https://photon.komoot.io fair use)";
 
 export interface PlaceResult {
   /** Stable per-query id (osm_type/osm_id counter). */
@@ -211,7 +217,10 @@ async function photonGet(
     // A pre-aborted caller signal must not still dispatch the request.
     // signal.reason is the platform's own AbortError.
     if (controller.signal.aborted) throw controller.signal.reason;
-    const res = await fetch(`${PHOTON_BASE}${path}/?${params.toString()}`, { signal: controller.signal });
+    const res = await fetch(`${PHOTON_BASE}${path}/?${params.toString()}`, {
+      signal: controller.signal,
+      headers: { "User-Agent": PHOTON_USER_AGENT },
+    });
     if (!res.ok) throw new Error(`photon:${res.status}`);
     return (await res.json()) as { features?: PhotonFeature[] };
   } finally {
