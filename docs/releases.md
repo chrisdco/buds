@@ -1,0 +1,59 @@
+# Buds — Releases
+
+How code gets from `main` to phones. Decided December 2026.
+
+## Channels and builds
+
+| Profile | What | Channel | Who |
+|---|---|---|---|
+| `preview` | Internal APK (arm64) | `preview` | Owner and testers |
+| `production` | Play AAB, build number auto-increments | `production` | Play internal track, later public |
+
+A build takes OTA updates only for its own runtime. The runtime is the app
+`version` in `app.json` (policy `appVersion`). Fingerprints were tried and
+differ on Windows checkouts (PR #71).
+
+## What happens on merge
+
+`.eas/workflows/deploy-preview.yml` runs on every push to `main` that
+touches the app (src, assets, patches, app/eas config, dependencies):
+
+1. Reads `version` from `app.json`.
+2. Looks for a finished (or running) `preview` Android build of that version.
+3. Found → publishes an OTA to the `preview` channel. Phones get it on the
+   next launch (sometimes the one after).
+4. Not found → no OTA, and the run fails with a message. That means the
+   version was bumped for native work and the new APK hasn't been built yet.
+
+To build the APK, start the workflow by hand. A manual run builds when no
+build matches, and sends the OTA when one does:
+
+```
+npx eas-cli workflow:run deploy-preview.yml
+```
+
+The manual `npm run update:preview` still works for one-off updates.
+
+## Rules
+
+- JS/asset change → just merge. The workflow ships it.
+- Native change (new native module, config plugin, permission, icon,
+  `expo-build-properties`, SDK upgrade) → bump `version` in the same PR
+  (0.2.0 → 0.3.0). Otherwise an OTA could land JS on a build without the
+  native code it needs.
+- Batch native work. No new APK until the UI is signed off. Then dispatch
+  the workflow once.
+- Production goes out by hand (`eas build --profile production`, then
+  `eas submit`) after the two-phone drill. A production lane in this
+  workflow comes later.
+
+## One-time setup (owner)
+
+- Link the GitHub repo to the EAS project (expo.dev → project → Project
+  settings → GitHub). Without it, pushes don't trigger the workflow.
+- `EXPO_PUBLIC_SENTRY_DSN` in the `preview` and `production` EAS
+  environments (see `docs/observability.md`). Updates bundle it, so the
+  0.2.0 APK starts reporting with the next OTA. No new build needed.
+- Optional: `SENTRY_AUTH_TOKEN` (secret) in the `preview` environment for
+  readable stack traces. The update job uploads source maps when it's
+  there.

@@ -1,0 +1,95 @@
+# Every merge to main reaches the preview channel without manual steps
+# (docs/releases.md).
+#
+# Builds take updates only for the same runtime, which is the app "version"
+# (runtimeVersion policy "appVersion"; fingerprints differ on Windows checkouts,
+# see PR #71). So the workflow looks for a preview build of the current
+# version:
+# - found → OTA update to the preview channel (JS/assets only, installs on the
+#   next launch);
+# - not found (the version was bumped for a native change) → no OTA, and the
+#   run fails to tell you. A new APK is built only when you start this workflow
+#   by hand (build policy: no APK until the UI is signed off):
+#     npx eas-cli workflow:run deploy-preview.yml
+#
+# Bump "version" in app.json with every native change, or an OTA can land JS
+# on a build that lacks the native code it needs.
+name: Deploy to preview
+
+on:
+  push:
+    branches: ['main']
+    # Only what ends up in the app bundle or the native project.
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'patches/**'
+      - 'app.json'
+      - 'app.config.js'
+      - 'eas.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'babel.config.js'
+      - 'metro.config.js'
+  workflow_dispatch: {}
+
+# One deploy at a time; a newer merge waits, the ones in between are skipped.
+concurrency:
+  group: deploy-preview
+
+jobs:
+  version:
+    name: Read app version
+    outputs:
+      app_version: ${{ steps.read.outputs.app_version }}
+    steps:
+      - uses: eas/checkout
+      - id: read
+        # app.json has comments, so no JSON parser; the first "version" key is
+        # the top-level expo.version.
+        run: |
+          VERSION=$(grep -m1 -E '^\s*"version"' app.json | sed -E 's/.*"version": *"([^"]+)".*/\1/')
+          echo "App version: $VERSION"
+          set-output app_version "$VERSION"
+
+  get_build:
+    name: Find preview build
+    needs: [version]
+    type: get-build
+    params:
+      platform: android
+      profile: preview
+      app_version: ${{ needs.version.outputs.app_version }}
+      # A build for this version already running counts as found.
+      wait_for_in_progress: true
+
+  update:
+    name: OTA to preview
+    needs: [get_build]
+    if: ${{ needs.get_build.outputs.build_id }}
+    type: update
+    environment: preview
+    # upload_sentry_sourcemaps left unset: the job uploads when SENTRY_AUTH_TOKEN
+    # is in the preview env, and only logs (never fails the deploy) otherwise.
+    params:
+      channel: preview
+      platform: android
+
+  needs_build:
+    name: No build for this version
+    needs: [version, get_build]
+    if: ${{ !needs.get_build.outputs.build_id && github.event_name != 'workflow_dispatch' }}
+    steps:
+      - run: |
+          echo "No preview build for app version ${{ needs.version.outputs.app_version }}, so no OTA was sent."
+          echo "When the UI is ready for a new APK, run: npx eas-cli workflow:run deploy-preview.yml"
+          exit 1
+
+  build:
+    name: New preview build
+    needs: [get_build]
+    if: ${{ !needs.get_build.outputs.build_id && github.event_name == 'workflow_dispatch' }}
+    type: build
+    params:
+      platform: android
+      profile: preview
