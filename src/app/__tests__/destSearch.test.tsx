@@ -46,7 +46,7 @@ async function open() {
 
 beforeEach(() => {
   mockSearch.mockReset();
-  useSessionStore.setState({ userId: ME, units: "km" });
+  useSessionStore.setState({ userId: ME, units: "km", displayName: "Asha" });
   useMembersStore.setState({
     members: { [ME]: { pos: { lat: 19.076, lng: 72.8777, atMs: Date.now(), source: "tick" } } } as never,
   });
@@ -88,4 +88,17 @@ it("search failure shows the offline-safe message", async () => {
   await open();
   await fireEvent.changeText(screen.getByTestId("dest-search-field"), "Pharmacy");
   expect(await screen.findByText(/Couldn't search/)).toBeTruthy();
+});
+
+it("meet at my location seeds the pin at your position", async () => {
+  const app = await open();
+  await fireEvent.press(screen.getByTestId("dest-search-here"));
+  expect(useUiStore.getState().destDraft).toMatchObject({ lat: 19.076, lng: 72.8777, label: "Asha's spot" });
+  expect(app.pathname()).toBe("/room/r1");
+});
+
+it("hides meet at my location until you have a position", async () => {
+  useMembersStore.setState({ members: {} as never });
+  await open();
+  expect(screen.queryByTestId("dest-search-here")).toBeNull();
 });
