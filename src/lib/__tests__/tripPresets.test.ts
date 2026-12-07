@@ -1,20 +1,14 @@
 import { TRIP_PRESETS, parseCreateParams, presetCreateParams } from "@/lib/tripPresets";
 
 describe("presetCreateParams", () => {
-  it("serializes mode, limit, duration, and a prefilled name", () => {
+  it("serializes mode, limit and duration, leaving the name to the flow", () => {
     const preset = TRIP_PRESETS.find((p) => p.id === "meet-up")!;
-    expect(presetCreateParams(preset, "Chris")).toEqual({
+    expect(presetCreateParams(preset)).toEqual({
       preset: "meet-up",
       mode: "converge",
       limit: "10",
-      duration: "12",
-      name: "Chris's meetup",
+      duration: "4",
     });
-  });
-
-  it("falls back to a neutral name without a display name", () => {
-    const preset = TRIP_PRESETS.find((p) => p.id === "follow-leader")!;
-    expect(presetCreateParams(preset, "  ").name).toBe("Our convoy");
   });
 
   it("keeps experimental modes off the cards", () => {

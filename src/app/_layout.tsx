@@ -18,6 +18,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import "@/services/location/backgroundTask";
 
 import { appFonts, fontFamily } from "@/constants/fonts";
+import { createHref } from "@/features/create/flows";
 
 import { LoadingView } from "@/components/ui";
 import { ConfirmSheet } from "@/features/room/ConfirmSheet";
@@ -178,9 +179,8 @@ function AppRoot() {
         const trips = await getPlannedTrips();
         const trip = trips.find((t) => t.id === plannedId);
         if (!trip) return;
-        router.push({
-          pathname: "/create",
-          params: {
+        router.push(
+          createHref({
             mode: "converge",
             limit: "10",
             duration: "12",
@@ -190,8 +190,8 @@ function AppRoot() {
               lng: trip.place.lng,
               label: trip.place.name,
             }),
-          },
-        });
+          }),
+        );
       })();
     },
     [router],

@@ -1,5 +1,5 @@
 # Arrival: put the room destination on your own spot, expect the "You've
-# arrived" card, then wrap the trip up with End trip.
+# arrived" card, then end the trip from the sheet.
 # Assumes you host an active room with a position (see suite.yml order).
 appId: com.buds.app
 ---
@@ -34,11 +34,10 @@ appId: com.buds.app
       id: "arrival-card-self"
     timeout: 45000
 - assertVisible: "You've arrived"
-# Solo trip: the sheet's button and the card both offer End trip.
-- assertVisible:
-    id: "room-cta-endTrip"
+# Alone in the room: the card offers the invite, the sheet's button ends it.
+- assertVisible: "Invite"
 - tapOn:
-    id: "arrival-wrap-up"
+    id: "room-cta-endTrip"
 - assertVisible: "End trip for everyone?"
 - tapOn:
     id: "confirm-ok"

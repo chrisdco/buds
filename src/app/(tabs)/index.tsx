@@ -13,6 +13,7 @@ import { AppSymbol, icons } from "@/components/Symbol";
 import { ErrorText, Screen } from "@/components/ui";
 import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
+import { createHref } from "@/features/create/flows";
 import { IdeaCarousel, PrivacyRow } from "@/features/home/HomeSections";
 import { ideaCreateParams, type TripIdea } from "@/features/home/tripIdeas";
 import { PresetCircles } from "@/features/trips/PresetCircles";
@@ -101,14 +102,15 @@ export default function HomeScreen() {
   const startFromPreset = (presetId: TripPresetId) => {
     const preset = TRIP_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
-    router.push({ pathname: "/create", params: presetCreateParams(preset, displayName) });
+    // Same location priming as every other way into a trip.
+    guardedPush(() => router.push(createHref(presetCreateParams(preset))));
   };
 
   const startFromIdea = (idea: TripIdea) =>
-    guardedPush(() => router.push({ pathname: "/create", params: ideaCreateParams(idea, displayName) }));
+    guardedPush(() => router.push(createHref(ideaCreateParams(idea, displayName))));
 
   const planToPlace = (place: { lat: number; lng: number; name: string }) =>
-    router.push({ pathname: "/create", params: placeCreateParams(place) });
+    router.push(createHref(placeCreateParams(place)));
 
   const rejoin = async () => {
     // Same double-tap guard as create/join: the RPC round-trip outlives the
@@ -298,12 +300,7 @@ export default function HomeScreen() {
               a11yHint: "Start a room that only shares your location",
               testID: "home-share-live",
               onPress: () =>
-                guardedPush(() =>
-                  router.push({
-                    pathname: "/create",
-                    params: { mode: "solo", limit: "10", duration: "4" },
-                  }),
-                ),
+                guardedPush(() => router.push(createHref({ mode: "solo" }))),
             },
           ]}
         />

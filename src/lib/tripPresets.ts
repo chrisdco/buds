@@ -45,7 +45,7 @@ export const TRIP_PRESETS: TripPreset[] = [
     art: DestinationArt,
     mode: "converge",
     limit: 10,
-    durationHours: 12,
+    durationHours: 4,
     nameFor: (displayName) => (displayName ? `${displayName}'s meetup` : "Our meetup"),
   },
   {
@@ -144,13 +144,16 @@ export function parseCreateParams(params: {
   };
 }
 
-/** Serialize a preset for router params (everything travels as strings). */
-export function presetCreateParams(preset: TripPreset, displayName: string): Record<string, string> {
+/**
+ * Serialize a preset for router params (everything travels as strings).
+ * No name: the flow suggests one and renames the trip after the place you
+ * pick, which a name param would pin.
+ */
+export function presetCreateParams(preset: TripPreset): Record<string, string> {
   return {
     preset: preset.id,
     mode: preset.mode,
     limit: String(preset.limit),
     duration: preset.durationHours == null ? "none" : String(preset.durationHours),
-    name: preset.nameFor(displayName.trim()).slice(0, 60),
   };
 }

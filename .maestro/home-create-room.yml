@@ -10,7 +10,10 @@ appId: com.buds.app
     timeout: 60000
 - tapOn:
     id: "home-create"
-- assertVisible: "Choose a mode"
+- assertVisible: "What's the plan?"
+- tapOn:
+    id: "create-mode-converge"
+- assertVisible: "Where are you meeting?"
 - tapOn:
     id: "create-your-name"
 - inputText: "Maestro"
