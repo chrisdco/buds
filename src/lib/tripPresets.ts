@@ -50,7 +50,7 @@ export const TRIP_PRESETS: TripPreset[] = [
   },
   {
     id: "follow-leader",
-    title: "Follow leader",
+    title: "Convoy",
     short: "Convoy",
     blurb: "One leader, everyone keeps up",
     icon: "star",

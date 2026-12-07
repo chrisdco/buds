@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useRef, useState } from "react";
 
-import { setActiveRoom } from "@/lib/activeRoom";
+import { activeRefFrom, setActiveRoom } from "@/lib/activeRoom";
 import { parseCreateParams } from "@/lib/tripPresets";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -79,19 +79,29 @@ export function useCreateForm(flow: CreateFlow) {
         return;
       }
       const room = result.room;
-      setActiveRoom({ id: room.id, code: room.code, name: room.name, role: "traveler" });
+      setActiveRoom(activeRefFrom(room, result.member));
       if (dest) {
-        // Picked on purpose in this flow: a room-wide pin is set straight
-        // away. Other policies (leader, per-member) keep the map's adjust
-        // flow, as does any failure here, so the pick is never lost.
+        // Picked on purpose in this flow, so it's set straight away: the
+        // room's pin, or in a convoy the leader's (the host leads at first).
+        // Per-member modes keep the map's adjust flow, as does any failure
+        // here, so the pick is never lost.
         let set = false;
-        if (flow.mode === "converge" || flow.mode === "formation") {
-          const r = await roomsRpc.setDestination({ roomId: room.id, lat: dest.lat, lng: dest.lng, label: dest.label });
+        const roomLevel = flow.mode === "converge" || flow.mode === "formation";
+        if (roomLevel || flow.mode === "leader") {
+          const r = await roomsRpc.setDestination({
+            roomId: room.id,
+            lat: dest.lat,
+            lng: dest.lng,
+            label: dest.label,
+            memberId: roomLevel ? null : result.member.id,
+          });
           set = r.ok;
         }
         if (!set) useUiStore.getState().setDestDraft({ lat: dest.lat, lng: dest.lng, label: dest.label });
       }
-      router.replace(`/room/${room.id}`);
+      // A room with nobody in it is the most common dead end: the room
+      // opens its invite as soon as it has loaded.
+      router.replace(`/room/${room.id}?invite=1`);
     } finally {
       busyRef.current = false;
       setBusy(false);

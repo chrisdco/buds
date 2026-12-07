@@ -21,7 +21,7 @@ function separationM(snap: ClientSnapshot, userId: string): number | undefined {
 
 export const leaderStrategy: ModeStrategy = {
   id: "leader",
-  label: "Follow leader",
+  label: "Convoy",
   destinationPolicy: "leader-position",
 
   effectiveDestinationFor: (snap, userId) => {

@@ -15,6 +15,8 @@ export interface ActiveRoomRef {
   code: string;
   name: string;
   role: MemberRole;
+  /** You host this room (rejoin card says Host). Older refs lack it. */
+  host?: boolean;
   // Trip details, filled from the room snapshot each time it loads (see
   // recordRoomVisit). Optional: refs saved by older builds lack them.
   mode?: RoomMode;
@@ -48,6 +50,8 @@ export function mergeVisit(
     ...ref,
     name: snap.room.name,
     mode: snap.room.mode,
+    // Hosting can move (auto-promote, transfer): the snapshot is current.
+    host: myUserId ? snap.room.host_id === myUserId : ref.host,
     destLabel: roomDest?.label ?? null,
     destLat: roomDest?.lat ?? null,
     destLng: roomDest?.lng ?? null,
@@ -63,6 +67,14 @@ export async function getActiveRoom(): Promise<ActiveRoomRef | null> {
   } catch {
     return null;
   }
+}
+
+/** The ref for a room you just created or joined, from the RPC result. */
+export function activeRefFrom(
+  room: { id: string; code: string; name: string; host_id: string },
+  member: { user_id: string; role: MemberRole },
+): ActiveRoomRef {
+  return { id: room.id, code: room.code, name: room.name, role: member.role, host: room.host_id === member.user_id };
 }
 
 export function setActiveRoom(ref: ActiveRoomRef): void {

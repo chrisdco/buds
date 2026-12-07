@@ -29,6 +29,7 @@ const routes = {
   "create/own-way": OwnWayScreen,
   "create/live": ShareLiveScreen,
   "room/[id]/index": () => <Text>room map</Text>,
+  "room/[id]/invite": () => <Text>invite</Text>,
   search: () => <Text>search</Text>,
 };
 
@@ -52,7 +53,7 @@ beforeEach(() => {
   useUiStore.setState({ createPick: null, destDraft: null });
   createRoom = jest
     .spyOn(roomsRpc, "createRoom")
-    .mockResolvedValue({ ok: true, room: ROOM, member: { user_id: "u1", role: "traveler" } } as never);
+    .mockResolvedValue({ ok: true, room: ROOM, member: { id: "m1", user_id: "u1", role: "traveler" } } as never);
   setDestination = jest.spyOn(roomsRpc, "setDestination").mockResolvedValue({ ok: true } as never);
 });
 
@@ -94,8 +95,9 @@ it("meet up with a place: named after it, pin set on create, arrival radius sent
   expect(createRoom).toHaveBeenCalledWith(
     expect.objectContaining({ name: "Phoenix Mall", mode: "converge", settings: { arrival_radius_m: 200 } }),
   );
-  expect(setDestination).toHaveBeenCalledWith({ roomId: "r1", lat: 19.1, lng: 72.9, label: "Phoenix Mall" });
+  expect(setDestination).toHaveBeenCalledWith({ roomId: "r1", lat: 19.1, lng: 72.9, label: "Phoenix Mall", memberId: null });
   expect(useUiStore.getState().destDraft).toBeNull();
+  // Lands on the room, which opens the invite once loaded (?invite=1).
   expect(app.pathname()).toBe("/room/r1");
 });
 
@@ -121,7 +123,7 @@ it("a place picked on search comes back into the flow", async () => {
   expect(useUiStore.getState().createPick).toBeNull();
 });
 
-it("convoy sends the gap you picked; a destination goes to the map's pin flow", async () => {
+it("convoy sends the gap you picked; the destination is the leader's, set on create", async () => {
   await open(createHref({ mode: "leader", destLat: "19.1", destLng: "72.9", destLabel: "Lonavala" }));
   await fireEvent.press(screen.getByTestId("create-gap-1000"));
   await fireEvent.press(screen.getByTestId("create-submit"));
@@ -129,8 +131,8 @@ it("convoy sends the gap you picked; a destination goes to the map's pin flow", 
     expect.objectContaining({ mode: "leader", settings: { separation_alert_m: 1000 } }),
   );
   // Leader mode keeps its own destination rules: no direct room pin.
-  expect(setDestination).not.toHaveBeenCalled();
-  expect(useUiStore.getState().destDraft).toMatchObject({ label: "Lonavala" });
+  expect(setDestination).toHaveBeenCalledWith({ roomId: "r1", lat: 19.1, lng: 72.9, label: "Lonavala", memberId: "m1" });
+  expect(useUiStore.getState().destDraft).toBeNull();
 });
 
 it("stay together sends the spread", async () => {
