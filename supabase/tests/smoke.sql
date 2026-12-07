@@ -17,6 +17,8 @@ declare
   v_room uuid;
   v_code2 text;
   v_room2 uuid;
+  v_room3 uuid;
+  v_member3 uuid;
 begin
   -- Alice creates a room with a traveler limit of 2
   perform set_config('request.jwt.claims', alice, true);
@@ -203,6 +205,30 @@ begin
   v := public.update_last_seen(v_room2, 48.2, 16.37, null, null);
   if v->>'error' is distinct from 'room_ended' then
     raise exception 'expected room_ended for expired room, got %', v;
+  end if;
+
+  -- stop_on_arrival: the host's own fix inside the radius ends the room;
+  -- a fix while driving past (speed > 4 m/s) or farther away doesn't
+  perform set_config('request.jwt.claims', alice, true);
+  v := public.create_room(p_name => 'Home run', p_display_name => 'Alice', p_mode => 'solo',
+    p_settings => '{"stop_on_arrival": true, "arrival_radius_m": 100}'::jsonb);
+  if not (v->>'ok')::boolean then raise exception 'stop room create failed: %', v; end if;
+  v_room3 := (v->'room'->>'id')::uuid;
+  v_member3 := (v->'member'->>'id')::uuid;
+  v := public.set_destination(v_room3, 19.0760, 72.8777, 'Home', v_member3);
+  if not (v->>'ok')::boolean then raise exception 'stop room dest failed: %', v; end if;
+  v := public.update_last_seen(v_room3, 19.0900, 72.8777, null, null);
+  if not (v->>'ok')::boolean then raise exception 'far fix failed: %', v; end if;
+  v := public.update_last_seen(v_room3, 19.0765, 72.8777, null, 15);
+  if (select status from rooms where id = v_room3) <> 'active' then
+    raise exception 'stop room ended while driving past';
+  end if;
+  v := public.update_last_seen(v_room3, 19.0765, 72.8777, null, 1);
+  if (select status from rooms where id = v_room3) <> 'ended' then
+    raise exception 'stop room did not end on arrival';
+  end if;
+  if (select arrived_at from room_members where id = v_member3) is null then
+    raise exception 'stop room host not marked arrived';
   end if;
 
   raise notice 'SMOKE OK — all RPC paths behaved';

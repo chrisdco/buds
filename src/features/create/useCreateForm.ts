@@ -86,8 +86,10 @@ export function useCreateForm(flow: CreateFlow) {
         // Per-member modes keep the map's adjust flow, as does any failure
         // here, so the pick is never lost.
         let set = false;
+        // Share until I get home sets your own pin, which the server watches.
         const roomLevel = flow.mode === "converge" || flow.mode === "formation";
-        if (roomLevel || flow.mode === "leader") {
+        const mine = flow.mode === "leader" || (flow.mode === "solo" && settings?.stop_on_arrival === true);
+        if (roomLevel || mine) {
           const r = await roomsRpc.setDestination({
             roomId: room.id,
             lat: dest.lat,

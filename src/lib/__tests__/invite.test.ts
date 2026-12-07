@@ -13,6 +13,7 @@ describe("invite links", () => {
     expect(inviteHeadline("converge", "Asha's meetup", null)).toBe("Join my meet-up “Asha's meetup”.");
     expect(inviteHeadline("leader", "Goa run", "Baga Beach")).toBe("Convoy to Baga Beach, follow me.");
     expect(inviteHeadline("solo", "x", null)).toBe("Here's where I am, live.");
+    expect(inviteHeadline("solo", "x", "Home", true)).toBe("Here's where I am, live, until I get home.");
   });
 
   it("message carries the link and the code fallback", () => {
