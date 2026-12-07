@@ -577,17 +577,21 @@ export default function RoomScreen() {
   const adjustTop = y;
   if (adjust) y += 124;
   const arrivalTop = y;
-  // The card's wrap-up action: the whole trip is done (or it was a solo
-  // trip). Host ends it for everyone; members just leave.
-  const tripDone = moment != null && (moment.kind === "all" || moment.total === 1);
+  // The card's action: once the whole trip is done, the host ends it for
+  // everyone and members just leave. Alone in the room, nobody has joined
+  // yet, so it offers the invite instead (End trip stays in the sheet).
+  const tripDone = moment?.kind === "all";
+  const aloneHere = moment?.kind === "self" && moment.total === 1;
   const arrivalViewer = isHost ? "host" : isTraveler ? "traveler" : "watcher";
-  const wrapUp = !tripDone
-    ? null
-    : arrivalViewer === "host"
-      ? { label: "End trip", onPress: endTrip }
-      : arrivalViewer === "traveler"
-        ? { label: "Leave room", onPress: leave }
-        : null;
+  const wrapUp = aloneHere
+    ? { label: "Invite", onPress: onInvite }
+    : !tripDone
+      ? null
+      : arrivalViewer === "host"
+        ? { label: "End trip", onPress: endTrip }
+        : arrivalViewer === "traveler"
+          ? { label: "Leave room", onPress: leave }
+          : null;
   const showArrival = moment != null && !adjust;
   if (showArrival) y += wrapUp ? 124 : 80;
   const toastTop = y;

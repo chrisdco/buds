@@ -65,12 +65,14 @@ export type ArrivalViewer = "host" | "traveler" | "watcher";
 
 /** The card's second line, matching the button it offers (if any). */
 export function arrivalBody(m: ArrivalMoment, viewer: ArrivalViewer): string {
-  if (m.kind === "all" || m.total === 1) {
-    const lead = m.kind === "all" ? "" : "Trip done. ";
-    if (viewer === "host") return `${lead}End the trip so everyone stops sharing their location.`;
-    if (viewer === "traveler") return `${lead}Leave the room to stop sharing your location.`;
-    return `${lead}The host can end the trip.`;
+  if (m.kind === "all") {
+    if (viewer === "host") return "End the trip so everyone stops sharing their location.";
+    if (viewer === "traveler") return "Leave the room to stop sharing your location.";
+    return "The host can end the trip.";
   }
+  // Alone in the room: nobody has joined yet (a meetup made on the spot
+  // arrives at once), so this is the start of the trip, not the end.
+  if (m.total === 1) return "You're the first one here. Invite your buds so they can find you.";
   const still = `${m.remaining} still on the way`;
   return m.rank === 1 ? `First one here · ${still}` : `${ordinal(m.rank)} of ${m.total} · ${still}`;
 }

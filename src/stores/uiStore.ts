@@ -48,11 +48,14 @@ interface UiState {
   confirm: ConfirmRequest | null;
   /** Search/long-press pick waiting for adjust + confirm; null when idle. */
   destDraft: DestDraft | null;
+  /** Place picked on /search for a create flow (search?pick=1); taken once. */
+  createPick: DestDraft | null;
   /** Active in-app navigation; null when not navigating. */
   nav: NavTarget | null;
   /** Start (heading-up follow camera) or end in-app navigation. */
   setNav: (nav: NavTarget | null) => void;
   setDestDraft: (draft: DestDraft | null) => void;
+  setCreatePick: (pick: DestDraft | null) => void;
   pushAlerts: (alerts: LocalAlert[]) => void;
   dismissToast: (key: string) => void;
   setCameraMode: (mode: CameraMode) => void;
@@ -93,6 +96,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
   memberActionsFor: null,
   confirm: null,
   destDraft: null,
+  createPick: null,
   nav: null,
 
   pushAlerts: (alerts) => {
@@ -137,6 +141,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
     })),
 
   setDestDraft: (destDraft) => set({ destDraft }),
+  setCreatePick: (createPick) => set({ createPick }),
 
   // Starting takes the camera back (auto) and clears focus: guidance owns
   // the view until you pan or end it.

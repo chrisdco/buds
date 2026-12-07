@@ -14,21 +14,21 @@ const group: ArrivalMoment = { kind: "self", key: "r1:self:t2", rank: 2, total: 
 const all: ArrivalMoment = { kind: "all", key: "r1:all", total: 3 };
 
 describe("ArrivalCard", () => {
-  it("solo host: arrived card with End trip", async () => {
+  it("alone in the room: arrived card that points at the invite", async () => {
     const onPress = jest.fn();
     await render(
       <ArrivalCard
         moment={solo}
         viewer="host"
         top={0}
-        wrapUp={{ label: "End trip", onPress }}
+        wrapUp={{ label: "Invite", onPress }}
         onDismiss={jest.fn()}
       />,
     );
     expect(screen.getByTestId("arrival-card-self")).toBeTruthy();
     expect(screen.getByText("You've arrived")).toBeTruthy();
-    expect(screen.getByText(/End the trip so everyone stops sharing/)).toBeTruthy();
-    await fireEvent.press(screen.getByText("End trip"));
+    expect(screen.getByText(/first one here/)).toBeTruthy();
+    await fireEvent.press(screen.getByText("Invite"));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 

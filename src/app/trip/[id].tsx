@@ -8,6 +8,7 @@ import { AppSymbol, icons } from "@/components/Symbol";
 import { Button, ErrorText, Screen } from "@/components/ui";
 import { space } from "@/constants/theme";
 
+import { createHref } from "@/features/create/flows";
 import { useRejoin } from "@/features/trips/useRejoin";
 import { goAgainParams, shortDate } from "@/lib/tripHistory";
 import { MODE_OPTIONS } from "@/modes/modeOptions";
@@ -106,7 +107,7 @@ export default function TripDetailScreen() {
               label="Go again"
               variant="ghost"
               testID="trip-go-again"
-              onPress={() => router.push({ pathname: "/create", params: goAgainParams(trip) })}
+              onPress={() => router.push(createHref(goAgainParams(trip)))}
             />
           </View>
           <View style={styles.action}>
