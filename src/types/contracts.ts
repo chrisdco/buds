@@ -89,11 +89,22 @@ export interface LocTick {
   st: "mv" | "st"; // moving | stationary (sender-computed)
 }
 
+/** Where an arrival watch points: the asker's own spot, or their saved Home/Work. */
+export type WatchPlaceKind = "me" | "home" | "work";
+
 /** Broadcast event 'evt' — low-frequency, self-reported room events. */
 export type RoomEvt = { v?: number } & (
   | { k: "arrived"; u: string; t: number }
   | { k: "deviated"; u: string; t: number; offM: number }
   | { k: "rejoined"; u: string; t: number }
+  // "Tell me when they arrive": u asks `to` for one alert when they reach a
+  // place of u's (pk: their own spot or a saved place); `to` answers yes/no.
+  // Ephemeral: nothing is stored, and older builds drop these kinds. The
+  // place's coordinates never travel: broadcasts reach the whole room, and
+  // only the asker's phone needs them (it does the watching).
+  | { k: "watch_ask"; u: string; t: number; to: string; id: string; pk: WatchPlaceKind }
+  | { k: "watch_ok"; u: string; t: number; to: string; id: string }
+  | { k: "watch_no"; u: string; t: number; to: string; id: string }
   // SOS is NOT an evt: a peer-written sender id is forgeable. It travels as
   // room_members.sos_at via set_sos() + the member_change broadcast. Any
   // legacy { k: "sos" } broadcast is dropped as an unknown kind.

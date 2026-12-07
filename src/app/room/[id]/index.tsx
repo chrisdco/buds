@@ -42,6 +42,7 @@ import { Toasts } from "@/features/room/Toasts";
 import { useDestinationPicker } from "@/features/room/useDestinationPicker";
 import { useRoomCamera } from "@/features/room/useRoomCamera";
 import { useRoomSos } from "@/features/room/useRoomSos";
+import { useWatchAsks } from "@/features/room/useWatchAsks";
 import {
   assignTiers,
   effectiveLens,
@@ -454,6 +455,7 @@ export default function RoomScreen() {
   // param stays on the route, and coming back must not reopen it.
   const { id: routeId, invite } = useLocalSearchParams<{ id: string; invite?: string }>();
   const invitedFor = useRef<string | null>(null);
+  useWatchAsks();
   useEffect(() => {
     // The store can still hold the last room for a moment: wait for this one.
     if (invite !== "1" || !room || room.id !== routeId || invitedFor.current === room.id) return;

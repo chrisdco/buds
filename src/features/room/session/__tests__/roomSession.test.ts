@@ -1,10 +1,12 @@
 import { startRoomSession } from "@/features/room/session/roomSession";
+import { notifyAlert } from "@/services/notifications";
 import { sendEvt } from "@/services/realtime/roomChannel";
 import { ensureRoutes } from "@/services/routing/routeManager";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useMembersStore } from "@/stores/membersStore";
 import { useRoomStore } from "@/stores/roomStore";
 import { useSessionStore } from "@/stores/sessionStore";
+import { useWatchStore } from "@/stores/watchStore";
 import type { DestRow, MemberLive, RoomRow } from "@/types/contracts";
 
 jest.mock("@/services/rpc/rooms", () => ({
@@ -30,6 +32,7 @@ const DEST = { lat: 48.2, lng: 16.37 };
 const markArrived = roomsRpc.markArrived as jest.Mock;
 const sendEvtMock = sendEvt as jest.Mock;
 const ensureRoutesMock = ensureRoutes as jest.Mock;
+const notifyAlertMock = notifyAlert as jest.Mock;
 
 const flush = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
@@ -133,6 +136,36 @@ describe("room session controller", () => {
     expect(markArrived).toHaveBeenCalledWith("room-1");
     await flush();
     expect(sendEvtMock).toHaveBeenCalledWith(expect.objectContaining({ k: "arrived", u: ME }));
+  });
+
+  it("fires an approved arrival watch once when they reach my place", async () => {
+    const BUD = "u-bud";
+    const PLACE = { lat: 48.3, lng: 16.5 };
+    const bud = (pos: { lat: number; lng: number }): MemberLive => ({
+      ...me(pos),
+      userId: BUD,
+      memberId: "m-bud",
+      name: "Asha",
+    });
+    useWatchStore.getState().reset();
+    // AppState isn't "active" under jest, so alerts go out as notifications.
+    const fired = () => notifyAlertMock.mock.calls.filter(([a]) => a.title === "Asha is here").length;
+    useWatchStore.getState().add({ id: "w1", targetUserId: BUD, ...PLACE, place: "me", status: "asked" });
+    useMembersStore.setState({ members: { [ME]: me(null), [BUD]: bud(PLACE) } });
+    stop = startRoomSession({ now: () => clock });
+    await flush();
+    await poke(20_000);
+    // Not approved yet: nothing.
+    expect(fired()).toBe(0);
+
+    useWatchStore.getState().approve(BUD, "w1");
+    await poke(21_000);
+    await poke(32_000);
+    expect(fired()).toBe(1);
+    expect(useWatchStore.getState().mine[BUD]).toBeUndefined();
+
+    await poke(50_000);
+    expect(fired()).toBe(1);
   });
 
   it("does nothing before the room loads or after stop", async () => {
