@@ -48,6 +48,7 @@ export default function DestSearchScreen() {
 
   const myUserId = useSessionStore((s) => s.userId);
   const units = useSessionStore((s) => s.units);
+  const displayName = useSessionStore((s) => s.displayName);
   const membersMap = useMembersStore((s) => s.members);
   const origin = myUserId ? (membersMap[myUserId]?.pos ?? null) : null;
   const recents = usePlacesStore((s) => s.recents);
@@ -286,6 +287,31 @@ export default function DestSearchScreen() {
             onPress={() => setRetryNonce((n) => n + 1)}
           >
             <Text style={styles.retryText}>Try again</Text>
+          </Pressable>
+        )}
+
+        {/* "Come to me": the host is already at the spot. Same adjust-pin
+            path as any pick (fly, fine-tune, confirm), not a silent set. */}
+        {originAtOpen && (
+          <Pressable
+            style={styles.row}
+            accessibilityRole="button"
+            accessibilityLabel="Meet at my location"
+            testID="dest-search-here"
+            onPress={() => {
+              useUiStore.getState().setDestDraft({
+                lat: originAtOpen.lat,
+                lng: originAtOpen.lng,
+                label: `${displayName.trim() || "Host"}'s spot`.slice(0, LABEL_MAX),
+              });
+              router.back();
+            }}
+          >
+            <AppSymbol name={icons.pin} fallback={icons.pin.fallback} size={20} tintColor={colors.textDim} />
+            <View style={styles.rowBody}>
+              <Text style={styles.rowName}>Meet at my location</Text>
+              <Text style={styles.rowSub}>Everyone heads to where you are now</Text>
+            </View>
           </Pressable>
         )}
 

@@ -5,19 +5,11 @@ appId: com.buds.app
 ---
 # Not launchApp: a relaunch reopens on Home, not the room.
 - runFlow: in-room.yml
-# Following yourself keeps the camera centered on your puck.
-# The row itself (opens details), not its face, which toggles route focus.
+# "Meet at my location" pins exactly where you are, wherever the camera is.
 - tapOn:
-    id: "member-card-.*"
-- extendedWaitUntil:
-    visible: "Focus on map"
-    timeout: 10000
+    id: "room-dest-search"
 - tapOn:
-    id: "member-follow"
-- assertVisible:
-    id: "lens-focus"
-- longPressOn:
-    point: "50%,50%"
+    id: "dest-search-here"
 - tapOn:
     id: "adjust-confirm"
 # A first destination saves straight away; only replacing one asks again.
@@ -28,8 +20,8 @@ appId: com.buds.app
       - tapOn:
           id: "confirm-ok"
 - waitForAnimationToEnd
-# Inside the arrival radius you arrive on your own after ~10 s. If the pin
-# landed a little off, "I'm here" does it.
+# On your own spot you arrive on your own after ~10 s; "I'm here" covers a
+# slow GPS fix.
 - runFlow:
     when:
       visible:
@@ -50,8 +42,7 @@ appId: com.buds.app
 - assertVisible: "End trip for everyone?"
 - tapOn:
     id: "confirm-ok"
+# The host who ended it goes straight Home (no "Room closed" alert).
 - extendedWaitUntil:
-    visible: "Room closed"
+    visible: "Where to?"
     timeout: 15000
-- tapOn: "OK"
-- assertVisible: "Where to?"
