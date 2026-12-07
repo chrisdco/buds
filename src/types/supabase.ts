@@ -253,6 +253,10 @@ export type Database = {
         Returns: Json
       }
       delete_my_data: { Args: never; Returns: Json }
+      distance_m: {
+        Args: { lat1: number; lat2: number; lng1: number; lng2: number }
+        Returns: number
+      }
       end_room: { Args: { p_room_id: string }; Returns: Json }
       generate_room_code: { Args: never; Returns: string }
       get_room_snapshot: { Args: { p_room_id: string }; Returns: Json }
