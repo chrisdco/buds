@@ -15,6 +15,7 @@ import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 import { createHref } from "@/features/create/flows";
 import { IdeaCarousel, PrivacyRow } from "@/features/home/HomeSections";
+import { InvitesCard } from "@/features/home/InvitesCard";
 import { ideaCreateParams, type TripIdea } from "@/features/home/tripIdeas";
 import { PresetCircles } from "@/features/trips/PresetCircles";
 import { TabScrollView } from "@/features/nav/TabScrollView";
@@ -23,6 +24,7 @@ import { isTerminalJoinError, rejoinErrorMessage } from "@/lib/joinErrors";
 import { countdownLabel } from "@/lib/planned";
 import { TRIP_PRESETS, placeCreateParams, presetCreateParams, type TripPresetId } from "@/lib/tripPresets";
 import { roomsRpc } from "@/services/rpc/rooms";
+import { useBudsStore } from "@/stores/budsStore";
 import { usePlacesStore } from "@/stores/placesStore";
 import { usePlannedStore } from "@/stores/plannedStore";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -58,6 +60,7 @@ export default function HomeScreen() {
       void getActiveRoom().then(setActiveRoom);
       void usePlacesStore.getState().refresh();
       void usePlannedStore.getState().refresh();
+      void useBudsStore.getState().refreshInvites();
       setNowMs(Date.now());
     }, []),
   );
@@ -203,6 +206,9 @@ export default function HomeScreen() {
             <Text style={styles.laterText}>Later</Text>
           </Pressable>
         </View>
+
+        {/* Invites from buds sit right under the search: someone's waiting. */}
+        <InvitesCard />
 
         {/* One grouped card (Uber's recents block): the live room first,
         then recent places, then planned trips — one row anatomy. */}

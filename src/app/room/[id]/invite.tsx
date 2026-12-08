@@ -7,6 +7,7 @@ import { NavHeader, StickyFooter } from "@/components/layout";
 import { Button, LoadingView, Screen } from "@/components/ui";
 import { radius } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
+import { BudInviteStrip } from "@/features/room/BudInviteStrip";
 import { inviteMessage, inviteUrl, whatsappShareUrl } from "@/lib/invite";
 import { useRoomStore } from "@/stores/roomStore";
 import { makeStyles } from "@/theme";
@@ -88,6 +89,8 @@ export default function InviteScreen() {
           ? `Works until ${expiryLabel(room.expires_at)}`
           : "No expiry — works until the host ends the room"}
       </Text>
+
+      <BudInviteStrip roomId={room.id} />
 
       <View style={{ flex: 1 }} />
       <StickyFooter>

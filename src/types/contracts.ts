@@ -153,7 +153,29 @@ export type RpcError =
   | "not_member"
   | "not_host"
   | "forbidden"
+  | "no_shared_room"
+  | "not_bud"
+  | "already_member"
+  | "rate_limited"
   | "network";
+
+/** A bud saved on the server: someone you've shared a room with. */
+export interface BudRef {
+  user_id: string;
+  name: string;
+}
+
+/** An invite into a live room, from one of the people who added you. */
+export interface RoomInvite {
+  id: string;
+  from_id: string;
+  from_name: string;
+  room_id: string;
+  room_name: string;
+  code: string;
+  mode: RoomMode;
+  created_at: string;
+}
 
 export type RpcResult<T = unknown> =
   | ({ ok: true } & T)

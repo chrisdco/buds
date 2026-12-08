@@ -139,6 +139,9 @@ export default function TripDetailScreen() {
                 leading={<PeepAvatar seed={b.userId} size={36} />}
                 title={b.name}
                 sub={arrivalLabel(b.arrivedAtMs, trip.startedAtMs) ?? undefined}
+                chevron
+                testID={`trip-bud-${b.userId}`}
+                onPress={() => router.push(`/bud/${b.userId}`)}
                 divider={i < buds.length - 1}
               />
             ))}

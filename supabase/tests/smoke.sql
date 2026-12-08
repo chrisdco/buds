@@ -15,6 +15,8 @@ declare
   v jsonb;
   v_code text;
   v_room uuid;
+  v_room4 uuid;
+  v_invite uuid;
   v_code2 text;
   v_room2 uuid;
   v_room3 uuid;
@@ -229,6 +231,56 @@ begin
   end if;
   if (select arrived_at from room_members where id = v_member3) is null then
     raise exception 'stop room host not marked arrived';
+  end if;
+
+  -- Buds and invites: add only someone you've shared a room with, invite
+  -- only your buds, never someone already in the room; invites show up for
+  -- the invitee until dismissed; delete_my_data forgets both ways.
+  perform set_config('request.jwt.claims', alice, true);
+  v := public.create_room(p_name => 'Bud test', p_display_name => 'Alice', p_mode => 'converge');
+  v_room4 := (v->'room'->>'id')::uuid;
+  perform set_config('request.jwt.claims', bob, true);
+  v := public.join_room((select code from rooms where id = v_room4), 'Bob');
+  if not (v->>'ok')::boolean then raise exception 'bud room join failed: %', v; end if;
+
+  perform set_config('request.jwt.claims', '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated"}', true);
+  v := public.add_bud('11111111-1111-1111-1111-111111111111');
+  if v->>'error' <> 'no_shared_room' then raise exception 'stranger added a bud: %', v; end if;
+
+  perform set_config('request.jwt.claims', alice, true);
+  v := public.add_bud('11111111-1111-1111-1111-111111111111');
+  if v->>'error' <> 'forbidden' then raise exception 'self add allowed: %', v; end if;
+  v := public.invite_bud(v_room4, '22222222-2222-2222-2222-222222222222');
+  if v->>'error' <> 'not_bud' then raise exception 'invited a non-bud: %', v; end if;
+  v := public.add_bud('22222222-2222-2222-2222-222222222222');
+  if not (v->>'ok')::boolean or v->'bud'->>'name' <> 'Bob' then raise exception 'add_bud failed: %', v; end if;
+  if jsonb_array_length(public.list_buds()->'buds') <> 1 then raise exception 'list_buds wrong'; end if;
+  v := public.invite_bud(v_room4, '22222222-2222-2222-2222-222222222222');
+  if v->>'error' <> 'already_member' then raise exception 'invited a member: %', v; end if;
+
+  perform set_config('request.jwt.claims', bob, true);
+  perform public.leave_room(v_room4);
+  perform set_config('request.jwt.claims', alice, true);
+  v := public.invite_bud(v_room4, '22222222-2222-2222-2222-222222222222');
+  if not (v->>'ok')::boolean then raise exception 'invite_bud failed: %', v; end if;
+
+  perform set_config('request.jwt.claims', bob, true);
+  v := public.my_invites();
+  if jsonb_array_length(v->'invites') <> 1 or v->'invites'->0->>'from_name' <> 'Alice' then
+    raise exception 'my_invites wrong: %', v;
+  end if;
+  v_invite := (v->'invites'->0->>'id')::uuid;
+  perform set_config('request.jwt.claims', carol, true);
+  perform public.dismiss_invite(v_invite); -- not carol's: no effect
+  perform set_config('request.jwt.claims', bob, true);
+  if jsonb_array_length(public.my_invites()->'invites') <> 1 then raise exception 'someone else dismissed it'; end if;
+  perform public.dismiss_invite(v_invite);
+  if jsonb_array_length(public.my_invites()->'invites') <> 0 then raise exception 'dismiss failed'; end if;
+
+  perform public.delete_my_data();
+  if exists (select 1 from buds where bud_id = '22222222-2222-2222-2222-222222222222')
+     or exists (select 1 from room_invites where to_id = '22222222-2222-2222-2222-222222222222') then
+    raise exception 'delete_my_data left buds or invites';
   end if;
 
   raise notice 'SMOKE OK — all RPC paths behaved';

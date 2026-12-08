@@ -52,6 +52,27 @@ export type Database = {
         }
         Relationships: []
       }
+      buds: {
+        Row: {
+          bud_id: string
+          created_at: string
+          name: string
+          owner_id: string
+        }
+        Insert: {
+          bud_id: string
+          created_at?: string
+          name: string
+          owner_id: string
+        }
+        Update: {
+          bud_id?: string
+          created_at?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       destinations: {
         Row: {
           created_at: string
@@ -93,6 +114,44 @@ export type Database = {
           },
           {
             foreignKeyName: "destinations_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      room_invites: {
+        Row: {
+          created_at: string
+          dismissed_at: string | null
+          from_id: string
+          from_name: string
+          id: string
+          room_id: string
+          to_id: string
+        }
+        Insert: {
+          created_at?: string
+          dismissed_at?: string | null
+          from_id: string
+          from_name: string
+          id?: string
+          room_id: string
+          to_id: string
+        }
+        Update: {
+          created_at?: string
+          dismissed_at?: string | null
+          from_id?: string
+          from_name?: string
+          id?: string
+          room_id?: string
+          to_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "room_invites_room_id_fkey"
             columns: ["room_id"]
             isOneToOne: false
             referencedRelation: "rooms"
@@ -236,6 +295,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_bud: { Args: { p_user_id: string }; Returns: Json }
       clear_destination: {
         Args: { p_member_id?: string; p_room_id: string }
         Returns: Json
@@ -253,6 +313,7 @@ export type Database = {
         Returns: Json
       }
       delete_my_data: { Args: never; Returns: Json }
+      dismiss_invite: { Args: { p_invite_id: string }; Returns: Json }
       distance_m: {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
         Returns: number
@@ -260,6 +321,10 @@ export type Database = {
       end_room: { Args: { p_room_id: string }; Returns: Json }
       generate_room_code: { Args: never; Returns: string }
       get_room_snapshot: { Args: { p_room_id: string }; Returns: Json }
+      invite_bud: {
+        Args: { p_room_id: string; p_user_id: string }
+        Returns: Json
+      }
       is_room_member: { Args: { p_room_id: string }; Returns: boolean }
       is_room_topic_member: { Args: { p_topic: string }; Returns: boolean }
       join_room: {
@@ -271,11 +336,14 @@ export type Database = {
         Returns: Json
       }
       leave_room: { Args: { p_room_id: string }; Returns: Json }
+      list_buds: { Args: never; Returns: Json }
       lock_room: {
         Args: { p_locked: boolean; p_room_id: string }
         Returns: Json
       }
       mark_arrived: { Args: { p_room_id: string }; Returns: Json }
+      my_invites: { Args: never; Returns: Json }
+      remove_bud: { Args: { p_user_id: string }; Returns: Json }
       set_destination: {
         Args: {
           p_label?: string

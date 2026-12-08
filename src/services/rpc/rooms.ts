@@ -1,8 +1,10 @@
 import { supabase } from "@/lib/supabaseClient";
 import type {
+  BudRef,
   DestRow,
   MemberRole,
   MemberRow,
+  RoomInvite,
   RoomMode,
   RoomRow,
   RoomSettings,
@@ -23,6 +25,9 @@ interface RpcResults {
   mark_arrived: { member?: MemberRow; already?: boolean };
   set_sos: { member: MemberRow };
   get_room_snapshot: SnapshotPayload;
+  add_bud: { bud: BudRef };
+  list_buds: { buds: BudRef[] };
+  my_invites: { invites: RoomInvite[] };
 }
 
 /**
@@ -47,6 +52,8 @@ async function call<Fn extends RpcName>(
     if (error) {
       return { ok: false, error: "network", message: error.message };
     }
+    // No body (no backend, a proxy eating it): a failure, never a crash.
+    if (data == null) return { ok: false, error: "network", message: "empty response" };
     return data as RpcResult<Fn extends keyof RpcResults ? RpcResults[Fn] : unknown>;
   } catch (e) {
     return {
@@ -95,6 +102,30 @@ export const roomsRpc = {
   },
 
   /** Server side of Settings → Delete my data: memberships, positions, empty hosted rooms. */
+  addBud(userId: string) {
+    return call("add_bud", { p_user_id: userId });
+  },
+
+  removeBud(userId: string) {
+    return call("remove_bud", { p_user_id: userId });
+  },
+
+  listBuds() {
+    return call("list_buds", undefined as never);
+  },
+
+  inviteBud(roomId: string, userId: string) {
+    return call("invite_bud", { p_room_id: roomId, p_user_id: userId });
+  },
+
+  myInvites() {
+    return call("my_invites", undefined as never);
+  },
+
+  dismissInvite(inviteId: string) {
+    return call("dismiss_invite", { p_invite_id: inviteId });
+  },
+
   deleteMyData() {
     return call("delete_my_data", undefined as never);
   },
