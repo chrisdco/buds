@@ -44,3 +44,7 @@ example
 
 # local env (Supabase keys)
 .env
+
+# Supabase CLI scratch (linked project, version check) and e2e package results
+supabase/.temp/
+.e2e/
