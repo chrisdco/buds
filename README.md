@@ -8,7 +8,7 @@ Built for ~2–10 people per room on an entirely free stack:
 
 | Piece | Tech | Cost |
 |---|---|---|
-| App | Expo SDK 57 / React Native 0.86 (dev builds, not Expo Go) | free |
+| App | Expo SDK 58 / React Native 0.88 (dev builds, not Expo Go) | free |
 | Map | MapLibre React Native + [OpenFreeMap](https://openfreemap.org) tiles | free, no API key |
 | Realtime + DB + auth | Supabase free tier (Broadcast/Presence + Postgres + anonymous auth) | free |
 | Routing (M2+) | OpenRouteService free key → OSRM demo → straight-line fallback | free |

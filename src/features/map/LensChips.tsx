@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
 
 import { radius } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
@@ -51,7 +51,7 @@ export function LensChips({
   meInFocus?: { on: boolean; onToggle: () => void } | null;
 }) {
   const styles = useStyles();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   useEffect(() => {
     if (scrollToStartKey > 0) scroll.current?.scrollTo({ x: 0, animated: true });
   }, [scrollToStartKey]);

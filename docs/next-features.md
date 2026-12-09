@@ -22,7 +22,7 @@ Each design says how it ships: **OTA** (merge and it's out), **server**
 | 2 | Regroup pins | server + OTA | M | The most intuitive help for Convoy and Stay together. Its "stop" becomes the event itinerary |
 | 3 | Web viewer | server + web + OTA | M | Includes the person without the app (often the iPhone one). No APK needed |
 | 4 | Event rooms, first part (E1) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
-| 5 | Ongoing notification | native | M | Best built on SDK 58, in the next APK batch with the upgrade |
+| 5 | Ongoing notification | native | M | Needs SDK 58 (upgrade in progress), so it ships in the 0.3.0 APK |
 
 ---
 
@@ -292,16 +292,17 @@ Regroup at Shell, NH48 · Rohan: Need fuel
 
 - **Custom layouts arrived in SDK 58.** Incline's layout uses
   `expo-widgets` custom notifications, which only exist from SDK 58; on
-  SDK 57, `expo-widgets` does home-screen widgets only. Buds is on 57.
+  SDK 57, `expo-widgets` does home-screen widgets only. Buds moves to 58
+  in the 0.3.0 batch.
 - **One notification, not two.** When sharing in the background, Android
   already shows the location service's notification. This should replace
   its content rather than add a second one, and that needs native code
   too.
 
-So the plan is to build it in the APK batch that upgrades to SDK 58,
+So the plan is to build it on SDK 58, for the 0.3.0 APK,
 copying Incline's layout and its native "action works with the app
 closed" pattern. The same batch can add a home-screen "Active trip"
-widget (SDK 57 supports widgets, but it fits better together).
+widget.
 
 A stopgap is possible as an OTA: a sticky `expo-notifications`
 notification with the same text. It would sit next to the
