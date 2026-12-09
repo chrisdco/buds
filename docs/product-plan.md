@@ -131,6 +131,9 @@ the next APK, see `docs/releases.md`).
 
 ### Stage 3 — Reach the whole group
 
+Designs for the web viewer (12) and the ongoing notification (15) are in
+`docs/next-features.md`.
+
 12. **Web viewer.** Someone who can't or won't install (iPhone users
     today) watches the room in a browser. Read-only, time-limited and
     revocable by the host, and they don't share their own location. This
@@ -148,6 +151,9 @@ the next APK, see `docs/releases.md`).
     a home-screen widget for the active room. **Native**
 
 ### Stage 4 — Bigger groups and events (after weekly use is real)
+
+Event rooms (16), regroup pins (17) and quick help (18) are designed in
+`docs/next-features.md`, and come before the web viewer in its build order.
 
 16. **Event rooms:** longer life, a schedule of stops (a road trip day,
     a wedding with venues), co-hosts. Builds on planned trips.
