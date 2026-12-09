@@ -28,17 +28,14 @@ function place(id: string, name: string, distanceM: number) {
 }
 
 // Opened from the room map, like the app does, so back has somewhere to go.
-// RNTL 14 renders async: renderRouter's helpers (getPathname) sit on the
-// returned promise itself, so keep it and await it separately.
 async function open() {
-  const result = renderRouter(
+  const result = await renderRouter(
     {
       "room/[id]/index": () => <Text>room map</Text>,
       "room/[id]/dest-search": DestSearchScreen,
     },
     { initialUrl: "/room/r1" },
   );
-  await result;
   await act(() => router.push("/room/r1/dest-search"));
   // Not `return result`: an async function would unwrap it again.
   return { pathname: () => result.getPathname() };

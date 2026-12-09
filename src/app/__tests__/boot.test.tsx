@@ -40,6 +40,9 @@ jest.mock("@/lib/supabaseClient", () => {
 // truthy stub here).
 jest.mock("expo-notifications", () => ({
   ...jest.requireActual("expo-notifications"),
+  setNotificationHandler: () => {},
+  addNotificationResponseReceivedListener: () => ({ remove: () => {} }),
+  addNotificationReceivedListener: () => ({ remove: () => {} }),
   getLastNotificationResponse: () => null,
   clearLastNotificationResponse: () => {},
 }));
@@ -62,9 +65,7 @@ it("creates a room and lands on its map", async () => {
   const create = jest
     .spyOn(roomsRpc, "createRoom")
     .mockResolvedValue({ ok: true, room, member: { user_id: "u1", role: "traveler" } } as never);
-  // Kept, not awaited inline: with RNTL 14 getPathname sits on the promise.
-  const app = renderRouter("src/app", { initialUrl: "/" });
-  await app;
+  const app = await renderRouter("src/app", { initialUrl: "/" });
   await screen.findByText("Where to?");
   // Location consent already given (its prompt is a native sheet).
   useSessionStore.setState({ primedLocation: true });
