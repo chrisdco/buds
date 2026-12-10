@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Switch, Text, View } from "react-native";
 
 import { GroupedCard, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
 import { Button, ErrorText, Screen, TextField } from "@/components/ui";
@@ -11,7 +11,8 @@ import { useMembersStore } from "@/stores/membersStore";
 import { useRoomStore } from "@/stores/roomStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
-import { makeStyles, useTypeScale } from "@/theme";
+import { useVariant, useVariantsStore } from "@/lib/variants";
+import { makeStyles, useColors, useTypeScale } from "@/theme";
 import type { MemberLive } from "@/types/contracts";
 
 // Cars in an event (E3): who rides with whom, and who drives. Anyone can
@@ -36,6 +37,10 @@ export default function CarsScreen() {
   const me = myUserId ? membersMap[myUserId] : undefined;
   const canManage = canManageEvent(room, myUserId, membersMap);
   const isTraveler = me?.role === "traveler";
+  const colors = useColors();
+  const carsMap = useVariant("carsMap", myUserId);
+  const carsSheet = useVariant("carsSheet", myUserId);
+  const choose = useVariantsStore((s) => s.choose);
 
   const guard = async (action: () => Promise<{ ok: boolean; error?: string }>) => {
     setError(null);
@@ -220,6 +225,44 @@ export default function CarsScreen() {
           </>
         )}
         <ErrorText>{error}</ErrorText>
+
+        {/* Layout variants (docs/design-variants.md): your phone, your pick. */}
+        {groups.length > 0 && (
+          <>
+            <SectionHeader title="How cars look" />
+            <GroupedCard>
+              <ListRow
+                title="One marker per car"
+                sub="The driver stands for the car on the map"
+                divider
+                trailing={
+                  <Switch
+                    value={carsMap === "perCar"}
+                    testID="cars-variant-map"
+                    accessibilityLabel="One marker per car"
+                    onValueChange={(on) => choose("carsMap", on ? "perCar" : "everyone")}
+                    trackColor={{ true: colors.success, false: colors.raised }}
+                    thumbColor={colors.onStatus}
+                  />
+                }
+              />
+              <ListRow
+                title="Group the list by car"
+                sub="When you pull the room sheet up"
+                trailing={
+                  <Switch
+                    value={carsSheet === "grouped"}
+                    testID="cars-variant-sheet"
+                    accessibilityLabel="Group the list by car"
+                    onValueChange={(on) => choose("carsSheet", on ? "grouped" : "flat")}
+                    trackColor={{ true: colors.success, false: colors.raised }}
+                    thumbColor={colors.onStatus}
+                  />
+                }
+              />
+            </GroupedCard>
+          </>
+        )}
       </ScrollView>
       {canManage && (
         <StickyFooter>
