@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { GroupedCard, ListRow, NavHeader, SectionHeader } from "@/components/layout";
+import { GroupedCard, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
 import { icons } from "@/components/Symbol";
 import { Button, ErrorText, Screen } from "@/components/ui";
 import { space } from "@/constants/theme";
@@ -132,7 +132,6 @@ export default function ItineraryScreen() {
         <ErrorText>{error}</ErrorText>
         {canManage && (
           <View style={styles.actions}>
-            {event.next && <Button label={`Next stop: ${event.next.label}`} testID="itinerary-next" onPress={next} />}
             {event.stops.length < MAX_EVENT_STOPS && (
               <Button
                 label="Add a stop"
@@ -147,6 +146,12 @@ export default function ItineraryScreen() {
           </View>
         )}
       </ScrollView>
+      {/* The one primary action, pinned: move the group on. */}
+      {canManage && event.next && (
+        <StickyFooter>
+          <Button label={`Next stop: ${event.next.label}`} testID="itinerary-next" onPress={next} />
+        </StickyFooter>
+      )}
     </Screen>
   );
 }
