@@ -192,6 +192,25 @@ export const roomsRpc = {
     return call("next_event_stop", { p_room_id: roomId, p_from_idx: fromIdx });
   },
 
+  /** Event cars (E3). */
+  addEventCar(roomId: string, name: string) {
+    return call("add_event_car", { p_room_id: roomId, p_name: name });
+  },
+
+  removeEventCar(roomId: string, carId: string) {
+    return call("remove_event_car", { p_room_id: roomId, p_car_id: carId });
+  },
+
+  /** Put someone in a car (null: out of any), driving or not. */
+  setMemberCar(roomId: string, userId: string, carId: string | null, driver: boolean) {
+    return call("set_member_car", {
+      p_room_id: roomId,
+      p_user_id: userId,
+      p_car_id: carId ?? undefined,
+      p_driver: driver,
+    });
+  },
+
   setCohost(roomId: string, userId: string, on: boolean) {
     return call("set_cohost", { p_room_id: roomId, p_user_id: userId, p_on: on });
   },

@@ -42,6 +42,8 @@ export interface RoomRow {
   kind?: "trip" | "event";
   itinerary?: unknown;
   current_stop_idx?: number | null;
+  /** Event cars (E3, 0021): [{id, name}]. */
+  cars?: unknown;
 }
 
 export interface MemberRow {
@@ -68,6 +70,8 @@ export interface MemberRow {
   status?: StatusRow | null;
   /** Co-host of an event room (0019). Optional for older payloads. */
   is_cohost?: boolean;
+  car_id?: string | null;
+  car_role?: string | null;
 }
 
 export interface DestRow {
@@ -181,6 +185,8 @@ export type RpcError =
   | "too_many_stops"
   | "stale"
   | "no_next_stop"
+  | "too_many_cars"
+  | "bad_car"
   | "network";
 
 /** A bud saved on the server: someone you've shared a room with. */
@@ -264,4 +270,7 @@ export interface MemberLive {
   status?: MemberStatus | null;
   /** Co-host: manages the itinerary with the host (event rooms). */
   isCohost?: boolean;
+  /** Event car (E3) and whether I drive it. */
+  carId?: string | null;
+  carRole?: "driver" | "passenger" | null;
 }

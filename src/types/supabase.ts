@@ -162,6 +162,8 @@ export type Database = {
       room_members: {
         Row: {
           arrived_at: string | null
+          car_id: string | null
+          car_role: string | null
           display_name: string
           id: string
           is_cohost: boolean
@@ -182,6 +184,8 @@ export type Database = {
         }
         Insert: {
           arrived_at?: string | null
+          car_id?: string | null
+          car_role?: string | null
           display_name: string
           id?: string
           is_cohost?: boolean
@@ -202,6 +206,8 @@ export type Database = {
         }
         Update: {
           arrived_at?: string | null
+          car_id?: string | null
+          car_role?: string | null
           display_name?: string
           id?: string
           is_cohost?: boolean
@@ -232,6 +238,7 @@ export type Database = {
       }
       rooms: {
         Row: {
+          cars: Json
           code: string
           created_at: string
           current_stop_idx: number | null
@@ -251,6 +258,7 @@ export type Database = {
           traveler_limit: number
         }
         Insert: {
+          cars?: Json
           code: string
           created_at?: string
           current_stop_idx?: number | null
@@ -270,6 +278,7 @@ export type Database = {
           traveler_limit?: number
         }
         Update: {
+          cars?: Json
           code?: string
           created_at?: string
           current_stop_idx?: number | null
@@ -314,6 +323,10 @@ export type Database = {
     }
     Functions: {
       add_bud: { Args: { p_user_id: string }; Returns: Json }
+      add_event_car: {
+        Args: { p_name: string; p_room_id: string }
+        Returns: Json
+      }
       add_event_stop: {
         Args: {
           p_at?: string
@@ -378,6 +391,10 @@ export type Database = {
         Returns: Json
       }
       remove_bud: { Args: { p_user_id: string }; Returns: Json }
+      remove_event_car: {
+        Args: { p_car_id: string; p_room_id: string }
+        Returns: Json
+      }
       remove_event_stop: {
         Args: { p_idx: number; p_room_id: string }
         Returns: Json
@@ -406,6 +423,15 @@ export type Database = {
       }
       set_leader: {
         Args: { p_room_id: string; p_user_id: string }
+        Returns: Json
+      }
+      set_member_car: {
+        Args: {
+          p_car_id?: string
+          p_driver?: boolean
+          p_room_id: string
+          p_user_id: string
+        }
         Returns: Json
       }
       set_mode: {
