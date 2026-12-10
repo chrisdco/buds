@@ -330,6 +330,7 @@ export type Database = {
       }
       is_room_member: { Args: { p_room_id: string }; Returns: boolean }
       is_room_topic_member: { Args: { p_topic: string }; Returns: boolean }
+      is_room_topic_sender: { Args: { p_topic: string }; Returns: boolean }
       join_room: {
         Args: { p_code: string; p_display_name: string; p_role?: string }
         Returns: Json

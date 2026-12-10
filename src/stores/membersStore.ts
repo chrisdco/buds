@@ -80,6 +80,16 @@ function fromRow(row: MemberRow, prev: MemberLive | undefined, presence: Presenc
   };
 }
 
+export interface BrowserViewer {
+  userId: string;
+  memberId: string;
+  name: string;
+}
+
+function toViewer(row: MemberRow): BrowserViewer {
+  return { userId: row.user_id, memberId: row.id, name: row.display_name };
+}
+
 /** Server-stamped SOS time from a member row, or null (absent/cleared/garbage). */
 function sosAtMs(row: MemberRow): number | null {
   if (!row.sos_at) return null;
@@ -94,6 +104,9 @@ interface MembersState {
   never from a peer broadcast. Expired by TTL at read time; every viewer
   derives the banner locally. */
   sosByUser: Record<string, number>;
+  /** People watching in a browser (role "viewer"), by user id. Never in
+  `members`, so the map, list, counts and ETAs can't show them. */
+  viewers: Record<string, BrowserViewer>;
   /** Last presence state seen, so members whose rows arrive after a sync
   still start with the right online flag. */
   presence: PresenceMap;
@@ -107,6 +120,7 @@ interface MembersState {
 export const useMembersStore = create<MembersState>()((set, get) => ({
   members: {},
   sosByUser: {},
+  viewers: {},
   presence: {},
 
   applySnapshot: (rows) => {
@@ -114,16 +128,36 @@ export const useMembersStore = create<MembersState>()((set, get) => ({
     const next: Record<string, MemberLive> = {};
     // A snapshot is the membership and SOS truth: rebuilt, not merged.
     const sos: Record<string, number> = {};
+    const viewers: Record<string, BrowserViewer> = {};
     for (const row of rows) {
-      if (row.left_at) continue;
+      if (row.left_at || row.kicked) continue;
+      if (row.role === "viewer") {
+        viewers[row.user_id] = toViewer(row);
+        continue;
+      }
       next[row.user_id] = fromRow(row, prev[row.user_id], get().presence);
       const at = sosAtMs(row);
       if (at != null) sos[row.user_id] = at;
     }
-    set({ members: next, sosByUser: sos });
+    set({ members: next, sosByUser: sos, viewers });
   },
 
   applyMemberRow: (row) => {
+    if (row.role === "viewer" || get().viewers[row.user_id]) {
+      const viewers = { ...get().viewers };
+      if (row.left_at || row.kicked || row.role !== "viewer") delete viewers[row.user_id];
+      else viewers[row.user_id] = toViewer(row);
+      set({ viewers });
+      if (row.role === "viewer") {
+        // A traveler can't turn into a viewer, but never leave one behind.
+        if (get().members[row.user_id]) {
+          const members = { ...get().members };
+          delete members[row.user_id];
+          set({ members });
+        }
+        return;
+      }
+    }
     const members = { ...get().members };
     const sos = { ...get().sosByUser };
     const at = row.left_at ? null : sosAtMs(row);
@@ -182,7 +216,7 @@ export const useMembersStore = create<MembersState>()((set, get) => ({
     set(members ? { members, presence: state } : { presence: state });
   },
 
-  reset: () => set({ members: {}, sosByUser: {}, presence: {} }),
+  reset: () => set({ members: {}, sosByUser: {}, viewers: {}, presence: {} }),
 }));
 
 /** Fresh, unexpired SOS alerts for the banner; pure so every viewer derives it locally. */

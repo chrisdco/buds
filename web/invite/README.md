@@ -13,6 +13,25 @@ What an invite link opens: `https://buds-join.vercel.app/join/CODE`.
   **After each new APK, update `APK_URL` in `api/join.js`** (or set
   `BUDS_APK_URL` in the Vercel project) and redeploy.
 
+## Watch page (web viewer)
+
+`https://buds-join.vercel.app/watch/CODE` lets someone without the app watch
+a room live in a browser, once the host turns on "Watch in a browser"
+(room settings or the invite screen). See `docs/next-features.md` §3.
+
+- `api/watch.js` serves the page shell; `watch/app.js` signs in
+  anonymously, calls `join_room(code, name, 'viewer')` and listens on the
+  room's private channel like the app. Server rules (migration 0017):
+  viewers can't send, don't count as buds, max 10, dropped when the trip
+  ends or watching is turned off.
+- The Supabase publishable key (`sb_publishable_…`, public by design; the
+  app ships it) comes from the Vercel env var
+  `BUDS_SUPABASE_PUBLISHABLE_KEY`. Without it the page says it isn't set up.
+- `watch/style-{dark,light}.json` are the app's map styles. After changing
+  `src/services/map/basemap.ts`, run `node scripts/web-map-styles.mjs`.
+- The invite page shows "Watch in browser" when the room allows it
+  (`webView` from the `invite-preview` function).
+
 Deploy (Vercel project `buds-join`, linked from this folder):
 
 ```
