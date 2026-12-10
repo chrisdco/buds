@@ -20,7 +20,7 @@ Each design says how it ships: **OTA** (merge and it's out), **server**
 |---|---|---|---|---|
 | 1 | Quick statuses | server + OTA | S | Small, used on every trip. "Taking a break" feeds regroup (2) |
 | 2 | Regroup pins | server + OTA | M | The most intuitive help for Convoy and Stay together. Its "stop" becomes the event itinerary |
-| 3 | Web viewer | server + web + OTA | M | Includes the person without the app (often the iPhone one). No APK needed |
+| 3 | Web viewer (built: 0017, `web/invite/watch`) | server + web + OTA | M | Includes the person without the app (often the iPhone one). No APK needed |
 | 4 | Event rooms, first part (E1) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
 | 5 | Ongoing notification | native | M | Best built on SDK 58, in the next APK batch with the upgrade |
 
