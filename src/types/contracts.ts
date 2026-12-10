@@ -5,7 +5,9 @@ import type { MemberStatus, StatusRow } from "@/features/room/statuses";
 // to 9 other participants.
 
 export type RoomMode = "solo" | "converge" | "multitrack" | "leader" | "formation";
-export type MemberRole = "traveler" | "spectator";
+// "viewer": watches in a browser (web viewer, migration 0017). Kept out of
+// the members map: never on the map, never in the list or counts.
+export type MemberRole = "traveler" | "spectator" | "viewer";
 
 export interface RoomSettings {
   formation_radius_m?: number;
@@ -15,6 +17,8 @@ export interface RoomSettings {
   min_send_interval_ms?: number;
   /** Share until I get home: the room ends when the host reaches their own destination (0014). */
   stop_on_arrival?: boolean;
+  /** Let people watch in a browser at /watch/CODE (0017). Off by default. */
+  web_view?: boolean;
 }
 
 export interface RoomRow {

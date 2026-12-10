@@ -307,6 +307,7 @@ export type Database = {
         Returns: Json
       }
       clear_stale_positions: { Args: never; Returns: undefined }
+      clear_stop: { Args: { p_room_id: string }; Returns: Json }
       create_room: {
         Args: {
           p_display_name: string
@@ -333,6 +334,7 @@ export type Database = {
       }
       is_room_member: { Args: { p_room_id: string }; Returns: boolean }
       is_room_topic_member: { Args: { p_topic: string }; Returns: boolean }
+      is_room_topic_sender: { Args: { p_topic: string }; Returns: boolean }
       join_room: {
         Args: { p_code: string; p_display_name: string; p_role?: string }
         Returns: Json
@@ -379,10 +381,14 @@ export type Database = {
       set_sos: { Args: { p_active: boolean; p_room_id: string }; Returns: Json }
       set_status: { Args: { p_room_id: string; p_status: Json }; Returns: Json }
       set_stop: {
-        Args: { p_label?: string; p_lat: number; p_lng: number; p_room_id: string }
+        Args: {
+          p_label?: string
+          p_lat: number
+          p_lng: number
+          p_room_id: string
+        }
         Returns: Json
       }
-      clear_stop: { Args: { p_room_id: string }; Returns: Json }
       update_last_seen: {
         Args: {
           p_heading?: number
