@@ -152,6 +152,16 @@ export const roomsRpc = {
     });
   },
 
+  /** Regroup stop in front of the destination (host or Convoy leader). */
+  setStop(roomId: string, lat: number, lng: number, label: string) {
+    return call("set_stop", { p_room_id: roomId, p_lat: lat, p_lng: lng, p_label: label });
+  },
+
+  /** Continue: routes go back to the destination. */
+  clearStop(roomId: string) {
+    return call("clear_stop", { p_room_id: roomId });
+  },
+
   setLeader(roomId: string, userId: string) {
     return call("set_leader", { p_room_id: roomId, p_user_id: userId });
   },

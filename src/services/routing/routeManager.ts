@@ -1,6 +1,7 @@
 import { haversineMeters } from "@/lib/geo";
 import { serverNowMs } from "@/lib/time";
 import type { ClientSnapshot, ModeStrategy } from "@/modes/types";
+import { routeTargetFor } from "@/modes/stop";
 import { travelers } from "@/modes/shared";
 import { DEVIATION_THRESHOLD_M, distanceFromRouteM } from "@/services/routing/deviation";
 import { fetchRoute } from "@/services/routing/router";
@@ -53,7 +54,8 @@ function collectTasks(
   for (const m of travelers(snap)) {
     if (!m.pos) continue;
 
-    const dest = strategy.effectiveDestinationFor(snap, m.userId);
+    // A regroup stop, while set, comes before the destination.
+    const dest = routeTargetFor(strategy, snap, m.userId);
     if (!dest || m.arrivedAt != null) {
       store.clearRoute(m.userId);
       continue;

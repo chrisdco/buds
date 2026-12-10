@@ -13,6 +13,8 @@ interface DestinationMarkersProps {
   destRoom: DestRow | null;
   destByMember: Record<string, DestRow>;
   members: Record<string, MemberLive>; // keyed by user_id, for pin colors
+  /** Regroup stop in front of the destination (modes/stop.ts). */
+  stop?: { lat: number; lng: number; label: string } | null;
 }
 
 /**
@@ -48,12 +50,26 @@ export const DestinationMarkers = memo(function DestinationMarkers({
   destRoom,
   destByMember,
   members,
+  stop,
 }: DestinationMarkersProps) {
   const styles = useStyles();
   const colors = useColors();
   const memberByMemberId = new Map(Object.values(members).map((m) => [m.memberId, m]));
   return (
     <>
+      {stop && (
+        <Marker id="dest-stop" lngLat={[stop.lng, stop.lat]} anchor="bottom">
+          <View style={styles.wrap}>
+            <View style={styles.label}>
+              <Text style={styles.labelKicker}>Regroup at</Text>
+              <Text style={styles.labelText} numberOfLines={2}>
+                {stop.label}
+              </Text>
+            </View>
+            <Pin size={36} color={colors.warning} inner={<Text style={styles.flag}>{"⏸︎"}</Text>} />
+          </View>
+        </Marker>
+      )}
       {destRoom && (
         <Marker id="dest-room" lngLat={[destRoom.lng, destRoom.lat]} anchor="bottom">
           <View style={styles.wrap}>

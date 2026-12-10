@@ -241,6 +241,7 @@ export type Database = {
           name: string
           settings: Json
           status: string
+          stop: Json | null
           traveler_limit: number
         }
         Insert: {
@@ -256,6 +257,7 @@ export type Database = {
           name: string
           settings?: Json
           status?: string
+          stop?: Json | null
           traveler_limit?: number
         }
         Update: {
@@ -271,6 +273,7 @@ export type Database = {
           name?: string
           settings?: Json
           status?: string
+          stop?: Json | null
           traveler_limit?: number
         }
         Relationships: []
@@ -375,6 +378,11 @@ export type Database = {
       }
       set_sos: { Args: { p_active: boolean; p_room_id: string }; Returns: Json }
       set_status: { Args: { p_room_id: string; p_status: Json }; Returns: Json }
+      set_stop: {
+        Args: { p_label?: string; p_lat: number; p_lng: number; p_room_id: string }
+        Returns: Json
+      }
+      clear_stop: { Args: { p_room_id: string }; Returns: Json }
       update_last_seen: {
         Args: {
           p_heading?: number

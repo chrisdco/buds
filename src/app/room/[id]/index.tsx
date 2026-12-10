@@ -37,6 +37,7 @@ import {
   primaryAction,
 } from "@/features/room/RoomSheetContent";
 import { useRoomScreenStyles } from "@/features/room/roomScreenStyles";
+import { RegroupBanner } from "@/features/room/RegroupBanner";
 import { SosBanner } from "@/features/room/SosBanner";
 import { Toasts } from "@/features/room/Toasts";
 import { useDestinationPicker } from "@/features/room/useDestinationPicker";
@@ -60,6 +61,7 @@ import {
 import { modeRegistry } from "@/modes/registry";
 import { lateUserIds } from "@/modes/routeSignals";
 import { travelers } from "@/modes/shared";
+import { arrivalRadiusM, canRegroup, isAtStop, parseStop, routeTargetFor, stopProgress } from "@/modes/stop";
 import { DEFAULT_ARRIVAL_RADIUS_M, type CameraTarget, type ClientSnapshot } from "@/modes/types";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { formatAgo, useMembersStore } from "@/stores/membersStore";
@@ -208,7 +210,7 @@ export default function RoomScreen() {
     const out: PendingRoute[] = [];
     for (const m of travelers(snap)) {
       if (!m.pos || m.arrivedAt != null || routes[m.userId] || (tiers[m.userId] ?? "hidden") === "hidden") continue;
-      const dest = strategy.effectiveDestinationFor(snap, m.userId);
+      const dest = routeTargetFor(strategy, snap, m.userId);
       if (dest) out.push({ userId: m.userId, from: [m.pos.lng, m.pos.lat], to: [dest.lng, dest.lat] });
     }
     return out.length ? out : NO_PENDING;
@@ -252,6 +254,12 @@ export default function RoomScreen() {
 
   const myDest = useMemo(
     () => (snap && myUserId ? strategy.effectiveDestinationFor(snap, myUserId) : null),
+    [snap, strategy, myUserId],
+  );
+  // Where I'm heading right now: a regroup stop comes before the
+  // destination (routes and Navigate); arrival still means the destination.
+  const myTarget = useMemo(
+    () => (snap && myUserId ? routeTargetFor(strategy, snap, myUserId) : null),
     [snap, strategy, myUserId],
   );
   // Uber-style trip progress + Life360-style manual check-in.
@@ -299,12 +307,12 @@ export default function RoomScreen() {
   // a bud's live position. Targets are keyed on their numbers so a members
   // tick that doesn't move them doesn't re-run guidance.
   const navMember = nav?.kind === "member" ? membersMap[nav.userId] : undefined;
-  const tLat = nav?.kind === "dest" ? myDest?.lat : navMember?.pos?.lat;
-  const tLng = nav?.kind === "dest" ? myDest?.lng : navMember?.pos?.lng;
+  const tLat = nav?.kind === "dest" ? myTarget?.lat : navMember?.pos?.lat;
+  const tLng = nav?.kind === "dest" ? myTarget?.lng : navMember?.pos?.lng;
   const tLabel =
     nav?.kind === "dest"
-      ? myDest && myDest.kind !== "leader"
-        ? (myDest.label ?? "your destination")
+      ? myTarget && myTarget.kind !== "leader"
+        ? (myTarget.label ?? "your destination")
         : "the leader"
       : (navMember?.name ?? "");
   const navTarget = useMemo<GuidanceTarget | null>(
@@ -481,8 +489,25 @@ export default function RoomScreen() {
     router.push(`/room/${room.id}/dest-search`);
   };
   const onNavigateToDest = useCallback(() => {
-    if (myDest) startNav({ kind: "dest" });
-  }, [myDest, startNav]);
+    if (myTarget) startNav({ kind: "dest" });
+  }, [myTarget, startNav]);
+
+  // Regroup stop (docs/next-features.md §2): banner for everyone, Continue
+  // for the host or Convoy leader. "At the stop" is worked out here, like
+  // arrival, and nothing is stored.
+  // Parsed once per room change: the memoized map markers take it as a prop.
+  const rawStop = room?.stop;
+  const stop = useMemo(() => parseStop(rawStop), [rawStop]);
+  const stopRadiusM = arrivalRadiusM(room);
+  const stopInfo = stop ? stopProgress(travelerList, stop, stopRadiusM) : null;
+  const meAtStop = stop != null && me != null && isAtStop(me, stop, stopRadiusM);
+  const mayRegroup = canRegroup(room, myUserId);
+  const continueTrip = useCallback(() => {
+    if (!room) return;
+    void roomsRpc.clearStop(room.id).then((r) => {
+      if (!r.ok) useUiStore.getState().pushAlerts([{ id: "stop-err", severity: "warn", title: "Couldn't continue" }]);
+    });
+  }, [room]);
 
   const showConnBanner = connection !== "connected";
   const expiry = expiryInfo(room?.expires_at ?? null, nowMs);
@@ -591,6 +616,8 @@ export default function RoomScreen() {
   if (showEstimate) y += 40;
   const sosTop = y;
   y += sos.items.length * 44;
+  const regroupTop = y;
+  if (stop) y += 60;
   const waitingTop = y;
   const showWaiting = room != null && positioned.length === 0 && connection === "connected";
   if (showWaiting) y += 36;
@@ -632,7 +659,7 @@ export default function RoomScreen() {
         <PendingRoutes pending={pendingRoutes} />
         <RouteLines features={routeFeatures} labels={routeLabels} />
         {guide.active && <GuidanceLine route={guide.route} from={mePos} />}
-        <DestinationMarkers destRoom={destRoom} destByMember={destByMember} members={membersMap} />
+        <DestinationMarkers destRoom={destRoom} destByMember={destByMember} members={membersMap} stop={stop} />
         {locationGranted && <SelfPuck navigating={guide.active} />}
         <MemberMarkers
           members={positioned}
@@ -692,6 +719,19 @@ export default function RoomScreen() {
         />
       )}
 
+      {stop && stopInfo && (
+        <RegroupBanner
+          top={regroupTop}
+          label={stop.label}
+          here={stopInfo.here.length}
+          total={stopInfo.total}
+          meHere={meAtStop}
+          canContinue={mayRegroup}
+          onNavigate={isTraveler && me?.arrivedAt == null && !guide.active ? onNavigateToDest : null}
+          onContinue={continueTrip}
+        />
+      )}
+
       {/* Connected but nobody has shared a position yet. */}
       {showWaiting && (
         <View style={[styles.waitingPill, { top: waitingTop }]}>
@@ -700,7 +740,13 @@ export default function RoomScreen() {
       )}
 
       {adjust && (
-        <AdjustPin top={adjustTop} adjust={adjust} onCancel={picker.cancel} onConfirm={picker.confirm} />
+        <AdjustPin
+          top={adjustTop}
+          adjust={adjust}
+          onCancel={picker.cancel}
+          onConfirm={picker.confirm}
+          onRegroup={mayRegroup ? picker.regroup : null}
+        />
       )}
 
       {showArrival && moment && (

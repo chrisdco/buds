@@ -240,5 +240,21 @@ export function useDestinationPicker(args: {
     })();
   };
 
-  return { adjust, onLongPress, onRegionChange, confirm, cancel: end };
+  // "Regroup here": the pin becomes a stop in front of the destination
+  // (modes/stop.ts) instead of replacing it. Host or Convoy leader only;
+  // set_stop() checks too.
+  const regroup = () => {
+    if (!room || !adjust) return;
+    const { lat, lng } = adjust;
+    const label = adjust.label === "Destination" || adjust.label === "Meet point" ? "Regroup" : adjust.label;
+    if (isNullIsland(lat, lng)) return;
+    void roomsRpc.setStop(room.id, lat, lng, label).then((r) => {
+      if (!r.ok) {
+        useUiStore.getState().pushAlerts([{ id: "stop-err", severity: "warn", title: "Couldn't set the regroup stop" }]);
+      }
+    });
+    end();
+  };
+
+  return { adjust, onLongPress, onRegionChange, confirm, regroup, cancel: end };
 }
