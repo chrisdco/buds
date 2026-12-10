@@ -38,6 +38,7 @@ import {
 } from "@/features/room/RoomSheetContent";
 import { useRoomScreenStyles } from "@/features/room/roomScreenStyles";
 import { carGroups, carMarkerLabels, hiddenPassengerIds, myCar } from "@/features/event/cars";
+import { useVariant } from "@/lib/variants";
 import { canManageEvent, eventState, stopCountLabel } from "@/features/event/itinerary";
 import { pauseForLeg } from "@/features/event/legPause";
 import { canPauseForLeg, legPlan, legPlanLabel } from "@/features/event/schedule";
@@ -123,10 +124,25 @@ export default function RoomScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [roomCars, carKey],
   );
+  // Variants (docs/design-variants.md): one marker per car or everyone on
+  // the map; riders grouped by car in the expanded sheet, or one list.
+  const carsMap = useVariant("carsMap", myUserId);
+  const carsSheet = useVariant("carsSheet", myUserId);
+  const sheetGroups = useMemo(
+    () =>
+      carsSheet === "grouped" && cars.length > 0
+        ? cars.map((c) => ({
+            key: c.id,
+            title: c.driver ? `${c.name} · ${c.driver.name} driving` : c.name,
+            userIds: c.riders.map((m) => m.userId),
+          }))
+        : null,
+    [cars, carsSheet],
+  );
   const positioned = useMemo(() => {
-    const hidden = hiddenPassengerIds(cars);
+    const hidden = carsMap === "perCar" ? hiddenPassengerIds(cars) : new Set<string>();
     return members.filter((m) => m.pos && !hidden.has(m.userId));
-  }, [members, cars]);
+  }, [members, cars, carsMap]);
   const isHost = room != null && room.host_id === myUserId;
   const strategy = modeRegistry[room?.mode ?? "solo"];
   const me = myUserId ? membersMap[myUserId] : undefined;
@@ -395,11 +411,13 @@ export default function RoomScreen() {
   const markerStatuses = useMemo(() => {
     const out: Record<string, { label: string; help: boolean }> = {};
     // The car's name and head count on its driver; a status wins the slot.
-    for (const [uid, label] of Object.entries(carMarkerLabels(cars))) out[uid] = { label, help: false };
+    if (carsMap === "perCar") {
+      for (const [uid, label] of Object.entries(carMarkerLabels(cars))) out[uid] = { label, help: false };
+    }
     for (const [uid, st] of Object.entries(quick.byUser)) out[uid] = { label: statusLabel(st), help: isHelpKind(st.k) };
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusKey, cars]);
+  }, [statusKey, cars, carsMap]);
 
   const canCheckIn =
     room != null &&
@@ -971,6 +989,8 @@ export default function RoomScreen() {
               onToggleFocus={toggleFocus}
               onLongPressMember={openMemberActions}
               selectedIds={focusUserIds}
+              groups={sheetGroups}
+              restTitle="Not in a car"
             />
             {d === "full" && room && (
               <RoomFacts

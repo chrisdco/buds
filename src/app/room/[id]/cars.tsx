@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Switch, Text, View } from "react-native";
 
 import { GroupedCard, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
 import { Button, ErrorText, Screen, TextField } from "@/components/ui";
-import { space } from "@/constants/theme";
+import { radius, space } from "@/constants/theme";
+import { ActionChip } from "@/features/room/TripContext";
 import { MAX_EVENT_CARS, carGroups, myCar, parseCars, unseated, type CarGroup } from "@/features/event/cars";
 import { canManageEvent } from "@/features/event/itinerary";
 import { roomsRpc } from "@/services/rpc/rooms";
@@ -11,7 +12,8 @@ import { useMembersStore } from "@/stores/membersStore";
 import { useRoomStore } from "@/stores/roomStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
-import { makeStyles, useTypeScale } from "@/theme";
+import { useVariant, useVariantsStore } from "@/lib/variants";
+import { makeStyles, useColors, useTypeScale } from "@/theme";
 import type { MemberLive } from "@/types/contracts";
 
 // Cars in an event (E3): who rides with whom, and who drives. Anyone can
@@ -36,6 +38,10 @@ export default function CarsScreen() {
   const me = myUserId ? membersMap[myUserId] : undefined;
   const canManage = canManageEvent(room, myUserId, membersMap);
   const isTraveler = me?.role === "traveler";
+  const colors = useColors();
+  const carsMap = useVariant("carsMap", myUserId);
+  const carsSheet = useVariant("carsSheet", myUserId);
+  const choose = useVariantsStore((s) => s.choose);
 
   const guard = async (action: () => Promise<{ ok: boolean; error?: string }>) => {
     setError(null);
@@ -146,13 +152,13 @@ export default function CarsScreen() {
               <View style={styles.carActions}>
                 {moving ? (
                   <>
-                    <Chipish
+                    <ActionChip
                       label={`Put ${moving.name} here`}
                       testID={`cars-put-${car.id}`}
                       onPress={() => put(moving.userId, car.id, false)}
                     />
                     {car.driver?.userId !== moving.userId && (
-                      <Chipish
+                      <ActionChip
                         label={`${moving.name} drives`}
                         testID={`cars-put-driver-${car.id}`}
                         onPress={() => put(moving.userId, car.id, true)}
@@ -162,21 +168,21 @@ export default function CarsScreen() {
                 ) : isTraveler && myUserId ? (
                   <>
                     {!meHere && (
-                      <Chipish
+                      <ActionChip
                         label="Join"
                         testID={`cars-join-${car.id}`}
                         onPress={() => put(myUserId, car.id, false)}
                       />
                     )}
                     {me?.carRole !== "driver" || !meHere ? (
-                      <Chipish
+                      <ActionChip
                         label="I'm driving"
                         testID={`cars-drive-${car.id}`}
                         onPress={() => put(myUserId, car.id, true)}
                       />
                     ) : null}
                     {meHere && (
-                      <Chipish
+                      <ActionChip
                         label="Leave car"
                         testID={`cars-leave-${car.id}`}
                         onPress={() => put(myUserId, null, false)}
@@ -195,7 +201,7 @@ export default function CarsScreen() {
             <GroupedCard>{loose.map((m, i) => personRow(m, null, i === loose.length - 1))}</GroupedCard>
             {moving && moving.carId && (
               <View style={styles.carActions}>
-                <Chipish
+                <ActionChip
                   label={`Take ${moving.name} out of their car`}
                   testID="cars-unseat"
                   onPress={() => put(moving.userId, null, false)}
@@ -220,6 +226,44 @@ export default function CarsScreen() {
           </>
         )}
         <ErrorText>{error}</ErrorText>
+
+        {/* Layout variants (docs/design-variants.md): your phone, your pick. */}
+        {groups.length > 0 && (
+          <>
+            <SectionHeader title="How cars look" />
+            <GroupedCard>
+              <ListRow
+                title="One marker per car"
+                sub="The driver stands for the car on the map"
+                divider
+                trailing={
+                  <Switch
+                    value={carsMap === "perCar"}
+                    testID="cars-variant-map"
+                    accessibilityLabel="One marker per car"
+                    onValueChange={(on) => choose("carsMap", on ? "perCar" : "everyone")}
+                    trackColor={{ true: colors.success, false: colors.raised }}
+                    thumbColor={colors.onStatus}
+                  />
+                }
+              />
+              <ListRow
+                title="Group the list by car"
+                sub="When you pull the room sheet up"
+                trailing={
+                  <Switch
+                    value={carsSheet === "grouped"}
+                    testID="cars-variant-sheet"
+                    accessibilityLabel="Group the list by car"
+                    onValueChange={(on) => choose("carsSheet", on ? "grouped" : "flat")}
+                    trackColor={{ true: colors.success, false: colors.raised }}
+                    thumbColor={colors.onStatus}
+                  />
+                }
+              />
+            </GroupedCard>
+          </>
+        )}
       </ScrollView>
       {canManage && (
         <StickyFooter>
@@ -230,42 +274,16 @@ export default function CarsScreen() {
   );
 }
 
-/** Quiet secondary action: stadium, one pill language with the map chips. */
-function Chipish({ label, testID, onPress }: { label: string; testID: string; onPress: () => void }) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      testID={testID}
-      hitSlop={4}
-      onPress={onPress}
-    >
-      <Text style={styles.chipText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const useStyles = makeStyles((colors, ts) => ({
   lead: { color: colors.textDim, marginTop: space.sm },
   notice: {
     marginTop: space.md,
     padding: space.md,
-    borderRadius: 16,
+    borderRadius: radius.lg,
     backgroundColor: colors.surfaceAlt,
     gap: 4,
   },
   empty: { color: colors.textDim, paddingVertical: space.sm },
   picked: { ...ts.meta, color: colors.text },
   carActions: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginTop: space.sm },
-  chip: {
-    borderRadius: 999,
-    backgroundColor: colors.surfaceAlt,
-    paddingHorizontal: 14,
-    minHeight: 36,
-    justifyContent: "center",
-  },
-  chipText: { ...ts.rowTitle, fontSize: 14 },
-  pressed: { opacity: 0.7 },
 }));

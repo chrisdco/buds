@@ -50,21 +50,31 @@ export function TripContext({
       {chips && chips.length > 0 ? (
         <View style={styles.chips}>
           {chips.map((c) => (
-            <Pressable
-              key={c.testID}
-              style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={c.label}
-              testID={c.testID}
-              hitSlop={4}
-              onPress={c.onPress}
-            >
-              <Text style={styles.chipText}>{c.label}</Text>
-            </Pressable>
+            <ActionChip key={c.testID} {...c} />
           ))}
         </View>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * Quiet secondary action: a stadium chip (one pill language with the map
+ * chips). 40dp tall with slop to 56dp, over the 48dp touch minimum.
+ */
+export function ActionChip({ label, testID, onPress }: ContextChip) {
+  const styles = useStyles();
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
+      hitSlop={8}
+      onPress={onPress}
+    >
+      <Text style={styles.chipText}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -100,12 +110,12 @@ const useStyles = makeStyles((colors) => ({
     gap: 2,
   },
   kicker: { marginBottom: 2 },
-  chips: { flexDirection: "row", gap: space.sm, marginTop: space.sm },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: space.sm, marginTop: space.sm },
   chip: {
     borderRadius: radius.full,
     backgroundColor: colors.surfaceAlt,
     paddingHorizontal: 14,
-    minHeight: 36,
+    minHeight: 40,
     justifyContent: "center",
   },
   chipText: {

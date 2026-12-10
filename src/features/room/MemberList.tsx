@@ -38,6 +38,14 @@ interface MemberListProps {
   onLongPressMember?: (userId: string) => void;
   /** Focus-set members render selected (Uber selected-row border). */
   selectedIds?: string[];
+  /**
+   * Optional sections (event cars, variant "grouped"): each group's people
+   * under a small heading, in the list's usual order; anyone left over
+   * goes in a last section.
+   */
+  groups?: { key: string; title: string; userIds: string[] }[] | null;
+  /** Heading for people in no group ("Not in a car"). */
+  restTitle?: string;
 }
 
 export function MemberList({
@@ -55,6 +63,8 @@ export function MemberList({
   onToggleFocus,
   onLongPressMember,
   selectedIds,
+  groups,
+  restTitle,
 }: MemberListProps) {
   const styles = useStyles();
   const typeScale = useTypeScale();
@@ -69,9 +79,7 @@ export function MemberList({
       </View>
     );
   }
-  return (
-    <View>
-      {sorted.map((m) => (
+  const row = (m: MemberLive) => (
         <MemberRow
           key={m.userId}
           member={m}
@@ -95,9 +103,28 @@ export function MemberList({
           onToggleFocus={m.role === "traveler" ? onToggleFocus : undefined}
           onLongPressMember={onLongPressMember}
         />
-      ))}
-    </View>
   );
+  if (groups && groups.length > 0) {
+    const placed = new Set(groups.flatMap((g) => g.userIds));
+    const rest = sorted.filter((m) => !placed.has(m.userId));
+    const sections = [
+      ...groups.map((g) => ({ key: g.key, title: g.title, people: sorted.filter((m) => g.userIds.includes(m.userId)) })),
+      ...(rest.length > 0 ? [{ key: "rest", title: restTitle ?? "Others", people: rest }] : []),
+    ].filter((s) => s.people.length > 0);
+    return (
+      <View>
+        {sections.map((s) => (
+          <View key={s.key} testID={`member-group-${s.key}`}>
+            <Text style={[typeScale.meta, styles.groupTitle]} accessibilityRole="header">
+              {s.title}
+            </Text>
+            {s.people.map(row)}
+          </View>
+        ))}
+      </View>
+    );
+  }
+  return <View>{sorted.map(row)}</View>;
 }
 
 function statusLine(s: MemberStatus, serverNowMs: number): string {
@@ -194,6 +221,7 @@ const MemberRow = memo(function MemberRow({
 
 const useStyles = makeStyles((colors) => ({
   empty: { paddingVertical: space.md, alignItems: "center", gap: space.sm },
+  groupTitle: { marginTop: space.md, marginBottom: space.xs },
   row: {
     flexDirection: "row",
     alignItems: "center",
