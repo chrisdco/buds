@@ -9,7 +9,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.108.1";
 
-const { code, supabaseUrl, anonKey } = window.BUDS;
+const { code, supabaseUrl, publishableKey } = window.BUDS;
 const view = document.getElementById("view");
 const NAME_KEY = "buds-watch-name";
 
@@ -370,7 +370,7 @@ async function connect() {
 
 async function start(name) {
   show(`<p class="dim">Joining…</p>`);
-  supabase = createClient(supabaseUrl, anonKey, {
+  supabase = createClient(supabaseUrl, publishableKey, {
     auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   });
   const { data: sess } = await supabase.auth.getSession();
@@ -419,7 +419,7 @@ function askName(preview) {
 
 async function main() {
   if (!code) return message("Check the link", "This watch link is incomplete.");
-  if (!anonKey) return message("Not set up yet", "Watching in a browser isn't available right now.");
+  if (!publishableKey) return message("Not set up yet", "Watching in a browser isn't available right now.");
   let preview = null;
   try {
     const r = await fetch(`${supabaseUrl}/functions/v1/invite-preview?code=${code}`);

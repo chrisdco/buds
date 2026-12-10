@@ -4,9 +4,10 @@
 //
 // This only serves the page shell. The page (watch/app.js) signs in
 // anonymously, joins as a viewer and listens on the room's private channel,
-// exactly like the app. The Supabase URL and anon key are public by design
-// (the app ships them too); the key comes from the Vercel project's
-// BUDS_SUPABASE_ANON_KEY so it isn't kept in the repo.
+// exactly like the app. The Supabase URL and publishable key
+// (sb_publishable_…) are public by design (the app ships them too); the key
+// comes from the Vercel project's BUDS_SUPABASE_PUBLISHABLE_KEY so it isn't
+// kept in the repo.
 
 const SUPABASE_URL = "https://dswnnnzejegixtzlfpwn.supabase.co";
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
@@ -21,7 +22,7 @@ module.exports = (req, res) => {
   const config = {
     code,
     supabaseUrl: SUPABASE_URL,
-    anonKey: process.env.BUDS_SUPABASE_ANON_KEY || "",
+    publishableKey: process.env.BUDS_SUPABASE_PUBLISHABLE_KEY || "",
   };
   // JSON inside a <script>: keep "</script>" and friends from breaking out.
   const json = JSON.stringify(config).replace(/</g, "\\u003c");

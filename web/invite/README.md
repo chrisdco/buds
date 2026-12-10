@@ -24,9 +24,9 @@ a room live in a browser, once the host turns on "Watch in a browser"
   room's private channel like the app. Server rules (migration 0017):
   viewers can't send, don't count as buds, max 10, dropped when the trip
   ends or watching is turned off.
-- The Supabase anon key (public by design; the app ships it) comes from the
-  Vercel env var `BUDS_SUPABASE_ANON_KEY`. Without it the page says it isn't
-  set up.
+- The Supabase publishable key (`sb_publishable_…`, public by design; the
+  app ships it) comes from the Vercel env var
+  `BUDS_SUPABASE_PUBLISHABLE_KEY`. Without it the page says it isn't set up.
 - `watch/style-{dark,light}.json` are the app's map styles. After changing
   `src/services/map/basemap.ts`, run `node scripts/web-map-styles.mjs`.
 - The invite page shows "Watch in browser" when the room allows it
