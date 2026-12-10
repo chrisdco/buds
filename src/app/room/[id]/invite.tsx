@@ -8,8 +8,11 @@ import { Button, LoadingView, Screen } from "@/components/ui";
 import { radius } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 import { BudInviteStrip } from "@/features/room/BudInviteStrip";
-import { inviteMessage, inviteUrl, whatsappShareUrl } from "@/lib/invite";
+import { inviteMessage, inviteUrl, watchMessage, whatsappShareUrl } from "@/lib/invite";
+import { roomsRpc } from "@/services/rpc/rooms";
 import { useRoomStore } from "@/stores/roomStore";
+import { useSessionStore } from "@/stores/sessionStore";
+import { useUiStore } from "@/stores/uiStore";
 import { makeStyles } from "@/theme";
 
 export default function InviteScreen() {
@@ -17,6 +20,7 @@ export default function InviteScreen() {
   const room = useRoomStore((s) => s.room);
   const destRoom = useRoomStore((s) => s.destRoom);
   const destByMember = useRoomStore((s) => s.destByMember);
+  const myUserId = useSessionStore((s) => s.userId);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -52,6 +56,23 @@ export default function InviteScreen() {
   const message = inviteMessage(room, dest);
 
   const share = () => void Share.share({ message });
+  // Web viewer: for people who won't install. Only the host can turn it on.
+  const webView = room.settings.web_view === true;
+  const isHost = room.host_id === myUserId;
+  const shareWatch = () => {
+    void (async () => {
+      if (!webView) {
+        const res = await roomsRpc.setMode(room.id, room.mode, { web_view: true });
+        if (!res.ok) {
+          useUiStore.getState().pushAlerts([
+            { id: "web-view-failed", severity: "info", title: "Couldn't turn on watching — try again" },
+          ]);
+          return;
+        }
+      }
+      void Share.share({ message: watchMessage(room) });
+    })();
+  };
   // wa.me opens WhatsApp's chat picker, or a web page when it isn't installed.
   const whatsapp = () => void Linking.openURL(whatsappShareUrl(message)).catch(share);
 
@@ -90,6 +111,20 @@ export default function InviteScreen() {
           : "No expiry — works until the host ends the room"}
       </Text>
 
+      {(webView || isHost) && (
+        <Pressable
+          onPress={shareWatch}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityHint={webView ? undefined : "Lets anyone with the link watch the map in a browser"}
+          testID="invite-watch"
+        >
+          <Text style={styles.watch}>
+            {webView ? "Share a watch link (no app needed)" : "Let people without Buds watch in a browser"}
+          </Text>
+        </Pressable>
+      )}
+
       <BudInviteStrip roomId={room.id} />
 
       <View style={{ flex: 1 }} />
@@ -125,6 +160,13 @@ const useStyles = makeStyles((colors, ts) => ({
     fontFamily: fontFamily.medium,
     textAlign: "center",
     marginTop: 8,
+  },
+  watch: {
+    color: colors.accent,
+    fontSize: 14,
+    fontFamily: fontFamily.semiBold,
+    textAlign: "center",
+    marginTop: 14,
   },
   expiry: {
     color: colors.textDim,

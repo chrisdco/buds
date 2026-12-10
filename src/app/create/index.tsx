@@ -27,7 +27,12 @@ export default function CreateChooser() {
           {"What's the plan?"}
         </Text>
         {CREATE_FLOWS.map((f) => (
-          <FlowRow key={f.slug} flow={f} onPress={() => router.push(createHref({ ...raw, mode: f.mode }))} />
+          <FlowRow
+            key={f.slug}
+            flow={f}
+            // Straight to the flow's own screen: two flows can share a mode.
+            onPress={() => router.push({ pathname: `/create/${f.slug}` as never, params: raw })}
+          />
         ))}
       </ScrollView>
     </Screen>
@@ -46,7 +51,7 @@ function FlowRow({ flow, onPress }: { flow: CreateFlow; onPress: () => void }) {
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityLabel={`${flow.title}. ${flow.blurb}`}
-      testID={`create-mode-${flow.mode}`}
+      testID={`create-mode-${flow.kind ?? flow.mode}`}
       onPress={onPress}
     >
       <View style={styles.art}>

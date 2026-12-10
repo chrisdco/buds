@@ -13,7 +13,7 @@ import type { RoomMode } from "@/types/contracts";
 // with a mode switch. Every entry point (Home presets, ideas, search, Trips,
 // planned reminders) routes through createHref() to the right screen.
 
-export type FlowSlug = "meet" | "convoy" | "group" | "own-way" | "live";
+export type FlowSlug = "meet" | "event" | "convoy" | "group" | "own-way" | "live";
 
 export interface CreateFlow {
   slug: FlowSlug;
@@ -28,6 +28,8 @@ export interface CreateFlow {
   /** Pinned CTA, naming the choice (design law 4). */
   cta: string;
   defaultHours: number | null;
+  /** Event rooms (0019): an itinerary instead of one destination. */
+  kind?: "event";
   nameFor: (displayName: string) => string;
 }
 
@@ -45,6 +47,19 @@ export const CREATE_FLOWS: CreateFlow[] = [
     cta: "Create meetup",
     defaultHours: 4,
     nameFor: (n) => owned(n, "meetup", "Our meetup"),
+  },
+  {
+    // An event behaves like Meet up, one stop at a time (docs/next-features.md §4).
+    slug: "event",
+    mode: "converge",
+    kind: "event",
+    title: "Event",
+    blurb: "A day with several stops",
+    how: "Join once for the whole day. Everyone heads to one stop at a time, and the host moves the group on.",
+    art: TravelTogetherArt,
+    cta: "Create event",
+    defaultHours: 24,
+    nameFor: (n) => owned(n, "event", "Our event"),
   },
   {
     slug: "convoy",

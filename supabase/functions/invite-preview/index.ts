@@ -1,6 +1,6 @@
 // Invite preview for the web invite page (web/invite, docs/product-plan.md).
 //
-// GET ?code=ABC234 -> 200 { ok: true, room: { name, mode, host, dest, buds, endsAt } }
+// GET ?code=ABC234 -> 200 { ok: true, room: { name, mode, host, dest, buds, endsAt, webView } }
 //                  -> 200 { ok: false, error: "not_found" }  (no active room with that code)
 //                  -> 400 { ok: false, error: "bad_code" }
 //
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
 
   const { data: room } = await admin
     .from("rooms")
-    .select("id, name, mode, host_id, leader_id, expires_at")
+    .select("id, name, mode, host_id, leader_id, expires_at, settings")
     .eq("code", code)
     .eq("status", "active")
     .maybeSingle();
@@ -74,7 +74,9 @@ Deno.serve(async (req) => {
       .select("id, user_id, display_name")
       .eq("room_id", room.id)
       .is("left_at", null)
-      .eq("kicked", false),
+      .eq("kicked", false)
+      // Browser viewers watch; they aren't buds on the trip.
+      .neq("role", "viewer"),
     admin.from("destinations").select("member_id, label").eq("room_id", room.id),
   ]);
   const list = members ?? [];
@@ -94,6 +96,8 @@ Deno.serve(async (req) => {
         dest: roomDest?.label ?? (room.mode === "leader" ? leaderDest?.label : null) ?? null,
         buds: list.length,
         endsAt: room.expires_at,
+        // The host lets people watch in a browser (/watch/CODE).
+        webView: (room.settings as { web_view?: boolean } | null)?.web_view === true,
       },
     },
     30,

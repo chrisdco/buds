@@ -61,6 +61,11 @@ export function useCreateForm(flow: CreateFlow) {
 
   const create = async (settings?: RoomSettings) => {
     if (busyRef.current) return;
+    // An event starts at its first stop; later stops are added in the room.
+    if (flow.kind === "event" && !dest) {
+      setError("Pick the first stop.");
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -80,7 +85,11 @@ export function useCreateForm(flow: CreateFlow) {
       }
       const room = result.room;
       setActiveRoom(activeRefFrom(room, result.member));
-      if (dest) {
+      if (flow.kind === "event" && dest) {
+        const r = await roomsRpc.startEvent(room.id, { label: dest.label, lat: dest.lat, lng: dest.lng });
+        // Failing that, it's still a working meetup: pin the stop on the map.
+        if (!r.ok) useUiStore.getState().setDestDraft({ lat: dest.lat, lng: dest.lng, label: dest.label });
+      } else if (dest) {
         // Picked on purpose in this flow, so it's set straight away: the
         // room's pin, or in a convoy the leader's (the host leads at first).
         // Per-member modes keep the map's adjust flow, as does any failure

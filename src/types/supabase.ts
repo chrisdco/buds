@@ -162,8 +162,11 @@ export type Database = {
       room_members: {
         Row: {
           arrived_at: string | null
+          car_id: string | null
+          car_role: string | null
           display_name: string
           id: string
+          is_cohost: boolean
           joined_at: string
           kicked: boolean
           last_heading: number | null
@@ -176,12 +179,16 @@ export type Database = {
           room_id: string
           sharing: boolean
           sos_at: string | null
+          status: Json | null
           user_id: string
         }
         Insert: {
           arrived_at?: string | null
+          car_id?: string | null
+          car_role?: string | null
           display_name: string
           id?: string
+          is_cohost?: boolean
           joined_at?: string
           kicked?: boolean
           last_heading?: number | null
@@ -194,12 +201,16 @@ export type Database = {
           room_id: string
           sharing?: boolean
           sos_at?: string | null
+          status?: Json | null
           user_id: string
         }
         Update: {
           arrived_at?: string | null
+          car_id?: string | null
+          car_role?: string | null
           display_name?: string
           id?: string
+          is_cohost?: boolean
           joined_at?: string
           kicked?: boolean
           last_heading?: number | null
@@ -212,6 +223,7 @@ export type Database = {
           room_id?: string
           sharing?: boolean
           sos_at?: string | null
+          status?: Json | null
           user_id?: string
         }
         Relationships: [
@@ -226,48 +238,63 @@ export type Database = {
       }
       rooms: {
         Row: {
+          cars: Json
           code: string
           created_at: string
+          current_stop_idx: number | null
           ended_at: string | null
           expires_at: string | null
           host_id: string
           id: string
+          itinerary: Json
+          kind: string
           leader_id: string | null
           locked: boolean
           mode: string
           name: string
           settings: Json
           status: string
+          stop: Json | null
           traveler_limit: number
         }
         Insert: {
+          cars?: Json
           code: string
           created_at?: string
+          current_stop_idx?: number | null
           ended_at?: string | null
           expires_at?: string | null
           host_id: string
           id?: string
+          itinerary?: Json
+          kind?: string
           leader_id?: string | null
           locked?: boolean
           mode?: string
           name: string
           settings?: Json
           status?: string
+          stop?: Json | null
           traveler_limit?: number
         }
         Update: {
+          cars?: Json
           code?: string
           created_at?: string
+          current_stop_idx?: number | null
           ended_at?: string | null
           expires_at?: string | null
           host_id?: string
           id?: string
+          itinerary?: Json
+          kind?: string
           leader_id?: string | null
           locked?: boolean
           mode?: string
           name?: string
           settings?: Json
           status?: string
+          stop?: Json | null
           traveler_limit?: number
         }
         Relationships: []
@@ -296,11 +323,26 @@ export type Database = {
     }
     Functions: {
       add_bud: { Args: { p_user_id: string }; Returns: Json }
+      add_event_car: {
+        Args: { p_name: string; p_room_id: string }
+        Returns: Json
+      }
+      add_event_stop: {
+        Args: {
+          p_at?: string
+          p_label: string
+          p_lat: number
+          p_lng: number
+          p_room_id: string
+        }
+        Returns: Json
+      }
       clear_destination: {
         Args: { p_member_id?: string; p_room_id: string }
         Returns: Json
       }
       clear_stale_positions: { Args: never; Returns: undefined }
+      clear_stop: { Args: { p_room_id: string }; Returns: Json }
       create_room: {
         Args: {
           p_display_name: string
@@ -327,6 +369,7 @@ export type Database = {
       }
       is_room_member: { Args: { p_room_id: string }; Returns: boolean }
       is_room_topic_member: { Args: { p_topic: string }; Returns: boolean }
+      is_room_topic_sender: { Args: { p_topic: string }; Returns: boolean }
       join_room: {
         Args: { p_code: string; p_display_name: string; p_role?: string }
         Returns: Json
@@ -343,7 +386,23 @@ export type Database = {
       }
       mark_arrived: { Args: { p_room_id: string }; Returns: Json }
       my_invites: { Args: never; Returns: Json }
+      next_event_stop: {
+        Args: { p_from_idx: number; p_room_id: string }
+        Returns: Json
+      }
       remove_bud: { Args: { p_user_id: string }; Returns: Json }
+      remove_event_car: {
+        Args: { p_car_id: string; p_room_id: string }
+        Returns: Json
+      }
+      remove_event_stop: {
+        Args: { p_idx: number; p_room_id: string }
+        Returns: Json
+      }
+      set_cohost: {
+        Args: { p_on: boolean; p_room_id: string; p_user_id: string }
+        Returns: Json
+      }
       set_destination: {
         Args: {
           p_label?: string
@@ -354,12 +413,25 @@ export type Database = {
         }
         Returns: Json
       }
+      set_event_stop_time: {
+        Args: { p_at?: string; p_idx: number; p_room_id: string }
+        Returns: Json
+      }
       set_expiry: {
         Args: { p_expires_at?: string; p_room_id: string }
         Returns: Json
       }
       set_leader: {
         Args: { p_room_id: string; p_user_id: string }
+        Returns: Json
+      }
+      set_member_car: {
+        Args: {
+          p_car_id?: string
+          p_driver?: boolean
+          p_room_id: string
+          p_user_id: string
+        }
         Returns: Json
       }
       set_mode: {
@@ -371,6 +443,26 @@ export type Database = {
         Returns: Json
       }
       set_sos: { Args: { p_active: boolean; p_room_id: string }; Returns: Json }
+      set_status: { Args: { p_room_id: string; p_status: Json }; Returns: Json }
+      set_stop: {
+        Args: {
+          p_label?: string
+          p_lat: number
+          p_lng: number
+          p_room_id: string
+        }
+        Returns: Json
+      }
+      start_event: {
+        Args: {
+          p_at?: string
+          p_label: string
+          p_lat: number
+          p_lng: number
+          p_room_id: string
+        }
+        Returns: Json
+      }
       update_last_seen: {
         Args: {
           p_heading?: number

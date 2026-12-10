@@ -19,10 +19,10 @@ Each design says how it ships: **OTA** (merge and it's out), **server**
 | # | Feature | Ships as | Size | Why this order |
 |---|---|---|---|---|
 | 1 | Quick statuses | server + OTA | S | Small, used on every trip. "Taking a break" feeds regroup (2) |
-| 2 | Regroup pins | server + OTA | M | The most intuitive help for Convoy and Stay together. Its "stop" becomes the event itinerary |
-| 3 | Web viewer | server + web + OTA | M | Includes the person without the app (often the iPhone one). No APK needed |
-| 4 | Event rooms, first part (E1) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
-| 5 | Ongoing notification | native | M | Needs SDK 58 (upgrade in progress), so it ships in the 0.3.0 APK |
+| 2 | Regroup pins (built: 0018, `modes/stop.ts`) | server + OTA | M | The most intuitive help for Convoy and Stay together. Its "stop" becomes the event itinerary |
+| 3 | Web viewer (built: 0017, `web/invite/watch`) | server + web + OTA | M | Includes the person without the app (often the iPhone one). No APK needed |
+| 4 | Event rooms (E1–E3 built: 0019–0021, `features/event`) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
+| 5 | Ongoing notification | native | M | Best built on SDK 58, in the next APK batch with the upgrade |
 
 ---
 
@@ -95,6 +95,12 @@ question. Low battery can set itself (battery under 15%), but that needs
 
 ---
 
+**Part 2 (built):** the status shows under each person's face on the map
+(help kinds in amber), and stopped kinds (puncture, breakdown, break, food,
+washroom, waiting, "where are you?") clear themselves after 90 s of steady
+moving, once they're 3 min old. Still to do: pin and reorder chips,
+"On my way" replies.
+
 ## 2. Regroup pins
 
 Convoys split at signals, and whoever is ahead keeps going. Today the
@@ -135,6 +141,14 @@ it, and when the leader taps Continue, routes go back to the destination.
   arrival is now. Nothing new is stored.
 
 **Ships:** migration + OTA.
+
+**Built (first pass):** the stop lives on `rooms.stop` (not a destinations
+row, so older apps can't mistake it for the destination). Long-press →
+"Regroup here" for the host or Convoy leader; the banner with "N of M
+there", Navigate and Continue; the stop pin; a toast or notification for
+everyone else. Still to do: "Here" (my position) and "next fuel or rest
+stop" as one-tap choices, turning a "Taking a break" status into a stop,
+co-hosts once event rooms add them.
 
 ---
 
@@ -238,7 +252,62 @@ trip tool, not a tracker, even across a weekend.
 - Expiry: events allow up to 72 h. Position retention stays per leg, so
   the retention rules are unchanged.
 
-### Open decisions (before E1)
+### E1 as built
+
+- Create: "Event" in the chooser asks only for the first stop (required),
+  how long it runs (12–72 h) and the arrival radius. Stops are added as
+  you go, from the itinerary screen (search) or by long-pressing the map
+  ("Add to itinerary"); upcoming ones can be removed. Up to 20.
+- Data differs from the sketch below: the itinerary is `rooms.itinerary`
+  (jsonb) with `rooms.kind` and `rooms.current_stop_idx`, and the current
+  stop is written to the room's destination row, so routing, arrival, the
+  map, the invite page and the web viewer needed no change. Moving on also
+  resets arrivals and clears any regroup stop. Helpers live in a `private`
+  schema.
+- Legs behave like Meet up (everyone heads to the stop, ETAs, arrivals),
+  not Stay together: across a day spread over a city, "drifted" alerts
+  would be noise. Convoy legs wait for E3's cars.
+- Co-hosts (`room_members.is_cohost`, host sets them in room settings) can
+  add, remove and move on, and set regroup stops.
+- In the room: a bar with "Stop 2 of 4 · Lunch · Next: Reception" and
+  Next stop for the host and co-hosts; everyone gets "Next stop: …". When
+  everyone has arrived, the arrival card offers Next stop instead of End.
+
+### E2 as built
+
+- Stop times: the host or a co-host taps a stop in the itinerary and picks
+  a time (the planned-trip picker). Migration 0020, `set_event_stop_time`.
+- "Leave by 7:10 for 7:30" in the event bar: from your route ETA on the
+  way to the current stop, or a rough drive estimate (straight line × 1.3
+  at 35 km/h, "Leave around") for the next stop once you've arrived. Past
+  leave-by it says "About 12 min late (7:42)". 5 min buffer.
+- A local reminder 10 min before your leave-by, rescheduled only when it
+  moves by 5 min or more.
+- While waiting at a stop (arrived, a next stop, at least 30 min to go):
+  Pause in the event bar turns sharing off, and it comes back on when the
+  group moves on (with "Sharing is back on"). Remembered for the app
+  session only.
+- Not yet: planned trips as one-stop events.
+
+### E3 as built (cars)
+
+- Layout compared in `docs/refs/mockups/event-cars.html`; chose a cars
+  screen plus car labels on the map, over grouping the sheet's list or
+  per-car map chips.
+- Data: `rooms.cars` (jsonb `[{id, name}]`, up to 12) and
+  `room_members.car_id` / `car_role` (driver or passenger), migration 0021:
+  `add_event_car`, `remove_event_car`, `set_member_car`.
+- Anyone joins a car or says "I'm driving" (one driver per car; the old
+  one becomes a passenger). The host and co-hosts add and remove cars and
+  move people: tap a person, then "Put them here" or "They drive".
+- Map: a car shows once, as its driver, labelled "Swift · 3"; passengers
+  of a sharing driver are left off. A passenger whose driver is sharing
+  gets "Stop my sharing" (sharing stays on by default).
+- Sheet: a "Your car: Swift" / "Pick a car" chip opens the cars screen.
+- Not yet: per-car "falling behind" (Stay together inside a car), per-car
+  ETAs in the list, and teams that aren't cars.
+
+### Open decisions (before E1, now decided as above)
 
 - **Does an event need a fixed itinerary at create, or can stops be added
   as you go?** Recommended: as you go, with the first stop required.
@@ -292,17 +361,16 @@ Regroup at Shell, NH48 · Rohan: Need fuel
 
 - **Custom layouts arrived in SDK 58.** Incline's layout uses
   `expo-widgets` custom notifications, which only exist from SDK 58; on
-  SDK 57, `expo-widgets` does home-screen widgets only. Buds moves to 58
-  in the 0.3.0 batch.
+  SDK 57, `expo-widgets` does home-screen widgets only. Buds is on 57.
 - **One notification, not two.** When sharing in the background, Android
   already shows the location service's notification. This should replace
   its content rather than add a second one, and that needs native code
   too.
 
-So the plan is to build it on SDK 58, for the 0.3.0 APK,
+So the plan is to build it in the APK batch that upgrades to SDK 58,
 copying Incline's layout and its native "action works with the app
 closed" pattern. The same batch can add a home-screen "Active trip"
-widget.
+widget (SDK 57 supports widgets, but it fits better together).
 
 A stopgap is possible as an OTA: a sticky `expo-notifications`
 notification with the same text. It would sit next to the

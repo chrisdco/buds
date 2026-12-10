@@ -12,6 +12,17 @@ export function inviteUrl(code: string): string {
   return `${INVITE_ORIGIN}/join/${code}`;
 }
 
+/** The web viewer: watch the room in a browser, once the host allows it. */
+export function watchUrl(code: string): string {
+  return `${INVITE_ORIGIN}/watch/${code}`;
+}
+
+/** Share text for the watch link: for people who won't install Buds. */
+export function watchMessage(room: { name: string; code: string }): string {
+  return `Watch “${room.name}” live in your browser, no app needed:
+${watchUrl(room.code)}`;
+}
+
 /** First line of the share text: the plan, not the code. */
 export function inviteHeadline(mode: RoomMode, name: string, dest: string | null, untilHome = false): string {
   if (untilHome) return "Here's where I am, live, until I get home.";

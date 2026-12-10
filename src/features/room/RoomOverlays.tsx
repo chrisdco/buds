@@ -40,11 +40,17 @@ export function AdjustPin({
   adjust,
   onCancel,
   onConfirm,
+  onRegroup,
+  confirmLabel = "Set destination",
 }: {
   top: number;
   adjust: AdjustDraft;
   onCancel: () => void;
   onConfirm: () => void;
+  /** Host or Convoy leader: make this pin a regroup stop instead. */
+  onRegroup?: (() => void) | null;
+  /** "Set destination" unless the pick means something else (event stops). */
+  confirmLabel?: string;
 }) {
   const styles = useRoomScreenStyles();
   const colors = useColors();
@@ -61,8 +67,13 @@ export function AdjustPin({
           <View style={styles.adjustBtn}>
             <Button label="Cancel" variant="ghost" size="compact" testID="adjust-cancel" onPress={onCancel} />
           </View>
+          {onRegroup && (
+            <View style={styles.adjustBtn}>
+              <Button label="Regroup here" variant="ghost" size="compact" testID="adjust-regroup" onPress={onRegroup} />
+            </View>
+          )}
           <View style={styles.adjustBtn}>
-            <Button label="Set destination" size="compact" testID="adjust-confirm" onPress={onConfirm} />
+            <Button label={confirmLabel} size="compact" testID="adjust-confirm" onPress={onConfirm} />
           </View>
         </View>
       </View>
@@ -82,6 +93,8 @@ export function RoomFabs(props: {
   onRecenter: () => void;
   /** Null hides the SOS button (spectators just watch). */
   sos: { active: boolean; onPress: () => void } | null;
+  /** Quick status (travelers): label of my active one, or null for none. */
+  status?: { label: string | null; onPress: () => void } | null;
 }) {
   const styles = useRoomScreenStyles();
   const colors = useColors();
@@ -102,6 +115,27 @@ export function RoomFabs(props: {
           tintColor={props.autoCamera ? colors.accent : colors.text}
         />
       </Pressable>
+      {/* Quick status: calm, beside SOS but never confused with it. */}
+      {props.status && (
+        <Pressable
+          style={({ pressed }) => [
+            styles.fab,
+            styles.fabWide,
+            props.status!.label != null && styles.fabStatusActive,
+            pressed && styles.pressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={
+            props.status.label ? `Your status: ${props.status.label}. Change or clear it` : "Tell the room your status"
+          }
+          testID="room-status"
+          onPress={props.status.onPress}
+        >
+          <Text style={styles.fabText} numberOfLines={1}>
+            {props.status.label ?? "Status"}
+          </Text>
+        </Pressable>
+      )}
       {/* Explicit panic action (#45): travelers only, confirm-gated send,
       frictionless cancel. */}
       {props.sos && (

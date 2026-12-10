@@ -105,6 +105,7 @@ function page({ code, room, origin }) {
       ? `<div class="room"><div class="k">Room code</div><div class="code">${esc(code)}</div></div>
   <a class="btn primary" href="${esc(appLink)}">Open in Buds</a>
   <a class="btn ghost" href="${esc(APK_URL)}">Get Buds for Android</a>
+  ${room.webView ? `<a class="btn ghost" href="/watch/${esc(code)}">Watch in browser</a>` : ""}
   <p class="note">New to Buds? Install it, then tap this link again, or enter the code in Join.</p>`
       : `<a class="btn primary" href="${esc(APK_URL)}">Get Buds for Android</a>`
   }
