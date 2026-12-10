@@ -12,6 +12,7 @@ import { memberMeta, memberValue, sortMembers } from "@/features/room/sheetLogic
 import { presenceOf, staleAge } from "@/stores/membersStore";
 import type { MemberLive } from "@/types/contracts";
 import { makeStyles, useTypeScale } from "@/theme";
+import { statusAge, statusLabel, type MemberStatus } from "@/features/room/statuses";
 
 // The room's member list in Uber ride-list grammar (ref "Choose a trip"):
 // one vertical row per person — face left, name + status, and the deciding
@@ -25,6 +26,9 @@ interface MemberListProps {
   leaderId: string | null;
   insights: Record<string, MemberInsight>;
   sosUserIds: string[];
+  /** Active quick statuses by user. */
+  statuses?: Record<string, MemberStatus>;
+  serverNowMs?: number;
   nowMs: number;
   units: DistanceUnit;
   onSelectMember?: (userId: string) => void;
@@ -43,6 +47,8 @@ export function MemberList({
   leaderId,
   insights,
   sosUserIds,
+  statuses,
+  serverNowMs,
   nowMs,
   units,
   onSelectMember,
@@ -78,6 +84,7 @@ export function MemberList({
           })}
           isMe={m.userId === myUserId}
           sos={sos.has(m.userId)}
+          status={statuses?.[m.userId] ? statusLine(statuses[m.userId], serverNowMs ?? nowMs) : null}
           faded={(() => {
             const s = presenceOf(m, nowMs);
             return s === "offline" || s === "reconnecting" || (s === "stationary" && staleAge(m, nowMs) != null);
@@ -93,12 +100,17 @@ export function MemberList({
   );
 }
 
+function statusLine(s: MemberStatus, serverNowMs: number): string {
+  return `${statusLabel(s)} · ${statusAge(s.atMs, serverNowMs)}`;
+}
+
 const MemberRow = memo(function MemberRow({
   member: m,
   value,
   meta,
   isMe,
   sos,
+  status,
   faded,
   selected,
   onSelectMember,
@@ -110,6 +122,8 @@ const MemberRow = memo(function MemberRow({
   meta: string;
   isMe: boolean;
   sos: boolean;
+  /** "Need fuel · 2 min", or null. */
+  status: string | null;
   faded: boolean;
   selected: boolean;
   onSelectMember?: (userId: string) => void;
@@ -129,7 +143,7 @@ const MemberRow = memo(function MemberRow({
       ]}
       disabled={!onSelectMember && !onLongPressMember}
       accessibilityRole={onSelectMember ? "button" : undefined}
-      accessibilityLabel={`${name}, ${meta}${value ? `, ${value}` : ""}`}
+      accessibilityLabel={`${name}, ${status ? `${status}, ` : ""}${meta}${value ? `, ${value}` : ""}`}
       accessibilityHint={
         onSelectMember ? (onLongPressMember ? "Opens their details; long-press for more" : "Opens their details") : undefined
       }
@@ -165,6 +179,13 @@ const MemberRow = memo(function MemberRow({
         <Text style={[typeScale.rowSub, sos && styles.sosText]} numberOfLines={2}>
           {meta}
         </Text>
+        {status ? (
+          <View style={styles.statusPill} testID={`member-status-${m.userId}`}>
+            <Text style={styles.statusText} numberOfLines={1}>
+              {status}
+            </Text>
+          </View>
+        ) : null}
       </View>
       {value ? <Text style={[typeScale.value, styles.value]}>{value}</Text> : null}
     </Pressable>
@@ -199,6 +220,16 @@ const useStyles = makeStyles((colors) => ({
   },
   faded: { opacity: 0.45 },
   body: { flex: 1, flexShrink: 1, gap: 2 },
+  statusPill: {
+    alignSelf: "flex-start",
+    marginTop: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  statusText: { color: colors.text, fontSize: 13, fontFamily: fontFamily.semiBold },
   sosText: { color: colors.danger, fontFamily: fontFamily.semiBold },
   value: { marginLeft: space.sm },
 }));
