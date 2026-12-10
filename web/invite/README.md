@@ -32,6 +32,10 @@ a room live in a browser, once the host turns on "Watch in a browser"
 - The invite page shows "Watch in browser" when the room allows it
   (`webView` from the `invite-preview` function).
 
+The Vercel project is also connected to GitHub, but Git deploys are off
+(`/vercel.json` at the repo root): they built the repo root, which has no
+site, and replaced production with a 404 on every merge. Deploy by hand:
+
 Deploy (Vercel project `buds-join`, linked from this folder):
 
 ```
