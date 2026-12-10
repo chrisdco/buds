@@ -82,6 +82,8 @@ export function RoomFabs(props: {
   onRecenter: () => void;
   /** Null hides the SOS button (spectators just watch). */
   sos: { active: boolean; onPress: () => void } | null;
+  /** Quick status (travelers): label of my active one, or null for none. */
+  status?: { label: string | null; onPress: () => void } | null;
 }) {
   const styles = useRoomScreenStyles();
   const colors = useColors();
@@ -102,6 +104,27 @@ export function RoomFabs(props: {
           tintColor={props.autoCamera ? colors.accent : colors.text}
         />
       </Pressable>
+      {/* Quick status: calm, beside SOS but never confused with it. */}
+      {props.status && (
+        <Pressable
+          style={({ pressed }) => [
+            styles.fab,
+            styles.fabWide,
+            props.status!.label != null && styles.fabStatusActive,
+            pressed && styles.pressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={
+            props.status.label ? `Your status: ${props.status.label}. Change or clear it` : "Tell the room your status"
+          }
+          testID="room-status"
+          onPress={props.status.onPress}
+        >
+          <Text style={styles.fabText} numberOfLines={1}>
+            {props.status.label ?? "Status"}
+          </Text>
+        </Pressable>
+      )}
       {/* Explicit panic action (#45): travelers only, confirm-gated send,
       frictionless cancel. */}
       {props.sos && (

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabaseClient";
+import type { StatusDraft } from "@/features/room/statuses";
 import type {
   BudRef,
   DestRow,
@@ -24,6 +25,7 @@ interface RpcResults {
   set_destination: { destination: DestRow };
   mark_arrived: { member?: MemberRow; already?: boolean };
   set_sos: { member: MemberRow };
+  set_status: { member: MemberRow };
   get_room_snapshot: SnapshotPayload;
   add_bud: { bud: BudRef };
   list_buds: { buds: BudRef[] };
@@ -197,6 +199,11 @@ export const roomsRpc = {
   /** Raise (re-stamps, extending the TTL) or clear the caller's own SOS. */
   setSos(roomId: string, active: boolean) {
     return call("set_sos", { p_room_id: roomId, p_active: active });
+  },
+
+  /** Set (replacing any) or clear (null) the caller's own quick status. */
+  setStatus(roomId: string, status: StatusDraft | null) {
+    return call("set_status", { p_room_id: roomId, p_status: (status ?? null) as Json });
   },
 
   updateLastSeen(args: {

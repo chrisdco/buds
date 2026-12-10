@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { parseStatus } from "@/features/room/statuses";
 
 import type {
   LocTick,
@@ -75,6 +76,7 @@ function fromRow(row: MemberRow, prev: MemberLive | undefined, presence: Presenc
     appState: metas?.[metas.length - 1]?.appState ?? prev?.appState,
     moving: prev?.moving ?? false,
     pos,
+    status: parseStatus(row.status),
   };
 }
 

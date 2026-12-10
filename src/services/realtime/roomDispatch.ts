@@ -1,6 +1,8 @@
 import { AppState } from "react-native";
 
+import { isHelpKind, statusLabel } from "@/features/room/statuses";
 import { handleWatchEvt } from "@/features/room/watchInbound";
+import { serverOffsetMs } from "@/lib/time";
 import { notifyAlert } from "@/services/notifications";
 import type { ControlEvent, PeerEvent } from "@/services/realtime/transport";
 import { useMembersStore } from "@/stores/membersStore";
@@ -92,7 +94,29 @@ function handleMemberChange(payload: DbChangePayload<MemberRow>): void {
     return;
   }
   const prevSos = useMembersStore.getState().sosByUser[record.user_id];
+  const prevStatusAt = useMembersStore.getState().members[record.user_id]?.status?.atMs;
   useMembersStore.getState().applyMemberRow(record);
+  // A new quick status from someone else (server-stamped by set_status(), so
+  // its sender is the row's user_id). Toast in the foreground, a calm
+  // notification in the background. Clearing says nothing.
+  const status = useMembersStore.getState().members[record.user_id]?.status;
+  // Fresh only: a row first seen here may carry an old status.
+  const fresh = status != null && Date.now() + serverOffsetMs() - status.atMs < 2 * 60_000;
+  if (status && fresh && status.atMs !== prevStatusAt && record.user_id !== myUserId) {
+    const who = record.display_name || "A bud";
+    const label = statusLabel(status);
+    const id = `status-${record.user_id}-${status.atMs}`;
+    if (AppState.currentState === "active") {
+      useUiStore.getState().pushAlerts([{ id, severity: "info", title: `${who}: ${label}` }]);
+    } else {
+      void notifyAlert({
+        id,
+        severity: "info",
+        title: `${who}: ${label}`,
+        body: isHelpKind(status.k) ? "Open Buds to see where they are." : "From your trip on Buds.",
+      });
+    }
+  }
   const nextSos = useMembersStore.getState().sosByUser[record.user_id];
   // A newly raised (or re-raised) SOS from someone else. The sender id is
   // the row's user_id, written by set_sos() as auth.uid() — not peer-supplied.

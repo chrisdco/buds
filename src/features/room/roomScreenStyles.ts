@@ -116,6 +116,7 @@ export const useRoomScreenStyles = makeStyles((colors) => ({
     paddingHorizontal: 12,
   },
   fabWide: { paddingHorizontal: 16 },
+  fabStatusActive: { maxWidth: 200, borderWidth: 1.5, borderColor: colors.accent },
   fabSosActive: { borderColor: colors.danger, backgroundColor: colors.danger },
   fabText: { color: colors.text, fontSize: 16, fontFamily: fontFamily.semiBold },
   pressed: { opacity: 0.75 },

@@ -42,6 +42,9 @@ import { Toasts } from "@/features/room/Toasts";
 import { useDestinationPicker } from "@/features/room/useDestinationPicker";
 import { useRoomCamera } from "@/features/room/useRoomCamera";
 import { useRoomSos } from "@/features/room/useRoomSos";
+import { useRoomStatus } from "@/features/room/useRoomStatus";
+import { StatusSheet } from "@/features/room/StatusSheet";
+import { statusLabel } from "@/features/room/statuses";
 import { useWatchAsks } from "@/features/room/useWatchAsks";
 import {
   assignTiers,
@@ -342,6 +345,8 @@ export default function RoomScreen() {
     [startNav, myUserId],
   );
   const sos = useRoomSos({ roomId: room?.id, myUserId, isTraveler, membersMap, nowMs });
+  const quick = useRoomStatus({ roomId: room?.id, myUserId, isTraveler, membersMap, nowMs });
+  const [statusOpen, setStatusOpen] = useState(false);
 
   const canCheckIn =
     room != null &&
@@ -710,6 +715,7 @@ export default function RoomScreen() {
           autoCamera={cameraMode === "auto"}
           onRecenter={recenter}
           sos={isTraveler ? { active: sos.mySosActive, onPress: sos.mySosActive ? sos.cancel : sos.send } : null}
+          status={isTraveler ? { label: quick.mine ? statusLabel(quick.mine) : null, onPress: () => setStatusOpen(true) } : null}
         />
       )}
 
@@ -729,6 +735,15 @@ export default function RoomScreen() {
           meInFocus={meInFocus}
         />
       )}
+
+      <StatusSheet
+        open={statusOpen}
+        mode={room?.mode}
+        mine={quick.mine}
+        onPick={quick.set}
+        onClear={quick.clear}
+        onClose={() => setStatusOpen(false)}
+      />
 
       <MemberActionSheet
         myUserId={myUserId}
@@ -765,6 +780,8 @@ export default function RoomScreen() {
               leaderId={room?.mode === "leader" ? (room?.leader_id ?? null) : null}
               insights={insights.perMember}
               sosUserIds={sos.activeUserIds}
+              statuses={quick.byUser}
+              serverNowMs={quick.serverNowMs}
               nowMs={nowMs}
               units={units}
               onSelectMember={onSelectMember}

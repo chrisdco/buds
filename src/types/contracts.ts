@@ -1,3 +1,5 @@
+import type { MemberStatus, StatusRow } from "@/features/room/statuses";
+
 // Shared contracts: database row shapes, realtime payloads, and client state.
 // Realtime payload keys are deliberately compact — every byte fans out to up
 // to 9 other participants.
@@ -50,6 +52,9 @@ export interface MemberRow {
   // Server-stamped by set_sos() as auth.uid(): the only source of SOS truth.
   // Optional so payloads from before migration 0009 still parse.
   sos_at?: string | null;
+  // Quick status, written only by set_status() (migration 0016). Optional
+  // so older payloads still parse.
+  status?: StatusRow | null;
 }
 
 export interface DestRow {
@@ -236,4 +241,6 @@ export interface MemberLive {
   appState?: "fg" | "bg";
   moving: boolean;
   pos?: LivePosition;
+  /** Quick status as set (expiry is checked where it's read). */
+  status?: MemberStatus | null;
 }

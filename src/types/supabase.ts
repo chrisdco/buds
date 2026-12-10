@@ -176,6 +176,7 @@ export type Database = {
           room_id: string
           sharing: boolean
           sos_at: string | null
+          status: Json | null
           user_id: string
         }
         Insert: {
@@ -194,6 +195,7 @@ export type Database = {
           room_id: string
           sharing?: boolean
           sos_at?: string | null
+          status?: Json | null
           user_id: string
         }
         Update: {
@@ -212,6 +214,7 @@ export type Database = {
           room_id?: string
           sharing?: boolean
           sos_at?: string | null
+          status?: Json | null
           user_id?: string
         }
         Relationships: [
@@ -371,6 +374,7 @@ export type Database = {
         Returns: Json
       }
       set_sos: { Args: { p_active: boolean; p_room_id: string }; Returns: Json }
+      set_status: { Args: { p_room_id: string; p_status: Json }; Returns: Json }
       update_last_seen: {
         Args: {
           p_heading?: number
