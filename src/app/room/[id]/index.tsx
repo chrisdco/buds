@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { clearActiveRoom } from "@/lib/activeRoom";
 import { expiryInfo } from "@/lib/expiry";
 import { haversineMeters } from "@/lib/geo";
-import { LoadingView } from "@/components/ui";
+import { Button, LoadingView } from "@/components/ui";
 import { colorForUser } from "@/constants/theme";
 import { DestinationMarkers } from "@/features/map/DestinationMarkers";
 import { LensChips } from "@/features/map/LensChips";
@@ -37,12 +37,11 @@ import {
   primaryAction,
 } from "@/features/room/RoomSheetContent";
 import { useRoomScreenStyles } from "@/features/room/roomScreenStyles";
-import { EventBar } from "@/features/event/EventBar";
-import { canManageEvent, eventState } from "@/features/event/itinerary";
+import { canManageEvent, eventState, stopCountLabel } from "@/features/event/itinerary";
 import { pauseForLeg } from "@/features/event/legPause";
 import { canPauseForLeg, legPlan, legPlanLabel } from "@/features/event/schedule";
 import { useLegReminder } from "@/features/event/useLegReminder";
-import { RegroupBanner } from "@/features/room/RegroupBanner";
+import { PlanPill, TripContext, type ContextChip } from "@/features/room/TripContext";
 import { SosBanner } from "@/features/room/SosBanner";
 import { Toasts } from "@/features/room/Toasts";
 import { useDestinationPicker } from "@/features/room/useDestinationPicker";
@@ -576,6 +575,52 @@ export default function RoomScreen() {
     });
   }, [room]);
 
+  // Trip context (design option B): what the group is doing now, in the
+  // sheet's peek, with quiet secondary chips. The pinned button carries the
+  // main action; only the event's plan pill floats over the map.
+  const tripContext = (() => {
+    const chips: ContextChip[] = [];
+    const count = meAtStop
+      ? "You're here"
+      : stopInfo && stopInfo.total > 1
+        ? stopInfo.here.length >= stopInfo.total
+          ? "Everyone's here"
+          : `${stopInfo.here.length} of ${stopInfo.total} there`
+        : null;
+    if (stop && !meAtStop && isTraveler && me?.arrivedAt == null && !guide.active) {
+      chips.push({ label: "Navigate", testID: "context-navigate", onPress: onNavigateToDest });
+    }
+    if (offerPause && room && event) {
+      chips.push({ label: "Pause sharing", testID: "context-pause", onPress: () => pauseForLeg(room.id, event.idx) });
+    }
+    if (event?.current) {
+      const then = event.next ? `then ${event.next.label}` : "last stop";
+      return {
+        kicker: stop ? [`Regroup at ${stop.label}`, count].filter(Boolean).join(" · ") : stopCountLabel(event),
+        title: plan ? legPlanLabel(plan) : event.current.label,
+        sub: plan ? `${plan.stop.label} · ${then}` : event.next ? `Then ${event.next.label}` : "Last stop of the day",
+        chips,
+      };
+    }
+    if (stop) {
+      return { kicker: null, title: `Regroup at ${stop.label}`, sub: count ?? "Everyone heads here first", chips };
+    }
+    return null;
+  })();
+  // The sheet's one pinned action follows the day: clear a regroup stop,
+  // then move the event on once everyone's at the stop.
+  const allHere = tripProgress != null && tripProgress.total > 0 && tripProgress.arrived === tripProgress.total;
+  const pinnedOverride =
+    stop && mayRegroup
+      ? {
+          label: `Continue to ${event?.current?.label ?? "the destination"}`,
+          testID: "room-cta-continue",
+          onPress: continueTrip,
+        }
+      : event?.next && isManager && allHere
+        ? { label: `Next stop: ${event.next.label}`, testID: "room-cta-next-stop", onPress: nextStop }
+        : null;
+
   const showConnBanner = connection !== "connected";
   const expiry = expiryInfo(room?.expires_at ?? null, nowMs);
   const expiryLabel = expiry && !expiry.expired ? expiry.label : null;
@@ -683,10 +728,8 @@ export default function RoomScreen() {
   if (showEstimate) y += 40;
   const sosTop = y;
   y += sos.items.length * 44;
-  const regroupTop = y;
-  if (stop) y += 60;
-  const eventTop = y;
-  if (event?.current) y += 72;
+  const planTop = y;
+  if (event?.current) y += 48;
   const waitingTop = y;
   const showWaiting = room != null && positioned.length === 0 && connection === "connected";
   if (showWaiting) y += 36;
@@ -704,10 +747,8 @@ export default function RoomScreen() {
     : !tripDone
       ? null
       : event?.next
-        ? // Everyone's at this stop and the day goes on.
-          isManager
-          ? { label: "Next stop", onPress: nextStop }
-          : null
+        ? // The day goes on: the sheet's pinned Next stop carries it.
+          null
       : arrivalViewer === "host"
         ? { label: "End trip", onPress: endTrip }
         : arrivalViewer === "traveler"
@@ -794,29 +835,8 @@ export default function RoomScreen() {
         />
       )}
 
-      {stop && stopInfo && (
-        <RegroupBanner
-          top={regroupTop}
-          label={stop.label}
-          here={stopInfo.here.length}
-          total={stopInfo.total}
-          meHere={meAtStop}
-          canContinue={mayRegroup}
-          onNavigate={isTraveler && me?.arrivedAt == null && !guide.active ? onNavigateToDest : null}
-          onContinue={continueTrip}
-        />
-      )}
-
       {event?.current && (
-        <EventBar
-          top={eventTop}
-          event={event}
-          canManage={isManager}
-          planLabel={plan ? legPlanLabel(plan) : null}
-          onOpen={openItinerary}
-          onNext={nextStop}
-          onPause={offerPause && room ? () => pauseForLeg(room.id, event.idx) : null}
-        />
+        <PlanPill top={planTop} label={`${stopCountLabel(event)} · ${event.current.label}`} onPress={openItinerary} />
       )}
 
       {/* Connected but nobody has shared a position yet. */}
@@ -892,16 +912,19 @@ export default function RoomScreen() {
         onDetentChange={setDetent}
         onPeekHeight={setPeekH}
         renderHeader={() => (
-          <SheetHeader
-            title={room?.name ?? "…"}
-            status={status}
-            meta={meta}
-            progress={tripProgress && tripProgress.total > 1 ? tripProgress : null}
-            legend={legend}
-            onLegend={onLegend}
-            onInvite={onInvite}
-            onSettings={onSettings}
-          />
+          <>
+            {tripContext && <TripContext {...tripContext} />}
+            <SheetHeader
+              title={room?.name ?? "…"}
+              status={status}
+              meta={meta}
+              progress={tripProgress && tripProgress.total > 1 ? tripProgress : null}
+              legend={legend}
+              onLegend={onLegend}
+              onInvite={onInvite}
+              onSettings={onSettings}
+            />
+          </>
         )}
         renderBody={(d) => (
           <>
@@ -939,11 +962,11 @@ export default function RoomScreen() {
         )}
         renderFooter={
           // While guiding to your destination the banner is the control.
-          action && !(guide.active && nav?.kind === "dest" && action === "navigate")
-            ? () => (
-                <SheetFooter action={action} onAction={runAction} />
-              )
-            : undefined
+          pinnedOverride
+            ? () => <Button label={pinnedOverride.label} testID={pinnedOverride.testID} onPress={pinnedOverride.onPress} />
+            : action && !(guide.active && nav?.kind === "dest" && action === "navigate")
+              ? () => <SheetFooter action={action} onAction={runAction} />
+              : undefined
         }
       />
     </View>

@@ -448,7 +448,7 @@ const useStyles = makeStyles((colors, ts) => ({
   // Member hue as a ring: wayfinding color ties the row to the map marker.
   avatarRing: { borderWidth: 2, borderRadius: 22, padding: 2 },
   kick: { ...ts.meta, color: colors.danger, padding: 4 },
-  cohost: { ...ts.meta, color: colors.accent, padding: 4 },
+  cohost: { ...ts.meta, color: colors.text, padding: 4 },
   memberActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   end: { marginTop: space.lg },
   bottom: { height: space.xl },

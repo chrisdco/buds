@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { NavHeader, SectionHeader } from "@/components/layout";
+import { NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
 import { Button, ErrorText, Screen } from "@/components/ui";
 import { space } from "@/constants/theme";
 import { eventState } from "@/features/event/itinerary";
@@ -56,13 +56,15 @@ export default function StopTimeScreen() {
         <SectionHeader title="Time" />
         <WhenPicker atMs={atMs} testID="stop-time" onChange={setAtMs} />
         <ErrorText>{error}</ErrorText>
-        <View style={styles.actions}>
-          <Button label="Save time" busy={busy} testID="stop-time-save" onPress={() => void save(atMs)} />
-          {stop.atMs != null && (
+        {stop.atMs != null && (
+          <View style={styles.actions}>
             <Button label="No set time" variant="ghost" testID="stop-time-clear" onPress={() => void save(null)} />
-          )}
-        </View>
+          </View>
+        )}
       </ScrollView>
+      <StickyFooter>
+        <Button label="Save time" busy={busy} testID="stop-time-save" onPress={() => void save(atMs)} />
+      </StickyFooter>
     </Screen>
   );
 }
