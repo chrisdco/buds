@@ -157,6 +157,40 @@ export const roomsRpc = {
     return call("set_stop", { p_room_id: roomId, p_lat: lat, p_lng: lng, p_label: label });
   },
 
+  /** Event rooms (0019): turn a fresh room into an event with its first stop. */
+  startEvent(roomId: string, stop: { label: string; lat: number; lng: number; at?: string | null }) {
+    return call("start_event", {
+      p_room_id: roomId,
+      p_label: stop.label,
+      p_lat: stop.lat,
+      p_lng: stop.lng,
+      p_at: stop.at ?? undefined,
+    });
+  },
+
+  addEventStop(roomId: string, stop: { label: string; lat: number; lng: number; at?: string | null }) {
+    return call("add_event_stop", {
+      p_room_id: roomId,
+      p_label: stop.label,
+      p_lat: stop.lat,
+      p_lng: stop.lng,
+      p_at: stop.at ?? undefined,
+    });
+  },
+
+  removeEventStop(roomId: string, idx: number) {
+    return call("remove_event_stop", { p_room_id: roomId, p_idx: idx });
+  },
+
+  /** Move everyone on; fromIdx is the stop we see as current (no double skips). */
+  nextEventStop(roomId: string, fromIdx: number) {
+    return call("next_event_stop", { p_room_id: roomId, p_from_idx: fromIdx });
+  },
+
+  setCohost(roomId: string, userId: string, on: boolean) {
+    return call("set_cohost", { p_room_id: roomId, p_user_id: userId, p_on: on });
+  },
+
   /** Continue: routes go back to the destination. */
   clearStop(roomId: string) {
     return call("clear_stop", { p_room_id: roomId });

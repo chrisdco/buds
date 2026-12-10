@@ -164,6 +164,7 @@ export type Database = {
           arrived_at: string | null
           display_name: string
           id: string
+          is_cohost: boolean
           joined_at: string
           kicked: boolean
           last_heading: number | null
@@ -183,6 +184,7 @@ export type Database = {
           arrived_at?: string | null
           display_name: string
           id?: string
+          is_cohost?: boolean
           joined_at?: string
           kicked?: boolean
           last_heading?: number | null
@@ -202,6 +204,7 @@ export type Database = {
           arrived_at?: string | null
           display_name?: string
           id?: string
+          is_cohost?: boolean
           joined_at?: string
           kicked?: boolean
           last_heading?: number | null
@@ -231,10 +234,13 @@ export type Database = {
         Row: {
           code: string
           created_at: string
+          current_stop_idx: number | null
           ended_at: string | null
           expires_at: string | null
           host_id: string
           id: string
+          itinerary: Json
+          kind: string
           leader_id: string | null
           locked: boolean
           mode: string
@@ -247,10 +253,13 @@ export type Database = {
         Insert: {
           code: string
           created_at?: string
+          current_stop_idx?: number | null
           ended_at?: string | null
           expires_at?: string | null
           host_id: string
           id?: string
+          itinerary?: Json
+          kind?: string
           leader_id?: string | null
           locked?: boolean
           mode?: string
@@ -263,10 +272,13 @@ export type Database = {
         Update: {
           code?: string
           created_at?: string
+          current_stop_idx?: number | null
           ended_at?: string | null
           expires_at?: string | null
           host_id?: string
           id?: string
+          itinerary?: Json
+          kind?: string
           leader_id?: string | null
           locked?: boolean
           mode?: string
@@ -302,6 +314,16 @@ export type Database = {
     }
     Functions: {
       add_bud: { Args: { p_user_id: string }; Returns: Json }
+      add_event_stop: {
+        Args: {
+          p_at?: string
+          p_label: string
+          p_lat: number
+          p_lng: number
+          p_room_id: string
+        }
+        Returns: Json
+      }
       clear_destination: {
         Args: { p_member_id?: string; p_room_id: string }
         Returns: Json
@@ -351,7 +373,19 @@ export type Database = {
       }
       mark_arrived: { Args: { p_room_id: string }; Returns: Json }
       my_invites: { Args: never; Returns: Json }
+      next_event_stop: {
+        Args: { p_from_idx: number; p_room_id: string }
+        Returns: Json
+      }
       remove_bud: { Args: { p_user_id: string }; Returns: Json }
+      remove_event_stop: {
+        Args: { p_idx: number; p_room_id: string }
+        Returns: Json
+      }
+      set_cohost: {
+        Args: { p_on: boolean; p_room_id: string; p_user_id: string }
+        Returns: Json
+      }
       set_destination: {
         Args: {
           p_label?: string
@@ -383,6 +417,16 @@ export type Database = {
       set_stop: {
         Args: {
           p_label?: string
+          p_lat: number
+          p_lng: number
+          p_room_id: string
+        }
+        Returns: Json
+      }
+      start_event: {
+        Args: {
+          p_at?: string
+          p_label: string
           p_lat: number
           p_lng: number
           p_room_id: string

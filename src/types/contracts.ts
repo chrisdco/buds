@@ -38,6 +38,10 @@ export interface RoomRow {
   /** Regroup stop, set by set_stop() (0018); parsed by modes/stop.ts.
   Optional so payloads from before the migration still parse. */
   stop?: unknown;
+  /** Event rooms (0019): "event" has an itinerary; parsed by features/event. */
+  kind?: "trip" | "event";
+  itinerary?: unknown;
+  current_stop_idx?: number | null;
 }
 
 export interface MemberRow {
@@ -62,6 +66,8 @@ export interface MemberRow {
   // Quick status, written only by set_status() (migration 0016). Optional
   // so older payloads still parse.
   status?: StatusRow | null;
+  /** Co-host of an event room (0019). Optional for older payloads. */
+  is_cohost?: boolean;
 }
 
 export interface DestRow {
@@ -169,6 +175,12 @@ export type RpcError =
   | "not_bud"
   | "already_member"
   | "rate_limited"
+  // Regroup and event rooms (0018, 0019).
+  | "bad_stop"
+  | "not_allowed"
+  | "too_many_stops"
+  | "stale"
+  | "no_next_stop"
   | "network";
 
 /** A bud saved on the server: someone you've shared a room with. */
@@ -250,4 +262,6 @@ export interface MemberLive {
   pos?: LivePosition;
   /** Quick status as set (expiry is checked where it's read). */
   status?: MemberStatus | null;
+  /** Co-host: manages the itinerary with the host (event rooms). */
+  isCohost?: boolean;
 }

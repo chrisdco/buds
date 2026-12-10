@@ -37,6 +37,8 @@ import {
   primaryAction,
 } from "@/features/room/RoomSheetContent";
 import { useRoomScreenStyles } from "@/features/room/roomScreenStyles";
+import { EventBar } from "@/features/event/EventBar";
+import { canManageEvent, eventState } from "@/features/event/itinerary";
 import { RegroupBanner } from "@/features/room/RegroupBanner";
 import { SosBanner } from "@/features/room/SosBanner";
 import { Toasts } from "@/features/room/Toasts";
@@ -277,13 +279,24 @@ export default function RoomScreen() {
     return () => clearInterval(timer);
   }, []);
 
+  // Event rooms (E1): the itinerary, and whether I can run it (host or co-host).
+  const roomKind = room?.kind;
+  const itinerary = room?.itinerary;
+  const stopIdx = room?.current_stop_idx;
+  const event = useMemo(
+    () => eventState({ kind: roomKind, itinerary, current_stop_idx: stopIdx }),
+    [roomKind, itinerary, stopIdx],
+  );
+  const isManager = event != null && canManageEvent(room, myUserId, membersMap);
   const picker = useDestinationPicker({
     room,
     myUserId,
     myMemberId,
     membersMap,
     strategy,
-    isHost,
+    // In an event, co-hosts pick places too, and a pick becomes a stop.
+    isHost: isHost || isManager,
+    eventStops: event != null,
     cameraRef,
     mapRef,
     detent,
@@ -513,7 +526,27 @@ export default function RoomScreen() {
   const stopRadiusM = arrivalRadiusM(room);
   const stopInfo = stop ? stopProgress(travelerList, stop, stopRadiusM) : null;
   const meAtStop = stop != null && me != null && isAtStop(me, stop, stopRadiusM);
-  const mayRegroup = canRegroup(room, myUserId);
+  const mayRegroup = canRegroup(room, myUserId) || isManager;
+  const openItinerary = useCallback(() => {
+    if (room) router.push(`/room/${room.id}/itinerary`);
+  }, [room, router]);
+  const nextStop = useCallback(() => {
+    if (!room || !event?.next) return;
+    const { idx, next } = event;
+    void (async () => {
+      const ok = await useUiStore.getState().requestConfirm({
+        title: `Move on to ${next.label}?`,
+        body: "Everyone's route switches to the next stop.",
+        confirmLabel: "Next stop",
+        destructive: false,
+      });
+      if (!ok) return;
+      const r = await roomsRpc.nextEventStop(room.id, idx);
+      if (!r.ok && r.error !== "stale") {
+        useUiStore.getState().pushAlerts([{ id: "event-next-err", severity: "warn", title: "Couldn't move on" }]);
+      }
+    })();
+  }, [room, event]);
   const continueTrip = useCallback(() => {
     if (!room) return;
     void roomsRpc.clearStop(room.id).then((r) => {
@@ -630,6 +663,8 @@ export default function RoomScreen() {
   y += sos.items.length * 44;
   const regroupTop = y;
   if (stop) y += 60;
+  const eventTop = y;
+  if (event?.current) y += 72;
   const waitingTop = y;
   const showWaiting = room != null && positioned.length === 0 && connection === "connected";
   if (showWaiting) y += 36;
@@ -646,6 +681,11 @@ export default function RoomScreen() {
     ? { label: "Invite", onPress: onInvite }
     : !tripDone
       ? null
+      : event?.next
+        ? // Everyone's at this stop and the day goes on.
+          isManager
+          ? { label: "Next stop", onPress: nextStop }
+          : null
       : arrivalViewer === "host"
         ? { label: "End trip", onPress: endTrip }
         : arrivalViewer === "traveler"
@@ -745,6 +785,10 @@ export default function RoomScreen() {
         />
       )}
 
+      {event?.current && (
+        <EventBar top={eventTop} event={event} canManage={isManager} onOpen={openItinerary} onNext={nextStop} />
+      )}
+
       {/* Connected but nobody has shared a position yet. */}
       {showWaiting && (
         <View style={[styles.waitingPill, { top: waitingTop }]}>
@@ -759,6 +803,7 @@ export default function RoomScreen() {
           onCancel={picker.cancel}
           onConfirm={picker.confirm}
           onRegroup={mayRegroup ? picker.regroup : null}
+          confirmLabel={event ? "Add to itinerary" : undefined}
         />
       )}
 

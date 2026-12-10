@@ -41,6 +41,7 @@ export function AdjustPin({
   onCancel,
   onConfirm,
   onRegroup,
+  confirmLabel = "Set destination",
 }: {
   top: number;
   adjust: AdjustDraft;
@@ -48,6 +49,8 @@ export function AdjustPin({
   onConfirm: () => void;
   /** Host or Convoy leader: make this pin a regroup stop instead. */
   onRegroup?: (() => void) | null;
+  /** "Set destination" unless the pick means something else (event stops). */
+  confirmLabel?: string;
 }) {
   const styles = useRoomScreenStyles();
   const colors = useColors();
@@ -70,7 +73,7 @@ export function AdjustPin({
             </View>
           )}
           <View style={styles.adjustBtn}>
-            <Button label="Set destination" size="compact" testID="adjust-confirm" onPress={onConfirm} />
+            <Button label={confirmLabel} size="compact" testID="adjust-confirm" onPress={onConfirm} />
           </View>
         </View>
       </View>

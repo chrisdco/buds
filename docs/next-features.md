@@ -21,7 +21,7 @@ Each design says how it ships: **OTA** (merge and it's out), **server**
 | 1 | Quick statuses | server + OTA | S | Small, used on every trip. "Taking a break" feeds regroup (2) |
 | 2 | Regroup pins (built: 0018, `modes/stop.ts`) | server + OTA | M | The most intuitive help for Convoy and Stay together. Its "stop" becomes the event itinerary |
 | 3 | Web viewer (built: 0017, `web/invite/watch`) | server + web + OTA | M | Includes the person without the app (often the iPhone one). No APK needed |
-| 4 | Event rooms, first part (E1) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
+| 4 | Event rooms, first part (E1, built: 0019, `features/event`) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
 | 5 | Ongoing notification | native | M | Best built on SDK 58, in the next APK batch with the upgrade |
 
 ---
@@ -252,7 +252,28 @@ trip tool, not a tracker, even across a weekend.
 - Expiry: events allow up to 72 h. Position retention stays per leg, so
   the retention rules are unchanged.
 
-### Open decisions (before E1)
+### E1 as built
+
+- Create: "Event" in the chooser asks only for the first stop (required),
+  how long it runs (12–72 h) and the arrival radius. Stops are added as
+  you go, from the itinerary screen (search) or by long-pressing the map
+  ("Add to itinerary"); upcoming ones can be removed. Up to 20.
+- Data differs from the sketch below: the itinerary is `rooms.itinerary`
+  (jsonb) with `rooms.kind` and `rooms.current_stop_idx`, and the current
+  stop is written to the room's destination row, so routing, arrival, the
+  map, the invite page and the web viewer needed no change. Moving on also
+  resets arrivals and clears any regroup stop. Helpers live in a `private`
+  schema.
+- Legs behave like Meet up (everyone heads to the stop, ETAs, arrivals),
+  not Stay together: across a day spread over a city, "drifted" alerts
+  would be noise. Convoy legs wait for E3's cars.
+- Co-hosts (`room_members.is_cohost`, host sets them in room settings) can
+  add, remove and move on, and set regroup stops.
+- In the room: a bar with "Stop 2 of 4 · Lunch · Next: Reception" and
+  Next stop for the host and co-hosts; everyone gets "Next stop: …". When
+  everyone has arrived, the arrival card offers Next stop instead of End.
+
+### Open decisions (before E1, now decided as above)
 
 - **Does an event need a fixed itinerary at create, or can stops be added
   as you go?** Recommended: as you go, with the first stop required.

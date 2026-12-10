@@ -77,6 +77,7 @@ function fromRow(row: MemberRow, prev: MemberLive | undefined, presence: Presenc
     moving: prev?.moving ?? false,
     pos,
     status: parseStatus(row.status),
+    isCohost: row.is_cohost === true,
   };
 }
 
