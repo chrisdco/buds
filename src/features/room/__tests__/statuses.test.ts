@@ -1,4 +1,8 @@
 import {
+  clearsWhenMoving,
+  MIN_STATUS_AGE_MS,
+  MOVING_CLEAR_MS,
+  shouldAutoClear,
   isActive,
   isHelpKind,
   kindsIn,
@@ -75,5 +79,29 @@ describe("quick statuses", () => {
     expect(statusAge(atMs, atMs + 20_000)).toBe("now");
     expect(statusAge(atMs, atMs + 2 * 60_000)).toBe("2 min");
     expect(statusAge(atMs, atMs + 90 * 60_000)).toBe("1 h");
+  });
+});
+
+describe("shouldAutoClear", () => {
+  const T = 10_000_000;
+  const st = (k: string, ageMs: number) => ({ k, atMs: T - ageMs });
+
+  it("clears stopped kinds after a steady spell of moving", () => {
+    expect(shouldAutoClear(st("break", MIN_STATUS_AGE_MS), T - MOVING_CLEAR_MS, T, T)).toBe(true);
+    expect(shouldAutoClear(st("puncture", 10 * 60_000), T - 2 * MOVING_CLEAR_MS, T, T)).toBe(true);
+  });
+
+  it("waits for the moving spell and for the status to settle", () => {
+    expect(shouldAutoClear(st("break", 10 * 60_000), T - MOVING_CLEAR_MS + 1, T, T)).toBe(false);
+    expect(shouldAutoClear(st("break", MIN_STATUS_AGE_MS - 1), T - 5 * MOVING_CLEAR_MS, T, T)).toBe(false);
+    expect(shouldAutoClear(st("break", 10 * 60_000), null, T, T)).toBe(false);
+  });
+
+  it("keeps statuses that stay true on the move", () => {
+    for (const k of ["fuel", "late", "traffic", "lost", "battery", "network", "custom", "parking"]) {
+      expect(clearsWhenMoving(k)).toBe(false);
+      expect(shouldAutoClear(st(k, 10 * 60_000), T - 5 * MOVING_CLEAR_MS, T, T)).toBe(false);
+    }
+    expect(shouldAutoClear(null, T - 5 * MOVING_CLEAR_MS, T, T)).toBe(false);
   });
 });

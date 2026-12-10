@@ -136,6 +136,45 @@ export function statusLabel(s: { k: string; text?: string; mins?: number }): str
   return info.label;
 }
 
+/**
+ * Statuses about being stopped: once you're driving again they're over, so
+ * they clear themselves. "Need fuel" and the delays stay: you move while
+ * they're still true.
+ */
+const CLEARS_WHEN_MOVING: ReadonlySet<string> = new Set([
+  "puncture",
+  "breakdown",
+  "break",
+  "food",
+  "washroom",
+  "waiting",
+  "here_where",
+]);
+
+/** Moving this long, steadily, means you're back on the road. */
+export const MOVING_CLEAR_MS = 90_000;
+/** A fresh status never auto-clears: you may set it while rolling to a stop. */
+export const MIN_STATUS_AGE_MS = 3 * 60_000;
+
+export function clearsWhenMoving(k: string): boolean {
+  return CLEARS_WHEN_MOVING.has(k);
+}
+
+/**
+ * True when my stopped-kind status should clear: I've been moving for
+ * MOVING_CLEAR_MS (local clock) and it's at least MIN_STATUS_AGE_MS old
+ * (server clock, since `at` is server-stamped).
+ */
+export function shouldAutoClear(
+  s: MemberStatus | null,
+  movingSinceMs: number | null,
+  nowMs: number,
+  serverNowMs: number,
+): boolean {
+  if (!s || !clearsWhenMoving(s.k) || movingSinceMs == null) return false;
+  return nowMs - movingSinceMs >= MOVING_CLEAR_MS && serverNowMs - s.atMs >= MIN_STATUS_AGE_MS;
+}
+
 /** "now", "2 min", "1 h": how long ago it was set. */
 export function statusAge(atMs: number, serverNowMs: number): string {
   const mins = Math.max(0, Math.floor((serverNowMs - atMs) / 60_000));
