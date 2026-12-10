@@ -27,6 +27,8 @@ interface MemberMarkersProps {
   dimmedIds?: ReadonlySet<string>;
   /** Route ETA (seconds) per member, shown as a chip in the name pill. */
   etaByUser?: Record<string, number>;
+  /** Active quick status per user (label), drawn under the name. */
+  statusByUser?: Record<string, { label: string; help: boolean }>;
   /** The native location puck is drawing you: skip your own face. */
   hideSelf?: boolean;
 }
@@ -51,6 +53,7 @@ export function MemberMarkers({
   onLongPressMember,
   dimmedIds,
   etaByUser,
+  statusByUser,
   hideSelf,
 }: MemberMarkersProps) {
   const selected = new Set(selectedIds ?? []);
@@ -75,6 +78,8 @@ export function MemberMarkers({
               isSelected={isSelected}
               dimmed={!isSelected && (dimmedIds?.has(m.userId) ?? false)}
               etaS={etaByUser?.[m.userId]}
+              statusText={statusByUser?.[m.userId]?.label ?? null}
+              statusHelp={statusByUser?.[m.userId]?.help ?? false}
               onToggleFocus={onToggleFocus}
               onLongPressMember={onLongPressMember}
             />
@@ -92,9 +97,14 @@ const MemberMarker = memo(function MemberMarker({
   dimmed,
   etaS,
   ageText,
+  statusText,
+  statusHelp,
   onToggleFocus,
   onLongPressMember,
 }: {
+  statusText: string | null;
+  /** Help kinds (car trouble, lost) stand out. */
+  statusHelp: boolean;
   m: MemberLive;
   /** "4 min ago" when the dot is old (offline, or frozen while online). */
   ageText: string | null;
@@ -166,9 +176,16 @@ const MemberMarker = memo(function MemberMarker({
             faded && <Text style={styles.offline}>{state === "offline" ? "Offline" : "…"}</Text>
           )}
         </View>
+        {statusText != null && (
+          <View style={[styles.status, statusHelp && styles.statusHelp]} testID={`marker-status-${m.userId}`}>
+            <Text style={[styles.statusText, statusHelp && styles.statusHelpText]} numberOfLines={1}>
+              {statusText}
+            </Text>
+          </View>
+        )}
       </Pressable>
     ),
-    [styles, faded, dimmed, onToggleFocus, onLongPressMember, label, isSelected, m.userId, isSelf, heading, state, color, etaS, ageText],
+    [styles, faded, dimmed, onToggleFocus, onLongPressMember, label, isSelected, m.userId, isSelf, heading, state, color, etaS, ageText, statusText, statusHelp],
   );
   return (
     <Marker id={m.userId} lngLat={lngLat} anchor="center">
@@ -235,5 +252,18 @@ const useStyles = makeStyles((colors) => ({
   },
   eta: { borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
   etaText: { color: onHue.label, fontSize: 11, fontFamily: fontFamily.bold, fontVariant: ["tabular-nums"] },
+  status: {
+    marginTop: 3,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.floating,
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+    maxWidth: 150,
+  },
+  statusHelp: { backgroundColor: colors.warning, borderColor: colors.warning },
+  statusText: { color: colors.text, fontSize: 11, fontFamily: fontFamily.semiBold },
+  statusHelpText: { color: colors.onWarning },
   offline: { color: colors.textDim, fontSize: 11, fontFamily: fontFamily.medium, paddingRight: 5 },
 }));

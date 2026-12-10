@@ -45,7 +45,7 @@ import { useRoomCamera } from "@/features/room/useRoomCamera";
 import { useRoomSos } from "@/features/room/useRoomSos";
 import { useRoomStatus } from "@/features/room/useRoomStatus";
 import { StatusSheet } from "@/features/room/StatusSheet";
-import { statusLabel } from "@/features/room/statuses";
+import { isHelpKind, statusLabel } from "@/features/room/statuses";
 import { useWatchAsks } from "@/features/room/useWatchAsks";
 import {
   assignTiers,
@@ -355,6 +355,18 @@ export default function RoomScreen() {
   const sos = useRoomSos({ roomId: room?.id, myUserId, isTraveler, membersMap, nowMs });
   const quick = useRoomStatus({ roomId: room?.id, myUserId, isTraveler, membersMap, nowMs });
   const [statusOpen, setStatusOpen] = useState(false);
+  // Statuses on the map faces, keyed on their labels so a members tick that
+  // doesn't change one doesn't rebuild every marker.
+  const statusKey = Object.entries(quick.byUser)
+    .map(([uid, st]) => `${uid}:${st.k}:${st.mins ?? ""}:${st.text ?? ""}`)
+    .sort()
+    .join("|");
+  const markerStatuses = useMemo(() => {
+    const out: Record<string, { label: string; help: boolean }> = {};
+    for (const [uid, st] of Object.entries(quick.byUser)) out[uid] = { label: statusLabel(st), help: isHelpKind(st.k) };
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusKey]);
 
   const canCheckIn =
     room != null &&
@@ -668,6 +680,7 @@ export default function RoomScreen() {
           myUserId={myUserId}
           selectedIds={focusUserIds}
           etaByUser={etaByUser}
+          statusByUser={markerStatuses}
           dimmedIds={dimmedIds}
           onToggleFocus={toggleFocus}
           onLongPressMember={openMemberActions}

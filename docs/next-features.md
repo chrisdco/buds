@@ -95,6 +95,12 @@ question. Low battery can set itself (battery under 15%), but that needs
 
 ---
 
+**Part 2 (built):** the status shows under each person's face on the map
+(help kinds in amber), and stopped kinds (puncture, breakdown, break, food,
+washroom, waiting, "where are you?") clear themselves after 90 s of steady
+moving, once they're 3 min old. Still to do: pin and reorder chips,
+"On my way" replies.
+
 ## 2. Regroup pins
 
 Convoys split at signals, and whoever is ahead keeps going. Today the
