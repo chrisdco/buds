@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { serverOffsetMs } from "@/lib/time";
 import { roomsRpc } from "@/services/rpc/rooms";
@@ -7,7 +7,7 @@ import { useMembersStore } from "@/stores/membersStore";
 import { useUiStore } from "@/stores/uiStore";
 import type { MemberLive } from "@/types/contracts";
 
-import { isActive, statusLabel, type MemberStatus, type StatusDraft } from "./statuses";
+import { isActive, shouldAutoClear, statusLabel, type MemberStatus, type StatusDraft } from "./statuses";
 
 // Quick statuses for the room screen: everyone's active status (for the
 // member rows) and our own set/clear. Server-attested like SOS: set_status()
@@ -35,7 +35,7 @@ export function useRoomStatus(args: {
   const mine = (myUserId && byUser[myUserId]) || null;
 
   const set = useCallback(
-    (draft: StatusDraft | null) => {
+    (draft: StatusDraft | null, opts?: { clearedTitle?: string }) => {
       if (!roomId || !myUserId || !isTraveler) return;
       void (async () => {
         const res = await roomsRpc.setStatus(roomId, draft);
@@ -55,13 +55,34 @@ export function useRoomStatus(args: {
           {
             id: `status-mine-${Date.now()}`,
             severity: "info",
-            title: draft ? `Shared: ${statusLabel(draft)}` : "Status cleared",
+            title: draft ? `Shared: ${statusLabel(draft)}` : (opts?.clearedTitle ?? "Status cleared"),
           },
         ]);
       })();
     },
     [roomId, myUserId, isTraveler],
   );
+
+  // "Taking a break", "Puncture" and the like end when you drive off again:
+  // clear them after a steady spell of moving (statuses.ts).
+  const meMoving = (myUserId && membersMap[myUserId]?.moving) || false;
+  const movingSince = useRef<number | null>(null);
+  const clearing = useRef(false);
+  useEffect(() => {
+    if (!meMoving) {
+      movingSince.current = null;
+      return;
+    }
+    movingSince.current ??= nowMs;
+    if (clearing.current || !shouldAutoClear(mine, movingSince.current, nowMs, serverNowMs)) return;
+    clearing.current = true;
+    set(null, { clearedTitle: `${statusLabel(mine!)} cleared, you're moving again` });
+  }, [meMoving, nowMs, serverNowMs, mine, set]);
+  // Ready for the next one once it's gone (or a new one replaced it).
+  const mineAt = mine?.atMs;
+  useEffect(() => {
+    clearing.current = false;
+  }, [mineAt]);
 
   return { byUser, mine, serverNowMs, set, clear: useCallback(() => set(null), [set]) };
 }
