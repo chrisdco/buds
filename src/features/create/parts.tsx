@@ -297,7 +297,16 @@ export const endsLabel = (hours: number | null) => (hours == null ? "no end time
  * Settings people rarely change, behind one row that states the current
  * values. Opens in place; nothing here is required.
  */
-export function MoreOptions({ form, travelers = true }: { form: CreateForm; travelers?: boolean }) {
+export function MoreOptions({
+  form,
+  travelers = true,
+  hourOptions = HOUR_OPTIONS,
+}: {
+  form: CreateForm;
+  travelers?: boolean;
+  /** Events offer longer runs (features/event). */
+  hourOptions?: { label: string; hours: number | null }[];
+}) {
   const styles = useStyles();
   const colors = useColors();
   const ts = useTypeScale();
@@ -361,7 +370,7 @@ export function MoreOptions({ form, travelers = true }: { form: CreateForm; trav
           )}
           <Text style={[ts.rowTitle, styles.endsTitle]}>Room ends after</Text>
           <View style={styles.chips}>
-            {HOUR_OPTIONS.map((d) => (
+            {hourOptions.map((d) => (
               <Chip
                 key={d.label}
                 label={d.label}

@@ -1,6 +1,7 @@
 import { AppState } from "react-native";
 
 import { isHelpKind, statusLabel } from "@/features/room/statuses";
+import { eventState } from "@/features/event/itinerary";
 import { roomStop } from "@/modes/stop";
 import { handleWatchEvt } from "@/features/room/watchInbound";
 import { serverOffsetMs } from "@/lib/time";
@@ -151,9 +152,11 @@ export function dispatchControl(event: ControlEvent, payload: unknown): void {
   if (event === "room_change") {
     const record = (payload as unknown as DbChangePayload<RoomRow>).record;
     if (record) {
-      const before = roomStop(useRoomStore.getState().room);
+      const prevRoom = useRoomStore.getState().room;
+      const before = roomStop(prevRoom);
       useRoomStore.getState().setRoom(record);
       announceStop(before, roomStop(record), record);
+      announceNextLeg(prevRoom, record);
     }
   } else if (event === "member_change") {
     handleMemberChange(payload as unknown as DbChangePayload<MemberRow>);
@@ -196,6 +199,22 @@ function announceStop(
     useUiStore.getState().pushAlerts([{ id, severity: "info", title }]);
   } else {
     void notifyAlert({ id, severity: "info", title, body });
+  }
+}
+
+/** An event moved on to its next stop: everyone hears where to now. */
+function announceNextLeg(prev: RoomRow | null, room: RoomRow): void {
+  // Only a change seen live: a first snapshot isn't news.
+  if (!prev || prev.id !== room.id) return;
+  const before = eventState(prev);
+  const after = eventState(room);
+  if (!before || !after?.current || after.idx === before.idx) return;
+  const id = `event-leg-${room.id}-${after.idx}`;
+  const title = `Next stop: ${after.current.label}`;
+  if (AppState.currentState === "active") {
+    useUiStore.getState().pushAlerts([{ id, severity: "info", title }]);
+  } else {
+    void notifyAlert({ id, severity: "info", title, body: "Your route has moved on. Open Buds to head there." });
   }
 }
 

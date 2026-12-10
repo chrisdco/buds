@@ -52,6 +52,8 @@ export function useDestinationPicker(args: {
   membersMap: Record<string, MemberLive>;
   strategy: ModeStrategy;
   isHost: boolean;
+  /** Event rooms: a confirmed pick is added to the itinerary instead. */
+  eventStops?: boolean;
   cameraRef: RefObject<CameraRef | null>;
   mapRef: RefObject<MapRef | null>;
   detent: SheetDetent;
@@ -198,6 +200,18 @@ export function useDestinationPicker(args: {
   const confirm = () => {
     if (!room || !myUserId || !adjust) return;
     const { lat, lng, label } = adjust;
+    if (args.eventStops) {
+      if (isNullIsland(lat, lng)) return;
+      void roomsRpc.addEventStop(room.id, { lat, lng, label }).then((r) => {
+        useUiStore.getState().pushAlerts([
+          r.ok
+            ? { id: "event-add", severity: "info", title: `Added ${label} to the itinerary` }
+            : { id: "event-add-err", severity: "warn", title: "Couldn't add the stop" },
+        ]);
+      });
+      end();
+      return;
+    }
     const roomLevel = strategy.destinationPolicy === "room";
     const save = () => {
       if (roomLevel) {

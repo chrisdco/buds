@@ -383,7 +383,11 @@ export default function RoomSettingsScreen() {
               key={m.userId}
               title={m.name}
               sub={
-                [m.userId === room.host_id ? "Host" : null, m.role === "spectator" ? "Spectator" : null]
+                [
+                  m.userId === room.host_id ? "Host" : null,
+                  m.isCohost ? "Co-host" : null,
+                  m.role === "spectator" ? "Spectator" : null,
+                ]
                   .filter(Boolean)
                   .join(" · ") || null
               }
@@ -395,15 +399,29 @@ export default function RoomSettingsScreen() {
               }
               trailing={
                 isHost && m.userId !== myUserId ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${m.name} from the room`}
-                    testID={`settings-kick-${m.userId}`}
-                    hitSlop={12}
-                    onPress={() => kick(m.userId, m.name)}
-                  >
-                    <Text style={styles.kick}>Remove</Text>
-                  </Pressable>
+                  <View style={styles.memberActions}>
+                    {/* Event rooms: co-hosts run the itinerary with you. */}
+                    {room.kind === "event" && m.role === "traveler" && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={m.isCohost ? `Remove ${m.name} as co-host` : `Make ${m.name} a co-host`}
+                        testID={`settings-cohost-${m.userId}`}
+                        hitSlop={12}
+                        onPress={() => void guard(() => roomsRpc.setCohost(room.id, m.userId, !m.isCohost))}
+                      >
+                        <Text style={styles.cohost}>{m.isCohost ? "Not co-host" : "Co-host"}</Text>
+                      </Pressable>
+                    )}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${m.name} from the room`}
+                      testID={`settings-kick-${m.userId}`}
+                      hitSlop={12}
+                      onPress={() => kick(m.userId, m.name)}
+                    >
+                      <Text style={styles.kick}>Remove</Text>
+                    </Pressable>
+                  </View>
                 ) : undefined
               }
             />
@@ -430,6 +448,8 @@ const useStyles = makeStyles((colors, ts) => ({
   // Member hue as a ring: wayfinding color ties the row to the map marker.
   avatarRing: { borderWidth: 2, borderRadius: 22, padding: 2 },
   kick: { ...ts.meta, color: colors.danger, padding: 4 },
+  cohost: { ...ts.meta, color: colors.accent, padding: 4 },
+  memberActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   end: { marginTop: space.lg },
   bottom: { height: space.xl },
 }));
