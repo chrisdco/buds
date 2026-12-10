@@ -2,6 +2,7 @@ import { AppState } from "react-native";
 
 import { isHelpKind, statusLabel } from "@/features/room/statuses";
 import { eventState } from "@/features/event/itinerary";
+import { resumeAfterLeg } from "@/features/event/legPause";
 import { roomStop } from "@/modes/stop";
 import { handleWatchEvt } from "@/features/room/watchInbound";
 import { serverOffsetMs } from "@/lib/time";
@@ -209,12 +210,22 @@ function announceNextLeg(prev: RoomRow | null, room: RoomRow): void {
   const before = eventState(prev);
   const after = eventState(room);
   if (!before || !after?.current || after.idx === before.idx) return;
+  const resumed = resumeAfterLeg(room.id, after.idx);
   const id = `event-leg-${room.id}-${after.idx}`;
   const title = `Next stop: ${after.current.label}`;
   if (AppState.currentState === "active") {
-    useUiStore.getState().pushAlerts([{ id, severity: "info", title }]);
+    useUiStore.getState().pushAlerts([
+      { id, severity: "info", title: resumed ? `${title}. Sharing is back on` : title },
+    ]);
   } else {
-    void notifyAlert({ id, severity: "info", title, body: "Your route has moved on. Open Buds to head there." });
+    void notifyAlert({
+      id,
+      severity: "info",
+      title,
+      body: resumed
+        ? "Sharing is back on. Open Buds to head there."
+        : "Your route has moved on. Open Buds to head there.",
+    });
   }
 }
 

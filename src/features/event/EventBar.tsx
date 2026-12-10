@@ -12,19 +12,27 @@ export function EventBar({
   top,
   event,
   canManage,
+  planLabel,
   onOpen,
   onNext,
+  onPause,
 }: {
   top: number;
   event: EventState;
   canManage: boolean;
+  /** "Leave by 7:10 for 7:30" (schedule.ts), shown instead of "Next: …". */
+  planLabel?: string | null;
   onOpen: () => void;
   onNext: () => void;
+  /** Offered while waiting at a stop: pause sharing until we move on. */
+  onPause?: (() => void) | null;
 }) {
   const styles = useStyles();
   const cur = event.current;
   if (!cur) return null;
-  const sub = event.next
+  const sub = planLabel
+    ? planLabel
+    : event.next
     ? `Next: ${event.next.label}${event.next.atMs != null ? ` · ${stopTime(event.next.atMs)}` : ""}`
     : canManage
       ? "Last stop · add more from the itinerary"
@@ -49,6 +57,17 @@ export function EventBar({
           {sub}
         </Text>
       </Pressable>
+      {onPause && (
+        <Pressable
+          style={styles.ghostBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Pause sharing until the group moves on"
+          testID="event-pause"
+          onPress={onPause}
+        >
+          <Text style={styles.ghostBtnText}>Pause</Text>
+        </Pressable>
+      )}
       {canManage && event.next && (
         <Pressable
           style={styles.btn}
@@ -89,4 +108,12 @@ const useStyles = makeStyles((colors) => ({
     paddingVertical: 8,
   },
   btnText: { color: colors.onPrimary, fontFamily: fontFamily.semiBold, fontSize: 13 },
+  ghostBtn: {
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  ghostBtnText: { color: colors.text, fontFamily: fontFamily.semiBold, fontSize: 13 },
 }));

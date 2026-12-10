@@ -39,6 +39,9 @@ import {
 import { useRoomScreenStyles } from "@/features/room/roomScreenStyles";
 import { EventBar } from "@/features/event/EventBar";
 import { canManageEvent, eventState } from "@/features/event/itinerary";
+import { pauseForLeg } from "@/features/event/legPause";
+import { canPauseForLeg, legPlan, legPlanLabel } from "@/features/event/schedule";
+import { useLegReminder } from "@/features/event/useLegReminder";
 import { RegroupBanner } from "@/features/room/RegroupBanner";
 import { SosBanner } from "@/features/room/SosBanner";
 import { Toasts } from "@/features/room/Toasts";
@@ -527,6 +530,25 @@ export default function RoomScreen() {
   const stopInfo = stop ? stopProgress(travelerList, stop, stopRadiusM) : null;
   const meAtStop = stop != null && me != null && isAtStop(me, stop, stopRadiusM);
   const mayRegroup = canRegroup(room, myUserId) || isManager;
+  // Schedule (E2): leave-by for the leg ahead, its reminder, and pausing
+  // sharing while waiting at a stop. Minute steps: no churn per tick.
+  const minute = Math.floor(nowMs / 60_000);
+  const myEtaS = myUserId ? (routes[myUserId]?.durationS ?? null) : null;
+  const myArrived = me?.arrivedAt != null;
+  const plan = useMemo(
+    () =>
+      event && isTraveler
+        ? legPlan({ event, arrived: myArrived, routeEtaS: myEtaS, me: me?.pos ?? null, nowMs: minute * 60_000 })
+        : null,
+    // me.pos changes per tick; a minute's movement doesn't move leave-by.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [event, isTraveler, myArrived, myEtaS, minute],
+  );
+  useLegReminder(plan, minute * 60_000);
+  const offerPause =
+    event != null &&
+    room != null &&
+    canPauseForLeg({ event, arrived: myArrived, sharing: me?.sharing === true, plan, nowMs: minute * 60_000 });
   const openItinerary = useCallback(() => {
     if (room) router.push(`/room/${room.id}/itinerary`);
   }, [room, router]);
@@ -786,7 +808,15 @@ export default function RoomScreen() {
       )}
 
       {event?.current && (
-        <EventBar top={eventTop} event={event} canManage={isManager} onOpen={openItinerary} onNext={nextStop} />
+        <EventBar
+          top={eventTop}
+          event={event}
+          canManage={isManager}
+          planLabel={plan ? legPlanLabel(plan) : null}
+          onOpen={openItinerary}
+          onNext={nextStop}
+          onPause={offerPause && room ? () => pauseForLeg(room.id, event.idx) : null}
+        />
       )}
 
       {/* Connected but nobody has shared a position yet. */}

@@ -396,6 +396,10 @@ export type Database = {
         }
         Returns: Json
       }
+      set_event_stop_time: {
+        Args: { p_at?: string; p_idx: number; p_room_id: string }
+        Returns: Json
+      }
       set_expiry: {
         Args: { p_expires_at?: string; p_room_id: string }
         Returns: Json

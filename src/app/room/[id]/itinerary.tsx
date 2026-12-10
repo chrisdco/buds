@@ -105,6 +105,13 @@ export default function ItineraryScreen() {
                 sub={sub}
                 divider={i < event.stops.length - 1}
                 testID={`itinerary-stop-${i}`}
+                // Host and co-hosts set a time on the current or an upcoming stop.
+                onPress={
+                  canManage && i >= event.idx
+                    ? () => router.push({ pathname: "/room/[id]/stop-time", params: { id: room.id, idx: String(i) } })
+                    : undefined
+                }
+                chevron={canManage && i >= event.idx}
                 trailing={
                   canManage && i > event.idx ? (
                     <Pressable
@@ -134,7 +141,9 @@ export default function ItineraryScreen() {
                 onPress={() => router.push({ pathname: "/search", params: { pick: "1", title: "Add a stop" } })}
               />
             )}
-            <Text style={[ts.meta, styles.hint]}>You can also long-press the map to add a stop.</Text>
+            <Text style={[ts.meta, styles.hint]}>
+              Tap a stop to set its time. You can also long-press the map to add a stop.
+            </Text>
           </View>
         )}
       </ScrollView>
