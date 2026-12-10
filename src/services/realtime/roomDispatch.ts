@@ -1,6 +1,7 @@
 import { AppState } from "react-native";
 
 import { isHelpKind, statusLabel } from "@/features/room/statuses";
+import { roomStop } from "@/modes/stop";
 import { handleWatchEvt } from "@/features/room/watchInbound";
 import { serverOffsetMs } from "@/lib/time";
 import { notifyAlert } from "@/services/notifications";
@@ -149,12 +150,52 @@ export function dispatchControl(event: ControlEvent, payload: unknown): void {
   if (!isObject(payload)) return;
   if (event === "room_change") {
     const record = (payload as unknown as DbChangePayload<RoomRow>).record;
-    if (record) useRoomStore.getState().setRoom(record);
+    if (record) {
+      const before = roomStop(useRoomStore.getState().room);
+      useRoomStore.getState().setRoom(record);
+      announceStop(before, roomStop(record), record);
+    }
   } else if (event === "member_change") {
     handleMemberChange(payload as unknown as DbChangePayload<MemberRow>);
   } else {
     const p = payload as unknown as DbChangePayload<DestRow>;
     useRoomStore.getState().applyDestChange(p.operation, p.record, p.old_record);
+  }
+}
+
+/**
+ * A regroup stop set or cleared by someone else (set_stop() stamps who):
+ * a toast in the foreground, a notification in the background. The one
+ * who set it already knows.
+ */
+function announceStop(
+  before: ReturnType<typeof roomStop>,
+  after: ReturnType<typeof roomStop>,
+  room: RoomRow,
+): void {
+  const myUserId = useSessionStore.getState().userId;
+  let id: string;
+  let title: string;
+  let body: string;
+  if (after && (!before || before.atMs !== after.atMs)) {
+    if (after.by === myUserId) return;
+    // Fresh only: a stop first seen on (re)connect isn't news.
+    if (Date.now() + serverOffsetMs() - after.atMs > 2 * 60_000) return;
+    id = `stop-${after.atMs}`;
+    title = `Regroup at ${after.label}`;
+    body = "Your route now goes there first.";
+  } else if (before && !after) {
+    if (room.host_id === myUserId || (room.mode === "leader" && room.leader_id === myUserId)) return;
+    id = `stop-clear-${before.atMs}`;
+    title = "Continue to the destination";
+    body = "The regroup stop is done.";
+  } else {
+    return;
+  }
+  if (AppState.currentState === "active") {
+    useUiStore.getState().pushAlerts([{ id, severity: "info", title }]);
+  } else {
+    void notifyAlert({ id, severity: "info", title, body });
   }
 }
 

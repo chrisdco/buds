@@ -35,6 +35,9 @@ export interface RoomRow {
   expires_at: string | null;
   created_at: string;
   ended_at: string | null;
+  /** Regroup stop, set by set_stop() (0018); parsed by modes/stop.ts.
+  Optional so payloads from before the migration still parse. */
+  stop?: unknown;
 }
 
 export interface MemberRow {

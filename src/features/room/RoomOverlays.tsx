@@ -40,11 +40,14 @@ export function AdjustPin({
   adjust,
   onCancel,
   onConfirm,
+  onRegroup,
 }: {
   top: number;
   adjust: AdjustDraft;
   onCancel: () => void;
   onConfirm: () => void;
+  /** Host or Convoy leader: make this pin a regroup stop instead. */
+  onRegroup?: (() => void) | null;
 }) {
   const styles = useRoomScreenStyles();
   const colors = useColors();
@@ -61,6 +64,11 @@ export function AdjustPin({
           <View style={styles.adjustBtn}>
             <Button label="Cancel" variant="ghost" size="compact" testID="adjust-cancel" onPress={onCancel} />
           </View>
+          {onRegroup && (
+            <View style={styles.adjustBtn}>
+              <Button label="Regroup here" variant="ghost" size="compact" testID="adjust-regroup" onPress={onRegroup} />
+            </View>
+          )}
           <View style={styles.adjustBtn}>
             <Button label="Set destination" size="compact" testID="adjust-confirm" onPress={onConfirm} />
           </View>

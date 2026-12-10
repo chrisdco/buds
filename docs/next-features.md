@@ -19,7 +19,7 @@ Each design says how it ships: **OTA** (merge and it's out), **server**
 | # | Feature | Ships as | Size | Why this order |
 |---|---|---|---|---|
 | 1 | Quick statuses | server + OTA | S | Small, used on every trip. "Taking a break" feeds regroup (2) |
-| 2 | Regroup pins | server + OTA | M | The most intuitive help for Convoy and Stay together. Its "stop" becomes the event itinerary |
+| 2 | Regroup pins (built: 0018, `modes/stop.ts`) | server + OTA | M | The most intuitive help for Convoy and Stay together. Its "stop" becomes the event itinerary |
 | 3 | Web viewer (built: 0017, `web/invite/watch`) | server + web + OTA | M | Includes the person without the app (often the iPhone one). No APK needed |
 | 4 | Event rooms, first part (E1) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
 | 5 | Ongoing notification | native | M | Best built on SDK 58, in the next APK batch with the upgrade |
@@ -141,6 +141,14 @@ it, and when the leader taps Continue, routes go back to the destination.
   arrival is now. Nothing new is stored.
 
 **Ships:** migration + OTA.
+
+**Built (first pass):** the stop lives on `rooms.stop` (not a destinations
+row, so older apps can't mistake it for the destination). Long-press →
+"Regroup here" for the host or Convoy leader; the banner with "N of M
+there", Navigate and Continue; the stop pin; a toast or notification for
+everyone else. Still to do: "Here" (my position) and "next fuel or rest
+stop" as one-tap choices, turning a "Taking a break" status into a stop,
+co-hosts once event rooms add them.
 
 ---
 
