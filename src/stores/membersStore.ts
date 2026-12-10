@@ -78,6 +78,8 @@ function fromRow(row: MemberRow, prev: MemberLive | undefined, presence: Presenc
     pos,
     status: parseStatus(row.status),
     isCohost: row.is_cohost === true,
+    carId: row.car_id ?? null,
+    carRole: row.car_role === "driver" || row.car_role === "passenger" ? row.car_role : null,
   };
 }
 

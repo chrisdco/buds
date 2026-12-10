@@ -21,7 +21,7 @@ Each design says how it ships: **OTA** (merge and it's out), **server**
 | 1 | Quick statuses | server + OTA | S | Small, used on every trip. "Taking a break" feeds regroup (2) |
 | 2 | Regroup pins (built: 0018, `modes/stop.ts`) | server + OTA | M | The most intuitive help for Convoy and Stay together. Its "stop" becomes the event itinerary |
 | 3 | Web viewer (built: 0017, `web/invite/watch`) | server + web + OTA | M | Includes the person without the app (often the iPhone one). No APK needed |
-| 4 | Event rooms (E1 + E2 built: 0019, 0020, `features/event`) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
+| 4 | Event rooms (E1–E3 built: 0019–0021, `features/event`) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
 | 5 | Ongoing notification | native | M | Best built on SDK 58, in the next APK batch with the upgrade |
 
 ---
@@ -288,6 +288,24 @@ trip tool, not a tracker, even across a weekend.
   group moves on (with "Sharing is back on"). Remembered for the app
   session only.
 - Not yet: planned trips as one-stop events.
+
+### E3 as built (cars)
+
+- Layout compared in `docs/refs/mockups/event-cars.html`; chose a cars
+  screen plus car labels on the map, over grouping the sheet's list or
+  per-car map chips.
+- Data: `rooms.cars` (jsonb `[{id, name}]`, up to 12) and
+  `room_members.car_id` / `car_role` (driver or passenger), migration 0021:
+  `add_event_car`, `remove_event_car`, `set_member_car`.
+- Anyone joins a car or says "I'm driving" (one driver per car; the old
+  one becomes a passenger). The host and co-hosts add and remove cars and
+  move people: tap a person, then "Put them here" or "They drive".
+- Map: a car shows once, as its driver, labelled "Swift · 3"; passengers
+  of a sharing driver are left off. A passenger whose driver is sharing
+  gets "Stop my sharing" (sharing stays on by default).
+- Sheet: a "Your car: Swift" / "Pick a car" chip opens the cars screen.
+- Not yet: per-car "falling behind" (Stay together inside a car), per-car
+  ETAs in the list, and teams that aren't cars.
 
 ### Open decisions (before E1, now decided as above)
 

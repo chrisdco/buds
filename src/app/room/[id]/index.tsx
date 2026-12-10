@@ -37,6 +37,7 @@ import {
   primaryAction,
 } from "@/features/room/RoomSheetContent";
 import { useRoomScreenStyles } from "@/features/room/roomScreenStyles";
+import { carGroups, carMarkerLabels, hiddenPassengerIds, myCar } from "@/features/event/cars";
 import { canManageEvent, eventState, stopCountLabel } from "@/features/event/itinerary";
 import { pauseForLeg } from "@/features/event/legPause";
 import { canPauseForLeg, legPlan, legPlanLabel } from "@/features/event/schedule";
@@ -110,7 +111,22 @@ export default function RoomScreen() {
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const members = useMemo(() => Object.values(membersMap), [membersMap]);
-  const positioned = useMemo(() => members.filter((m) => m.pos), [members]);
+  // Event cars (E3): a car shows once, as its driver, when the driver shares.
+  const roomCars = room?.cars;
+  // Keyed on the car fields only: positions tick every few seconds and
+  // shouldn't rebuild the marker labels.
+  const carKey = roomCars
+    ? members.map((m) => `${m.userId}:${m.carId ?? ""}:${m.carRole ?? ""}:${m.sharing ? 1 : 0}:${m.role}`).join("|")
+    : "";
+  const cars = useMemo(
+    () => carGroups({ cars: roomCars }, members),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [roomCars, carKey],
+  );
+  const positioned = useMemo(() => {
+    const hidden = hiddenPassengerIds(cars);
+    return members.filter((m) => m.pos && !hidden.has(m.userId));
+  }, [members, cars]);
   const isHost = room != null && room.host_id === myUserId;
   const strategy = modeRegistry[room?.mode ?? "solo"];
   const me = myUserId ? membersMap[myUserId] : undefined;
@@ -378,10 +394,12 @@ export default function RoomScreen() {
     .join("|");
   const markerStatuses = useMemo(() => {
     const out: Record<string, { label: string; help: boolean }> = {};
+    // The car's name and head count on its driver; a status wins the slot.
+    for (const [uid, label] of Object.entries(carMarkerLabels(cars))) out[uid] = { label, help: false };
     for (const [uid, st] of Object.entries(quick.byUser)) out[uid] = { label: statusLabel(st), help: isHelpKind(st.k) };
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusKey]);
+  }, [statusKey, cars]);
 
   const canCheckIn =
     room != null &&
@@ -589,6 +607,14 @@ export default function RoomScreen() {
         : null;
     if (stop && !meAtStop && isTraveler && me?.arrivedAt == null && !guide.active) {
       chips.push({ label: "Navigate", testID: "context-navigate", onPress: onNavigateToDest });
+    }
+    if (event && room && (cars.length > 0 || isManager)) {
+      const car = myCar(cars, myUserId);
+      chips.push({
+        label: car ? `Your car: ${car.name}` : cars.length > 0 ? "Pick a car" : "Cars",
+        testID: "context-cars",
+        onPress: () => router.push(`/room/${room.id}/cars`),
+      });
     }
     if (offerPause && room && event) {
       chips.push({ label: "Pause sharing", testID: "context-pause", onPress: () => pauseForLeg(room.id, event.idx) });
