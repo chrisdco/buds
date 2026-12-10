@@ -22,7 +22,8 @@ module.exports = (req, res) => {
   const config = {
     code,
     supabaseUrl: SUPABASE_URL,
-    publishableKey: process.env.BUDS_SUPABASE_PUBLISHABLE_KEY || "",
+    // The first name it was set up under still works.
+    publishableKey: process.env.BUDS_SUPABASE_PUBLISHABLE_KEY || process.env.BUDS_SUPABASE_ANON_KEY || "",
   };
   // JSON inside a <script>: keep "</script>" and friends from breaking out.
   const json = JSON.stringify(config).replace(/</g, "\\u003c");
