@@ -21,7 +21,7 @@ Each design says how it ships: **OTA** (merge and it's out), **server**
 | 1 | Quick statuses | server + OTA | S | Small, used on every trip. "Taking a break" feeds regroup (2) |
 | 2 | Regroup pins (built: 0018, `modes/stop.ts`) | server + OTA | M | The most intuitive help for Convoy and Stay together. Its "stop" becomes the event itinerary |
 | 3 | Web viewer (built: 0017, `web/invite/watch`) | server + web + OTA | M | Includes the person without the app (often the iPhone one). No APK needed |
-| 4 | Event rooms, first part (E1, built: 0019, `features/event`) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
+| 4 | Event rooms (E1 + E2 built: 0019, 0020, `features/event`) | server + OTA | L | Builds on 2's stops. Expands in steps afterwards |
 | 5 | Ongoing notification | native | M | Best built on SDK 58, in the next APK batch with the upgrade |
 
 ---
@@ -272,6 +272,22 @@ trip tool, not a tracker, even across a weekend.
 - In the room: a bar with "Stop 2 of 4 · Lunch · Next: Reception" and
   Next stop for the host and co-hosts; everyone gets "Next stop: …". When
   everyone has arrived, the arrival card offers Next stop instead of End.
+
+### E2 as built
+
+- Stop times: the host or a co-host taps a stop in the itinerary and picks
+  a time (the planned-trip picker). Migration 0020, `set_event_stop_time`.
+- "Leave by 7:10 for 7:30" in the event bar: from your route ETA on the
+  way to the current stop, or a rough drive estimate (straight line × 1.3
+  at 35 km/h, "Leave around") for the next stop once you've arrived. Past
+  leave-by it says "About 12 min late (7:42)". 5 min buffer.
+- A local reminder 10 min before your leave-by, rescheduled only when it
+  moves by 5 min or more.
+- While waiting at a stop (arrived, a next stop, at least 30 min to go):
+  Pause in the event bar turns sharing off, and it comes back on when the
+  group moves on (with "Sharing is back on"). Remembered for the app
+  session only.
+- Not yet: planned trips as one-stop events.
 
 ### Open decisions (before E1, now decided as above)
 

@@ -178,6 +178,11 @@ export const roomsRpc = {
     });
   },
 
+  /** Planned time for a stop (E2); null clears it. */
+  setEventStopTime(roomId: string, idx: number, atIso: string | null) {
+    return call("set_event_stop_time", { p_room_id: roomId, p_idx: idx, p_at: atIso ?? undefined });
+  },
+
   removeEventStop(roomId: string, idx: number) {
     return call("remove_event_stop", { p_room_id: roomId, p_idx: idx });
   },

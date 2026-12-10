@@ -139,6 +139,20 @@ export async function schedulePlannedReminder(args: {
   }
 }
 
+/** A one-off local reminder at `atMs` (event legs). Returns its id, or null. */
+export async function scheduleLocalReminder(args: { title: string; body: string; atMs: number }): Promise<string | null> {
+  if (args.atMs <= Date.now()) return null;
+  if (!(await hasNotificationPermission())) return null;
+  try {
+    return await Notifications.scheduleNotificationAsync({
+      content: { title: args.title, body: args.body },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(args.atMs) },
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function cancelPlannedReminder(notifId: string): Promise<void> {
   try {
     await Notifications.cancelScheduledNotificationAsync(notifId);
