@@ -86,7 +86,7 @@ interface ButtonProps {
   size?: "default" | "compact";
   /** Screen-reader label; defaults to the visible label. */
   a11yLabel?: string;
-  /** Stable selector for Maestro E2E flows (zero runtime cost). */
+  /** Stable selector for the e2e tests (zero runtime cost). */
   testID?: string;
 }
 
@@ -169,7 +169,7 @@ export function Chip({
   onPress: () => void;
   /** Screen-reader label; defaults to the visible label. */
   a11yLabel?: string;
-  /** Stable selector for Maestro E2E flows (zero runtime cost). */
+  /** Stable selector for the e2e tests (zero runtime cost). */
   testID?: string;
 }) {
   const styles = useStyles();

@@ -1,14 +1,9 @@
-// Port of the Maestro room flows (home-create-room, dest-search,
-// member-focus, destination-route, arrival) as one ordered test: each step
-// continues from where the last left the app, like .maestro/suite.yml.
-// Fixed mock location (Mumbai); permissions come from e2e.config.ts.
+// A meet-up from start to finish, as one ordered test: each step continues
+// from where the last left the app. Uses a fixed mock location (Mumbai).
 import { test } from "@e2e-dev/mobile";
 import { expect, type Screen } from "e2e";
 
-// A map long-press: a zero-distance swipe held long enough to register.
-async function longPressMap(screen: Screen, y: `${number}%`) {
-  await screen.swipe({ from: { x: "50%", y }, to: { x: "50%", y }, duration: 800 });
-}
+import { longPressMap, MUMBAI, openHome, startFlow, submitAndOpenMap } from "./helpers";
 
 // Opens your member detail. A tap while the sheet is still resizing (a
 // route just landed) can miss, so tap again once if nothing opened.
@@ -24,32 +19,19 @@ async function openMemberDetail(screen: Screen) {
   }
 }
 
-// A freshly booted CI emulator can put a system app in front of the first
-// launch (System UI still settling): reopen once before failing.
-async function openHome(app: { open: () => Promise<unknown> }, screen: Screen) {
-  for (let i = 0; i < 2; i++) {
-    await app.open();
-    try {
-      await expect(screen.getByText("Where to?")).toBeVisible({ timeout: 45_000 });
-      return;
-    } catch (e) {
-      if (i === 1) throw e;
-    }
-  }
-}
-
-test("create a room, search, route, arrive, end", async ({ app, device, screen }) => {
-  await device.setLocation({ latitude: 19.076, longitude: 72.8777 });
+test("meet up: create, search, route, arrive, end", async ({ app, device, screen }) => {
+  await device.setLocation(MUMBAI);
   await openHome(app, screen);
 
   await test.step("create a room", async () => {
-    await screen.getByTestId("home-create").tap();
-    await expect(screen.getByText("Choose a mode")).toBeVisible();
-    // Asked only while the app has no name yet (as on a cleared install).
+    await startFlow(screen, "converge");
+    await expect(screen.getByText("Where are you meeting?")).toBeVisible();
+    // Asked only while the app has no name yet (as on a cleared install),
+    // below the fold on this screen.
     const yourName = screen.getByTestId("create-your-name");
+    await screen.scrollUntilVisible(screen.getByTestId("create-name"));
     if (await yourName.isVisible()) await yourName.fill("Tester");
-    await screen.getByTestId("create-submit").tap();
-    await expect(screen.getByTestId("room-invite")).toBeVisible({ timeout: 15_000 });
+    await submitAndOpenMap(screen);
   });
 
   await test.step("destination search: chip toggle, empty search, adjust-pin cancel", async () => {
@@ -104,7 +86,9 @@ test("create a room, search, route, arrive, end", async ({ app, device, screen }
     if (await checkIn.isVisible()) await checkIn.tap();
     await expect(screen.getByTestId("arrival-card-self")).toBeVisible({ timeout: 45_000 });
     await expect(screen.getByText("You've arrived")).toBeVisible();
-    await screen.getByTestId("arrival-wrap-up").tap();
+    // Alone in the room: the card offers the invite, the sheet ends the trip.
+    await expect(screen.getByTestId("arrival-wrap-up")).toBeVisible();
+    await screen.getByTestId("room-cta-endTrip").tap();
     await expect(screen.getByText("End trip for everyone?")).toBeVisible();
     await screen.getByTestId("confirm-ok").tap();
     // The host who ended it goes straight Home (no "Room closed" alert).

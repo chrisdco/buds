@@ -172,7 +172,7 @@ peep avatars, and small spots (<100 nodes). Node budget for any future scene:
   `{ Art, vbW, vbH, fx, fy, window }`: circles show a zoomed focal window,
   focals picked against laptop renders (`scripts/preview-crop.mjs`) so no
   blind emulator rounds — resvg preview framing provably equals on-device
-  framing (same bytes, same viewBox math). testIDs unchanged (Maestro taps
+  framing (same bytes, same viewBox math). testIDs unchanged (e2e tests tap
   them). 4th tab deferred to a design discussion, not this pass.
 - **Round 3: whole figures, no crops.** The focal windows looked fine in
   resvg but landed as fragments on device (a stroke, half a skate), and the

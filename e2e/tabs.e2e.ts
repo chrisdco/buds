@@ -1,16 +1,16 @@
-// Port of .maestro/tabs.yml: the three tabs render and switch, and a
-// For-you preset opens the create screen preselected.
+// The three tabs render and switch, and a For-you preset opens its own
+// create screen.
 import { test } from "@e2e-dev/mobile";
 import { expect } from "e2e";
 
+import { MUMBAI, openHome } from "./helpers";
+
 test("tabs switch and a preset opens create", async ({ app, device, screen }) => {
-  await device.setLocation({ latitude: 19.076, longitude: 72.8777 });
-  await app.open();
-  // Cold start (fonts, session, splash) is slow on an emulator.
-  await expect(screen.getByText("Where to?")).toBeVisible({ timeout: 60_000 });
+  await device.setLocation(MUMBAI);
+  await openHome(app, screen);
 
   await screen.getByTestId("tab-trips").tap();
-  // Not "Past": the room test runs first and leaves a trip this week.
+  // Not "Past": the other tests run first and leave trips this week.
   await expect(screen.getByTestId("stat-trips")).toBeVisible();
 
   await screen.getByTestId("tab-profile").tap();
@@ -21,7 +21,7 @@ test("tabs switch and a preset opens create", async ({ app, device, screen }) =>
   await expect(screen.getByText("Where to?")).toBeVisible();
 
   await screen.getByTestId("trips-template-meet-up").tap();
-  await expect(screen.getByText("Meet up trip")).toBeVisible();
+  await expect(screen.getByText("Where are you meeting?")).toBeVisible();
   await screen.getByTestId("nav-back").tap();
   await expect(screen.getByText("Where to?")).toBeVisible();
 });

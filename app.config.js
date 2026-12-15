@@ -1,7 +1,7 @@
 // Everything lives in app.json; this only adjusts it for e2e builds.
 //
 // BUDS_E2E=1 (set by .github/workflows/e2e.yml) builds the release APK the
-// Maestro suite runs against:
+// e2e suite runs against:
 //  - OTA updates off, so a newer update on a channel can't replace the JS
 //    under test.
 //  - Cleartext HTTP allowed, so the emulator can reach the local Supabase

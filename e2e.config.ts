@@ -1,7 +1,6 @@
-// e2e (https://e2e.com) pilot: the same flows as .maestro/, written as
-// TypeScript tests against the same testIDs. Runs on a local emulator with
-// a release build installed (`npx expo run:android --variant release`).
-// Exact steps only for now: no model, no key.
+// Device tests with e2e (https://e2e.com): TypeScript tests in e2e/ against
+// the app's testIDs, on an emulator with a release build installed
+// (docs/e2e.md). Exact steps only: no model, no key.
 import { mobile } from "@e2e-dev/mobile";
 import type { E2EConfig } from "e2e";
 
