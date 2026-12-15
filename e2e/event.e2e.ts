@@ -15,6 +15,9 @@ test("create an event, see the itinerary, add and drive a car", async ({ app, de
     await screen.getByTestId("create-submit").tap();
     await expect(screen.getByText("Pick the first stop.")).toBeVisible();
     await screen.getByTestId("create-dest-mine").tap();
+    // The emulator reports a position once, when it's set: send it again now
+    // that the app is asking.
+    await device.setLocation(MUMBAI);
     await expect(screen.getByTestId("create-dest-chosen")).toBeVisible({ timeout: 20_000 });
     await submitAndOpenMap(screen);
   });

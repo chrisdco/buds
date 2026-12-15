@@ -47,7 +47,7 @@ test("meet up: create, search, route, arrive, end", async ({ app, device, screen
     await screen.getByTestId("dest-search-map").tap();
     await expect(screen.getByTestId("room-dest-search")).toBeVisible();
     await longPressMap(screen, "40%");
-    await expect(screen.getByText("Drag the map to fine-tune the pin")).toBeVisible();
+    await expect(screen.getByTestId("adjust-confirm")).toBeVisible();
     await screen.getByTestId("adjust-cancel").tap();
     await expect(screen.getByTestId("room-dest-search")).toBeVisible();
   });
@@ -62,7 +62,7 @@ test("meet up: create, search, route, arrive, end", async ({ app, device, screen
 
   await test.step("destination ~1 km away gets a road route and Navigate", async () => {
     await longPressMap(screen, "30%");
-    await expect(screen.getByText("Drag the map to fine-tune the pin")).toBeVisible();
+    await expect(screen.getByTestId("adjust-confirm")).toBeVisible();
     // The press point alone lands ~120 m from you (the camera frames you
     // above the sheet). The pin stays screen-centered, so dragging the map
     // up moves it ~1 km south: far enough for Navigate, not "I'm here".
