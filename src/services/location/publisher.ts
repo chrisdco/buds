@@ -1,4 +1,5 @@
 import { serverNowMs } from "@/lib/time";
+import { recordTrackFix } from "@/lib/tripTrack";
 import { createJitterFilter, type Fix } from "@/services/location/jitterFilter";
 import { buildTick } from "@/services/location/tick";
 import { createSendThrottle } from "@/services/location/throttle";
@@ -20,6 +21,8 @@ const LAST_SEEN_INTERVAL_MS = 60_000;
 const LAST_SEEN_RETRY_MS = 15_000;
 /** On reconnect, re-send the latest position only if it's this fresh. */
 const RESEND_MAX_AGE_MS = 2 * 60_000;
+/** Older fixes (a cached last-known position) stay off the recap path. */
+const TRACK_MAX_FIX_AGE_MS = 2 * 60_000;
 
 export interface PublishContext {
   userId: string;
@@ -99,6 +102,9 @@ export function createPublisher(ctx: PublishContext): Publisher {
       const fix = filter(raw);
       if (!fix) return false;
       if (!Number.isFinite(fix.lat) || !Number.isFinite(fix.lng)) return false;
+      // Your own path for the trip recap: every accepted fix, throttled or
+      // not, but not a stale cached one (the instant first marker).
+      if (Date.now() - fix.atMs < TRACK_MAX_FIX_AGE_MS) recordTrackFix(ctx.roomId, fix.lat, fix.lng, fix.atMs);
 
       const { send, moving } = throttle(fix);
       if (!send) return false;

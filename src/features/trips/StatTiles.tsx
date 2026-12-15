@@ -5,7 +5,7 @@ import { makeStyles, useTypeScale } from "@/theme";
 
 // Row of big-number tiles (Uber Account's quick tiles, used for counts).
 // The number is the hierarchy; the label is quiet underneath.
-export function StatTiles({ stats }: { stats: { key: string; value: number; label: string }[] }) {
+export function StatTiles({ stats }: { stats: { key: string; value: number | string; label: string }[] }) {
   const styles = useStyles();
   const ts = useTypeScale();
   return (

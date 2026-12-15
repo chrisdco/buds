@@ -19,7 +19,7 @@ const ref = (id: string, extra: Partial<ActiveRoomRef> = {}): ActiveRoomRef => (
 
 describe("mergeVisit", () => {
   const snap = {
-    room: { id: "r1", name: "Goa run", mode: "leader" },
+    room: { id: "r1", name: "Goa run", mode: "leader", host_id: "me" },
     members: [
       { user_id: "me", display_name: "Chris" },
       { user_id: "u2", display_name: "Asha" },
@@ -35,6 +35,7 @@ describe("mergeVisit", () => {
       ...ref("r1"),
       name: "Goa run",
       mode: "leader",
+      host: true,
       destLabel: "Baga Beach",
       destLat: 15.55,
       destLng: 73.75,

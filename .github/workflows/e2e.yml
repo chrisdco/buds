@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 60
     env:
       BUDS_E2E: "1"
+      # The release build would upload source maps to Sentry; CI has no token.
+      SENTRY_DISABLE_AUTO_UPLOAD: "true"
     steps:
       - uses: actions/checkout@v4
 

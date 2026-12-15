@@ -1,9 +1,13 @@
+import type { MemberStatus, StatusRow } from "@/features/room/statuses";
+
 // Shared contracts: database row shapes, realtime payloads, and client state.
 // Realtime payload keys are deliberately compact — every byte fans out to up
 // to 9 other participants.
 
 export type RoomMode = "solo" | "converge" | "multitrack" | "leader" | "formation";
-export type MemberRole = "traveler" | "spectator";
+// "viewer": watches in a browser (web viewer, migration 0017). Kept out of
+// the members map: never on the map, never in the list or counts.
+export type MemberRole = "traveler" | "spectator" | "viewer";
 
 export interface RoomSettings {
   formation_radius_m?: number;
@@ -11,6 +15,10 @@ export interface RoomSettings {
   arrival_radius_m?: number;
   /** Remote-tweakable throttle floor; lets the host degrade send cadence without an app release. */
   min_send_interval_ms?: number;
+  /** Share until I get home: the room ends when the host reaches their own destination (0014). */
+  stop_on_arrival?: boolean;
+  /** Let people watch in a browser at /watch/CODE (0017). Off by default. */
+  web_view?: boolean;
 }
 
 export interface RoomRow {
@@ -27,6 +35,15 @@ export interface RoomRow {
   expires_at: string | null;
   created_at: string;
   ended_at: string | null;
+  /** Regroup stop, set by set_stop() (0018); parsed by modes/stop.ts.
+  Optional so payloads from before the migration still parse. */
+  stop?: unknown;
+  /** Event rooms (0019): "event" has an itinerary; parsed by features/event. */
+  kind?: "trip" | "event";
+  itinerary?: unknown;
+  current_stop_idx?: number | null;
+  /** Event cars (E3, 0021): [{id, name}]. */
+  cars?: unknown;
 }
 
 export interface MemberRow {
@@ -48,6 +65,13 @@ export interface MemberRow {
   // Server-stamped by set_sos() as auth.uid(): the only source of SOS truth.
   // Optional so payloads from before migration 0009 still parse.
   sos_at?: string | null;
+  // Quick status, written only by set_status() (migration 0016). Optional
+  // so older payloads still parse.
+  status?: StatusRow | null;
+  /** Co-host of an event room (0019). Optional for older payloads. */
+  is_cohost?: boolean;
+  car_id?: string | null;
+  car_role?: string | null;
 }
 
 export interface DestRow {
@@ -87,11 +111,22 @@ export interface LocTick {
   st: "mv" | "st"; // moving | stationary (sender-computed)
 }
 
+/** Where an arrival watch points: the asker's own spot, or their saved Home/Work. */
+export type WatchPlaceKind = "me" | "home" | "work";
+
 /** Broadcast event 'evt' — low-frequency, self-reported room events. */
 export type RoomEvt = { v?: number } & (
   | { k: "arrived"; u: string; t: number }
   | { k: "deviated"; u: string; t: number; offM: number }
   | { k: "rejoined"; u: string; t: number }
+  // "Tell me when they arrive": u asks `to` for one alert when they reach a
+  // place of u's (pk: their own spot or a saved place); `to` answers yes/no.
+  // Ephemeral: nothing is stored, and older builds drop these kinds. The
+  // place's coordinates never travel: broadcasts reach the whole room, and
+  // only the asker's phone needs them (it does the watching).
+  | { k: "watch_ask"; u: string; t: number; to: string; id: string; pk: WatchPlaceKind }
+  | { k: "watch_ok"; u: string; t: number; to: string; id: string }
+  | { k: "watch_no"; u: string; t: number; to: string; id: string }
   // SOS is NOT an evt: a peer-written sender id is forgeable. It travels as
   // room_members.sos_at via set_sos() + the member_change broadcast. Any
   // legacy { k: "sos" } broadcast is dropped as an unknown kind.
@@ -140,7 +175,37 @@ export type RpcError =
   | "not_member"
   | "not_host"
   | "forbidden"
+  | "no_shared_room"
+  | "not_bud"
+  | "already_member"
+  | "rate_limited"
+  // Regroup and event rooms (0018, 0019).
+  | "bad_stop"
+  | "not_allowed"
+  | "too_many_stops"
+  | "stale"
+  | "no_next_stop"
+  | "too_many_cars"
+  | "bad_car"
   | "network";
+
+/** A bud saved on the server: someone you've shared a room with. */
+export interface BudRef {
+  user_id: string;
+  name: string;
+}
+
+/** An invite into a live room, from one of the people who added you. */
+export interface RoomInvite {
+  id: string;
+  from_id: string;
+  from_name: string;
+  room_id: string;
+  room_name: string;
+  code: string;
+  mode: RoomMode;
+  created_at: string;
+}
 
 export type RpcResult<T = unknown> =
   | ({ ok: true } & T)
@@ -201,4 +266,11 @@ export interface MemberLive {
   appState?: "fg" | "bg";
   moving: boolean;
   pos?: LivePosition;
+  /** Quick status as set (expiry is checked where it's read). */
+  status?: MemberStatus | null;
+  /** Co-host: manages the itinerary with the host (event rooms). */
+  isCohost?: boolean;
+  /** Event car (E3) and whether I drive it. */
+  carId?: string | null;
+  carRole?: "driver" | "passenger" | null;
 }

@@ -5,6 +5,10 @@ the project is, what's verified, what's next, and what to worry about*.
 The phased execution plan (P0–P3) is tracked in the GitHub issue tracker
 (see issue #18); this file summarizes it.
 
+> December 2026: the product direction and next stages are in
+> [product-plan.md](product-plan.md); how releases ship is in
+> [releases.md](releases.md). The status table below is older.
+
 ## Where it stands (September 2026)
 
 | Milestone | State | Notes |

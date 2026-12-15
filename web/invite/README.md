@@ -1,0 +1,44 @@
+# Invite page (buds-join.vercel.app)
+
+What an invite link opens: `https://buds-join.vercel.app/join/CODE`.
+
+- `api/join.js` renders the page on the server so WhatsApp's link preview
+  names the trip ("Chris is heading to Juhu Beach"). Room details come from
+  the public `invite-preview` Supabase function (`supabase/functions/`),
+  which returns only the room name, mode, destination label, host's first
+  name and head count. No keys live here.
+- "Open in Buds" is an Android intent to `buds://join/CODE`. Once a build
+  declares App Links for this host, the https link opens the app directly.
+- "Get Buds for Android" goes to the newest preview build's install page.
+  **After each new APK, update `APK_URL` in `api/join.js`** (or set
+  `BUDS_APK_URL` in the Vercel project) and redeploy.
+
+## Watch page (web viewer)
+
+`https://buds-join.vercel.app/watch/CODE` lets someone without the app watch
+a room live in a browser, once the host turns on "Watch in a browser"
+(room settings or the invite screen). See `docs/next-features.md` §3.
+
+- `api/watch.js` serves the page shell; `watch/app.js` signs in
+  anonymously, calls `join_room(code, name, 'viewer')` and listens on the
+  room's private channel like the app. Server rules (migration 0017):
+  viewers can't send, don't count as buds, max 10, dropped when the trip
+  ends or watching is turned off.
+- The Supabase publishable key (`sb_publishable_…`, public by design; the
+  app ships it) comes from the Vercel env var
+  `BUDS_SUPABASE_PUBLISHABLE_KEY`. Without it the page says it isn't set up.
+- `watch/style-{dark,light}.json` are the app's map styles. After changing
+  `src/services/map/basemap.ts`, run `node scripts/web-map-styles.mjs`.
+- The invite page shows "Watch in browser" when the room allows it
+  (`webView` from the `invite-preview` function).
+
+The Vercel project is also connected to GitHub, but Git deploys are off
+(`/vercel.json` at the repo root): they built the repo root, which has no
+site, and replaced production with a 404 on every merge. Deploy by hand:
+
+Deploy (Vercel project `buds-join`, linked from this folder):
+
+```
+cd web/invite
+npx vercel deploy --prod
+```

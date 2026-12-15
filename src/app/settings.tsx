@@ -14,6 +14,7 @@ import { space } from "@/constants/theme";
 import { NOTIFY_CATEGORY_LABELS } from "@/events/notifyPrefs";
 import { AppIconPicker } from "@/features/profile/AppIconPicker";
 import { roomsRpc } from "@/services/rpc/rooms";
+import { useBudsStore } from "@/stores/budsStore";
 import { ALL_NOTIFY_CATEGORIES, useSessionStore } from "@/stores/sessionStore";
 import { useThemeStore, type ThemePref } from "@/stores/themeStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -82,6 +83,7 @@ export default function SettingsScreen() {
         if (!res.ok) throw new Error(res.error);
         // Rooms were already left server-side; the local wipe just clears this phone.
         await useSessionStore.getState().wipeAllData(async () => {});
+        useBudsStore.getState().reset();
         router.replace("/");
       } catch {
         setError("Couldn't delete your data — check your connection and try again.");

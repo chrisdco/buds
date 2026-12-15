@@ -7,10 +7,10 @@ import { useColors } from "@/theme";
 
 import { SheetButton } from "./SheetButton";
 
-// Native replacement for Alert.alert confirms (leave, end, kick, set
-// destination). Native modal sheet with scrim on both platforms — the
+// Native replacement for Alert.alert, everywhere: confirms (leave, end,
+// kick, set destination) and one-button notices (showNotice). Native modal sheet with scrim on both platforms — the
 // pattern Uber/Maps/Life360 use instead of OS-default alert boxes.
-// Mounted once in the room layout; callers await requestConfirm().
+// Mounted once in the root layout; callers await requestConfirm().
 export function ConfirmSheet() {
   const colors = useColors();
   const confirm = useUiStore((s) => s.confirm);
@@ -56,12 +56,14 @@ export function ConfirmSheet() {
           testID="confirm-ok"
           onPress={() => resolveConfirm(true)}
         />
-        <SheetButton
-          label={confirm?.cancelLabel ?? "Cancel"}
-          variant="text"
-          testID="confirm-cancel"
-          onPress={() => resolveConfirm(false)}
-        />
+        {confirm?.cancelLabel === null ? null : (
+          <SheetButton
+            label={confirm?.cancelLabel ?? "Cancel"}
+            variant="text"
+            testID="confirm-cancel"
+            onPress={() => resolveConfirm(false)}
+          />
+        )}
       </Column>
     </BottomSheet>
   );

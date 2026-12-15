@@ -272,6 +272,32 @@ moment is wanted.
   `react-native-screen-transitions` via `withLayoutContext` — same
   dev-client cost. Revisit when motion, not stability, is the constraint.
 
+## Trip context (Dec 2026)
+
+Regroup stops and event legs used to float as stacked banners over the map,
+each with its own buttons (two competing primaries, half the map covered).
+Compared three layouts (mockup: `docs/refs/mockups/room-chrome.html`) and
+chose B:
+
+- **Map:** only a quiet stadium pill for events, "Stop 2 of 4 · Lunch ›",
+  which opens the itinerary. Regroup has no map overlay beyond its pin.
+- **Sheet peek (`TripContext`):** a kicker ("Regroup at Shell · 2 of 5
+  there" or "Stop 2 of 4"), the deciding line as `value` ("Leave by 12:05
+  for 12:30"), a sub line ("Lunch · then Reception"), and quiet secondary
+  chips (Navigate, Pause sharing). Hairline below, then the usual header.
+- **One pinned action follows the day:** "Continue to Lunch" while a regroup
+  stop is set (host, co-host or leader), "Next stop: Reception" once
+  everyone's at the stop (host or co-host), otherwise the trip's usual CTA.
+  The arrival card no longer repeats Next stop.
+- **Pushed screens** (itinerary, stop time) pin their primary in
+  `StickyFooter`; secondary actions stay in the scroll as ghost buttons.
+- **Colour:** the regroup pin stays amber (a formation alert, law 2's
+  reserved use); help statuses (puncture, breakdown) are amber as alerts;
+  co-host and other row actions are plain text, not blue.
+
+Workflow from here: mock options first, pick one, build, then compare real
+emulator screenshots with the mockup before merging.
+
 ## Reference patterns adopted (Uber / Google Maps / Life360)
 
 Shared grammar, Buds brand. Learn the pattern, not the pixels.

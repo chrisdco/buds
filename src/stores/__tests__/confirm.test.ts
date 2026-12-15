@@ -1,4 +1,4 @@
-import { useUiStore } from "@/stores/uiStore";
+import { showNotice, useUiStore } from "@/stores/uiStore";
 
 describe("requestConfirm", () => {
   beforeEach(() => {
@@ -51,6 +51,16 @@ describe("requestConfirm", () => {
     });
     useUiStore.getState().reset();
     await expect(pending).resolves.toBe(false);
+    expect(useUiStore.getState().confirm).toBeNull();
+  });
+
+  it("a notice has one button and can outlast the room reset", async () => {
+    const notice = showNotice("Room closed", "The host removed you from this room.", { keepOnReset: true });
+    expect(useUiStore.getState().confirm).toMatchObject({ title: "Room closed", confirmLabel: "OK", cancelLabel: null });
+    useUiStore.getState().reset();
+    expect(useUiStore.getState().confirm?.title).toBe("Room closed");
+    useUiStore.getState().resolveConfirm(true);
+    await expect(notice).resolves.toBe(true);
     expect(useUiStore.getState().confirm).toBeNull();
   });
 });

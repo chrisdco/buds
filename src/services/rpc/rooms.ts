@@ -1,8 +1,11 @@
 import { supabase } from "@/lib/supabaseClient";
+import type { StatusDraft } from "@/features/room/statuses";
 import type {
+  BudRef,
   DestRow,
   MemberRole,
   MemberRow,
+  RoomInvite,
   RoomMode,
   RoomRow,
   RoomSettings,
@@ -22,7 +25,11 @@ interface RpcResults {
   set_destination: { destination: DestRow };
   mark_arrived: { member?: MemberRow; already?: boolean };
   set_sos: { member: MemberRow };
+  set_status: { member: MemberRow };
   get_room_snapshot: SnapshotPayload;
+  add_bud: { bud: BudRef };
+  list_buds: { buds: BudRef[] };
+  my_invites: { invites: RoomInvite[] };
 }
 
 /**
@@ -47,6 +54,8 @@ async function call<Fn extends RpcName>(
     if (error) {
       return { ok: false, error: "network", message: error.message };
     }
+    // No body (no backend, a proxy eating it): a failure, never a crash.
+    if (data == null) return { ok: false, error: "network", message: "empty response" };
     return data as RpcResult<Fn extends keyof RpcResults ? RpcResults[Fn] : unknown>;
   } catch (e) {
     return {
@@ -95,6 +104,30 @@ export const roomsRpc = {
   },
 
   /** Server side of Settings → Delete my data: memberships, positions, empty hosted rooms. */
+  addBud(userId: string) {
+    return call("add_bud", { p_user_id: userId });
+  },
+
+  removeBud(userId: string) {
+    return call("remove_bud", { p_user_id: userId });
+  },
+
+  listBuds() {
+    return call("list_buds", undefined as never);
+  },
+
+  inviteBud(roomId: string, userId: string) {
+    return call("invite_bud", { p_room_id: roomId, p_user_id: userId });
+  },
+
+  myInvites() {
+    return call("my_invites", undefined as never);
+  },
+
+  dismissInvite(inviteId: string) {
+    return call("dismiss_invite", { p_invite_id: inviteId });
+  },
+
   deleteMyData() {
     return call("delete_my_data", undefined as never);
   },
@@ -117,6 +150,74 @@ export const roomsRpc = {
       p_mode: mode,
       p_settings: settingsJson(settings),
     });
+  },
+
+  /** Regroup stop in front of the destination (host or Convoy leader). */
+  setStop(roomId: string, lat: number, lng: number, label: string) {
+    return call("set_stop", { p_room_id: roomId, p_lat: lat, p_lng: lng, p_label: label });
+  },
+
+  /** Event rooms (0019): turn a fresh room into an event with its first stop. */
+  startEvent(roomId: string, stop: { label: string; lat: number; lng: number; at?: string | null }) {
+    return call("start_event", {
+      p_room_id: roomId,
+      p_label: stop.label,
+      p_lat: stop.lat,
+      p_lng: stop.lng,
+      p_at: stop.at ?? undefined,
+    });
+  },
+
+  addEventStop(roomId: string, stop: { label: string; lat: number; lng: number; at?: string | null }) {
+    return call("add_event_stop", {
+      p_room_id: roomId,
+      p_label: stop.label,
+      p_lat: stop.lat,
+      p_lng: stop.lng,
+      p_at: stop.at ?? undefined,
+    });
+  },
+
+  /** Planned time for a stop (E2); null clears it. */
+  setEventStopTime(roomId: string, idx: number, atIso: string | null) {
+    return call("set_event_stop_time", { p_room_id: roomId, p_idx: idx, p_at: atIso ?? undefined });
+  },
+
+  removeEventStop(roomId: string, idx: number) {
+    return call("remove_event_stop", { p_room_id: roomId, p_idx: idx });
+  },
+
+  /** Move everyone on; fromIdx is the stop we see as current (no double skips). */
+  nextEventStop(roomId: string, fromIdx: number) {
+    return call("next_event_stop", { p_room_id: roomId, p_from_idx: fromIdx });
+  },
+
+  /** Event cars (E3). */
+  addEventCar(roomId: string, name: string) {
+    return call("add_event_car", { p_room_id: roomId, p_name: name });
+  },
+
+  removeEventCar(roomId: string, carId: string) {
+    return call("remove_event_car", { p_room_id: roomId, p_car_id: carId });
+  },
+
+  /** Put someone in a car (null: out of any), driving or not. */
+  setMemberCar(roomId: string, userId: string, carId: string | null, driver: boolean) {
+    return call("set_member_car", {
+      p_room_id: roomId,
+      p_user_id: userId,
+      p_car_id: carId ?? undefined,
+      p_driver: driver,
+    });
+  },
+
+  setCohost(roomId: string, userId: string, on: boolean) {
+    return call("set_cohost", { p_room_id: roomId, p_user_id: userId, p_on: on });
+  },
+
+  /** Continue: routes go back to the destination. */
+  clearStop(roomId: string) {
+    return call("clear_stop", { p_room_id: roomId });
   },
 
   setLeader(roomId: string, userId: string) {
@@ -166,6 +267,11 @@ export const roomsRpc = {
   /** Raise (re-stamps, extending the TTL) or clear the caller's own SOS. */
   setSos(roomId: string, active: boolean) {
     return call("set_sos", { p_room_id: roomId, p_active: active });
+  },
+
+  /** Set (replacing any) or clear (null) the caller's own quick status. */
+  setStatus(roomId: string, status: StatusDraft | null) {
+    return call("set_status", { p_room_id: roomId, p_status: (status ?? null) as Json });
   },
 
   updateLastSeen(args: {

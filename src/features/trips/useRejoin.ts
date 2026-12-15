@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 
-import { setActiveRoom, type ActiveRoomRef } from "@/lib/activeRoom";
+import { activeRefFrom, setActiveRoom, type ActiveRoomRef } from "@/lib/activeRoom";
 import { isTerminalJoinError, rejoinErrorMessage } from "@/lib/joinErrors";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useRecentsStore } from "@/stores/recentsStore";
@@ -29,12 +29,7 @@ export function useRejoin() {
         const name = useSessionStore.getState().displayName.trim() || "Anonymous";
         const result = await roomsRpc.joinRoom({ code: ref.code, displayName: name, role: ref.role });
         if (result.ok) {
-          setActiveRoom({
-            id: result.room.id,
-            code: result.room.code,
-            name: result.room.name,
-            role: result.member.role,
-          });
+          setActiveRoom(activeRefFrom(result.room, result.member));
           router.replace(`/room/${result.room.id}`);
           return;
         }

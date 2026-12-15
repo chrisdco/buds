@@ -1,0 +1,5 @@
+{
+  "name": "buds-invite",
+  "private": true,
+  "engines": { "node": ">=20" }
+}

@@ -46,11 +46,16 @@ describe("arrivalMoment", () => {
     expect(arrivalMoment({ ...base, travelers, nowMs: T0, dismissed: new Set(["r1:all"]) })).toBeNull();
   });
 
-  it("treats a solo trip as yours, with its own wrap-up line", () => {
+  it("alone in the room: first one here, not trip done", () => {
     const m = arrivalMoment({ ...base, travelers: [{ userId: "me", arrivedAt: iso(T0) }], nowMs: T0 });
     expect(m).toMatchObject({ kind: "self", total: 1, remaining: 0 });
-    expect(arrivalBody(m!, "host")).toBe("Trip done. End the trip so everyone stops sharing their location.");
-    expect(arrivalBody(m!, "traveler")).toBe("Trip done. Leave the room to stop sharing your location.");
+    expect(arrivalBody(m!, "host")).toBe("You're the first one here. Invite your buds so they can find you.");
+  });
+
+  it("everyone's in: the wrap-up line per viewer", () => {
+    const all = { kind: "all", key: "k", total: 2 } as const;
+    expect(arrivalBody(all, "host")).toBe("End the trip so everyone stops sharing their location.");
+    expect(arrivalBody(all, "traveler")).toBe("Leave the room to stop sharing your location.");
   });
 
   it("words the first arrival naturally", () => {

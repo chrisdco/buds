@@ -1,21 +1,25 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { GroupedCard, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
 import { PeepAvatar } from "@/components/PeepAvatar";
 import { icons } from "@/components/Symbol";
-import { Button, Screen } from "@/components/ui";
+import { Button, ErrorText, Screen } from "@/components/ui";
 import { colorForUser, space } from "@/constants/theme";
 
+import { getActiveRoom, type ActiveRoomRef } from "@/lib/activeRoom";
 import { shortDate, tripsWith } from "@/lib/tripHistory";
 import { MODE_OPTIONS } from "@/modes/modeOptions";
+import { inviteErrorText, isBud, useBudsStore } from "@/stores/budsStore";
 import { useRecentsStore } from "@/stores/recentsStore";
+import { useUiStore } from "@/stores/uiStore";
 import { makeStyles, useTypeScale } from "@/theme";
 
 // One bud: the trips you shared, newest first, and a way to start the next
-// one. There are no accounts, so we can't ping them directly; "New room"
-// goes to create, and the room's invite sheet sends them the code.
+// one. "Add as bud" saves them on the server (no contacts, no accounts:
+// you've shared a room), and then you can invite them straight into the
+// room you're in; the invite shows on their Home.
 export default function BudScreen() {
   const styles = useStyles();
   const ts = useTypeScale();
@@ -27,6 +31,47 @@ export default function BudScreen() {
   const trips = tripsWith(recents ?? [], id);
   // Newest room carries their latest display name.
   const name = trips[0]?.buds?.find((b) => b.userId === id)?.name;
+  const buds = useBudsStore((s) => s.buds);
+  const added = isBud(buds, id);
+  const [activeRoom, setActiveRoom] = useState<ActiveRoomRef | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [invitedTo, setInvitedTo] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      void getActiveRoom().then(setActiveRoom);
+      void useBudsStore.getState().refreshBuds();
+    }, []),
+  );
+
+  const add = async () => {
+    setBusy(true);
+    setError(null);
+    const err = await useBudsStore.getState().add(id);
+    setBusy(false);
+    if (err) setError(err === "no_shared_room" ? "You can add people you've been in a room with." : "Couldn't add them. Check your connection.");
+  };
+  const invite = async () => {
+    if (!activeRoom) return;
+    setBusy(true);
+    setError(null);
+    const err = await useBudsStore.getState().invite(activeRoom.id, id);
+    setBusy(false);
+    if (err) setError(inviteErrorText(err));
+    else setInvitedTo(activeRoom.id);
+  };
+  const remove = () => {
+    void (async () => {
+      const ok = await useUiStore.getState().requestConfirm({
+        title: `Remove ${name ?? "this bud"}?`,
+        body: "You can add them again after another trip together.",
+        confirmLabel: "Remove",
+        destructive: true,
+      });
+      if (ok) void useBudsStore.getState().remove(id);
+    })();
+  };
 
   if (!name) {
     return (
@@ -52,7 +97,9 @@ export default function BudScreen() {
             {name}
           </Text>
           <Text style={ts.rowSub}>
-            {trips.length} {trips.length === 1 ? "trip" : "trips"} together
+            {[added ? "Bud" : null, `${trips.length} ${trips.length === 1 ? "trip" : "trips"} together`]
+              .filter(Boolean)
+              .join(" · ")}
           </Text>
         </View>
 
@@ -75,10 +122,43 @@ export default function BudScreen() {
             );
           })}
         </GroupedCard>
+
+        {added ? (
+          <GroupedCard style={styles.removeCard}>
+            <ListRow icon={icons.trash} title="Remove bud" destructive testID="bud-remove" onPress={remove} />
+          </GroupedCard>
+        ) : null}
+        <ErrorText>{error}</ErrorText>
       </ScrollView>
 
-      <StickyFooter summary={`Share the code with ${name} once it's made`}>
-        <Button label="New room" testID="bud-new-room" onPress={() => router.push("/create")} />
+      <StickyFooter
+        summary={
+          !added
+            ? `Add ${name} to invite them from any room`
+            : activeRoom
+              ? invitedTo === activeRoom.id
+                ? `It's on ${name}'s Home screen in Buds`
+                : null
+              : `Start a room, then invite ${name} from here`
+        }
+      >
+        {!added ? (
+          <Button label="Add as bud" busy={busy} testID="bud-add" onPress={() => void add()} />
+        ) : activeRoom ? (
+          <Button
+            label={invitedTo === activeRoom.id ? "Invited" : `Invite to ${activeRoom.name}`}
+            busy={busy}
+            disabled={invitedTo === activeRoom.id}
+            testID="bud-invite"
+            onPress={() => void invite()}
+          />
+        ) : null}
+        <Button
+          label="New room"
+          variant={added && !activeRoom ? "primary" : "ghost"}
+          testID="bud-new-room"
+          onPress={() => router.push("/create")}
+        />
       </StickyFooter>
     </Screen>
   );
@@ -90,4 +170,5 @@ const useStyles = makeStyles(() => ({
   ring: { borderWidth: 3, borderRadius: 50, padding: 3, marginBottom: space.xs },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.sm },
   centerSub: { textAlign: "center" },
+  removeCard: { marginTop: space.lg },
 }));

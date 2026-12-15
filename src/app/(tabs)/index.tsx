@@ -13,7 +13,9 @@ import { AppSymbol, icons } from "@/components/Symbol";
 import { ErrorText, Screen } from "@/components/ui";
 import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
+import { createHref } from "@/features/create/flows";
 import { IdeaCarousel, PrivacyRow } from "@/features/home/HomeSections";
+import { InvitesCard } from "@/features/home/InvitesCard";
 import { ideaCreateParams, type TripIdea } from "@/features/home/tripIdeas";
 import { PresetCircles } from "@/features/trips/PresetCircles";
 import { TabScrollView } from "@/features/nav/TabScrollView";
@@ -22,6 +24,7 @@ import { isTerminalJoinError, rejoinErrorMessage } from "@/lib/joinErrors";
 import { countdownLabel } from "@/lib/planned";
 import { TRIP_PRESETS, placeCreateParams, presetCreateParams, type TripPresetId } from "@/lib/tripPresets";
 import { roomsRpc } from "@/services/rpc/rooms";
+import { useBudsStore } from "@/stores/budsStore";
 import { usePlacesStore } from "@/stores/placesStore";
 import { usePlannedStore } from "@/stores/plannedStore";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -57,6 +60,7 @@ export default function HomeScreen() {
       void getActiveRoom().then(setActiveRoom);
       void usePlacesStore.getState().refresh();
       void usePlannedStore.getState().refresh();
+      void useBudsStore.getState().refreshInvites();
       setNowMs(Date.now());
     }, []),
   );
@@ -101,14 +105,15 @@ export default function HomeScreen() {
   const startFromPreset = (presetId: TripPresetId) => {
     const preset = TRIP_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
-    router.push({ pathname: "/create", params: presetCreateParams(preset, displayName) });
+    // Same location priming as every other way into a trip.
+    guardedPush(() => router.push(createHref(presetCreateParams(preset))));
   };
 
   const startFromIdea = (idea: TripIdea) =>
-    guardedPush(() => router.push({ pathname: "/create", params: ideaCreateParams(idea, displayName) }));
+    guardedPush(() => router.push(createHref(ideaCreateParams(idea, displayName))));
 
   const planToPlace = (place: { lat: number; lng: number; name: string }) =>
-    router.push({ pathname: "/create", params: placeCreateParams(place) });
+    router.push(createHref(placeCreateParams(place)));
 
   const rejoin = async () => {
     // Same double-tap guard as create/join: the RPC round-trip outlives the
@@ -202,6 +207,9 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        {/* Invites from buds sit right under the search: someone's waiting. */}
+        <InvitesCard />
+
         {/* One grouped card (Uber's recents block): the live room first,
         then recent places, then planned trips — one row anatomy. */}
         {hasGroup && (
@@ -218,11 +226,11 @@ export default function HomeScreen() {
                   </IconTile>
                 }
                 title={activeRoom.name}
-                sub={`Rejoin · ${activeRoom.role === "traveler" ? "Traveler" : "Spectator"}`}
+                sub={`Rejoin · ${activeRoom.host ? "Host" : activeRoom.role === "traveler" ? "Traveler" : "Spectator"}`}
                 chevron
                 divider={placeRows > 0}
                 a11yLabel={`Rejoin ${activeRoom.name}`}
-                a11yHint={`Code ${activeRoom.code}, joined as ${activeRoom.role}`}
+                a11yHint={`Code ${activeRoom.code}, ${activeRoom.host ? "you host it" : `joined as ${activeRoom.role}`}`}
                 testID="home-rejoin"
                 onPress={() => void rejoin()}
               />
@@ -298,12 +306,7 @@ export default function HomeScreen() {
               a11yHint: "Start a room that only shares your location",
               testID: "home-share-live",
               onPress: () =>
-                guardedPush(() =>
-                  router.push({
-                    pathname: "/create",
-                    params: { mode: "solo", limit: "10", duration: "4" },
-                  }),
-                ),
+                guardedPush(() => router.push(createHref({ mode: "solo" }))),
             },
           ]}
         />

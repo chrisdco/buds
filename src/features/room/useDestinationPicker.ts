@@ -52,6 +52,8 @@ export function useDestinationPicker(args: {
   membersMap: Record<string, MemberLive>;
   strategy: ModeStrategy;
   isHost: boolean;
+  /** Event rooms: a confirmed pick is added to the itinerary instead. */
+  eventStops?: boolean;
   cameraRef: RefObject<CameraRef | null>;
   mapRef: RefObject<MapRef | null>;
   detent: SheetDetent;
@@ -198,6 +200,18 @@ export function useDestinationPicker(args: {
   const confirm = () => {
     if (!room || !myUserId || !adjust) return;
     const { lat, lng, label } = adjust;
+    if (args.eventStops) {
+      if (isNullIsland(lat, lng)) return;
+      void roomsRpc.addEventStop(room.id, { lat, lng, label }).then((r) => {
+        useUiStore.getState().pushAlerts([
+          r.ok
+            ? { id: "event-add", severity: "info", title: `Added ${label} to the itinerary` }
+            : { id: "event-add-err", severity: "warn", title: "Couldn't add the stop" },
+        ]);
+      });
+      end();
+      return;
+    }
     const roomLevel = strategy.destinationPolicy === "room";
     const save = () => {
       if (roomLevel) {
@@ -240,5 +254,21 @@ export function useDestinationPicker(args: {
     })();
   };
 
-  return { adjust, onLongPress, onRegionChange, confirm, cancel: end };
+  // "Regroup here": the pin becomes a stop in front of the destination
+  // (modes/stop.ts) instead of replacing it. Host or Convoy leader only;
+  // set_stop() checks too.
+  const regroup = () => {
+    if (!room || !adjust) return;
+    const { lat, lng } = adjust;
+    const label = adjust.label === "Destination" || adjust.label === "Meet point" ? "Regroup" : adjust.label;
+    if (isNullIsland(lat, lng)) return;
+    void roomsRpc.setStop(room.id, lat, lng, label).then((r) => {
+      if (!r.ok) {
+        useUiStore.getState().pushAlerts([{ id: "stop-err", severity: "warn", title: "Couldn't set the regroup stop" }]);
+      }
+    });
+    end();
+  };
+
+  return { adjust, onLongPress, onRegionChange, confirm, regroup, cancel: end };
 }

@@ -1,6 +1,6 @@
 import * as Linking from "expo-linking";
 import { useState } from "react";
-import { Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, Share, Switch, Text, View } from "react-native";
 
 import { GroupedCard, IconTile, ListRow, NavHeader, SectionHeader, SelectableRow } from "@/components/layout";
 import { PeepAvatar } from "@/components/PeepAvatar";
@@ -9,6 +9,7 @@ import { Button, Chip, ErrorText, Screen } from "@/components/ui";
 import { colorForUser, space } from "@/constants/theme";
 
 import { extendedExpiryIso } from "@/lib/expiry";
+import { watchMessage } from "@/lib/invite";
 import { MODE_OPTIONS } from "@/modes/modeOptions";
 import { requestBatteryOptimizationExemption } from "@/services/location/battery";
 import { stopBackgroundUpdates } from "@/services/location/backgroundTask";
@@ -56,12 +57,14 @@ export default function RoomSettingsScreen() {
   const destRoom = useRoomStore((s) => s.destRoom);
   const destByMember = useRoomStore((s) => s.destByMember);
   const membersMap = useMembersStore((s) => s.members);
+  const viewers = Object.values(useMembersStore((s) => s.viewers));
   const myUserId = useSessionStore((s) => s.userId);
   const backgroundSharing = useSessionStore((s) => s.backgroundSharing);
   const [error, setError] = useState<string | null>(null);
 
   if (!room) return null;
   const isHost = room.host_id === myUserId;
+  const webView = room.settings?.web_view === true;
   const me = myUserId ? membersMap[myUserId] : undefined;
   const members = Object.values(membersMap);
   const travelers = members.filter((m) => m.role === "traveler");
@@ -256,8 +259,70 @@ export default function RoomSettingsScreen() {
                 onValueChange={(locked) => void guard(() => roomsRpc.lockRoom(room.id, locked))}
               />
             }
+            divider
           />
+          {/* Web viewer: people without Buds watch in a browser. Off by
+          default; turning it off drops everyone watching (0017). */}
+          <ListRow
+            title="Watch in a browser"
+            sub={
+              webView
+                ? "Anyone with the watch link can see the map. They don't share."
+                : "For people without Buds, like iPhone friends"
+            }
+            divider={webView}
+            trailing={
+              <Toggle
+                value={webView}
+                disabled={!isHost}
+                label="Let people watch in a browser"
+                testID="settings-web-view"
+                onValueChange={(on) =>
+                  void guard(() => roomsRpc.setMode(room.id, room.mode, { web_view: on }))
+                }
+              />
+            }
+          />
+          {webView && (
+            <ListRow
+              icon={icons.share}
+              title="Share watch link"
+              sub="Ends with the trip"
+              testID="settings-share-watch"
+              onPress={() => void Share.share({ message: watchMessage(room) })}
+            />
+          )}
         </GroupedCard>
+
+        {viewers.length > 0 && (
+          <>
+            <SectionHeader title={`Watching in a browser · ${viewers.length}`} />
+            <GroupedCard>
+              {viewers.map((v, i) => (
+                <ListRow
+                  key={v.userId}
+                  icon={icons.globe}
+                  title={v.name}
+                  sub="Sees the map, doesn't share"
+                  divider={i < viewers.length - 1}
+                  trailing={
+                    isHost ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Stop ${v.name} watching`}
+                        testID={`settings-kick-${v.userId}`}
+                        hitSlop={12}
+                        onPress={() => kick(v.userId, v.name)}
+                      >
+                        <Text style={styles.kick}>Remove</Text>
+                      </Pressable>
+                    ) : undefined
+                  }
+                />
+              ))}
+            </GroupedCard>
+          </>
+        )}
 
         {/* Expiry is visible to everyone; only the host can change it. */}
         <SectionHeader title="Expiry" />
@@ -318,7 +383,11 @@ export default function RoomSettingsScreen() {
               key={m.userId}
               title={m.name}
               sub={
-                [m.userId === room.host_id ? "Host" : null, m.role === "spectator" ? "Spectator" : null]
+                [
+                  m.userId === room.host_id ? "Host" : null,
+                  m.isCohost ? "Co-host" : null,
+                  m.role === "spectator" ? "Spectator" : null,
+                ]
                   .filter(Boolean)
                   .join(" · ") || null
               }
@@ -330,15 +399,29 @@ export default function RoomSettingsScreen() {
               }
               trailing={
                 isHost && m.userId !== myUserId ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${m.name} from the room`}
-                    testID={`settings-kick-${m.userId}`}
-                    hitSlop={12}
-                    onPress={() => kick(m.userId, m.name)}
-                  >
-                    <Text style={styles.kick}>Remove</Text>
-                  </Pressable>
+                  <View style={styles.memberActions}>
+                    {/* Event rooms: co-hosts run the itinerary with you. */}
+                    {room.kind === "event" && m.role === "traveler" && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={m.isCohost ? `Remove ${m.name} as co-host` : `Make ${m.name} a co-host`}
+                        testID={`settings-cohost-${m.userId}`}
+                        hitSlop={12}
+                        onPress={() => void guard(() => roomsRpc.setCohost(room.id, m.userId, !m.isCohost))}
+                      >
+                        <Text style={styles.cohost}>{m.isCohost ? "Not co-host" : "Co-host"}</Text>
+                      </Pressable>
+                    )}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${m.name} from the room`}
+                      testID={`settings-kick-${m.userId}`}
+                      hitSlop={12}
+                      onPress={() => kick(m.userId, m.name)}
+                    >
+                      <Text style={styles.kick}>Remove</Text>
+                    </Pressable>
+                  </View>
                 ) : undefined
               }
             />
@@ -365,6 +448,8 @@ const useStyles = makeStyles((colors, ts) => ({
   // Member hue as a ring: wayfinding color ties the row to the map marker.
   avatarRing: { borderWidth: 2, borderRadius: 22, padding: 2 },
   kick: { ...ts.meta, color: colors.danger, padding: 4 },
+  cohost: { ...ts.meta, color: colors.text, padding: 4 },
+  memberActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   end: { marginTop: space.lg },
   bottom: { height: space.xl },
 }));

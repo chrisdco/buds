@@ -36,7 +36,8 @@ export interface EffectiveDest {
   lat: number;
   lng: number;
   label: string;
-  kind: "room" | "personal" | "leader";
+  /** "stop": a regroup stop in front of the destination (modes/stop.ts). */
+  kind: "room" | "personal" | "leader" | "stop";
 }
 
 export interface MemberInsight {

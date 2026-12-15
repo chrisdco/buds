@@ -10,7 +10,7 @@ import { Button, ErrorText, Screen, TextField } from "@/components/ui";
 import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 
-import { setActiveRoom } from "@/lib/activeRoom";
+import { activeRefFrom, setActiveRoom } from "@/lib/activeRoom";
 import { CODE_LENGTH, normalizeCode, parseInviteCode } from "@/lib/ids";
 import { joinErrorMessage } from "@/lib/joinErrors";
 import { roomsRpc } from "@/services/rpc/rooms";
@@ -70,12 +70,7 @@ export default function JoinRoomScreen() {
         setError(result.error);
         return;
       }
-      setActiveRoom({
-        id: result.room.id,
-        code: result.room.code,
-        name: result.room.name,
-        role: result.member.role,
-      });
+      setActiveRoom(activeRefFrom(result.room, result.member));
       router.replace(`/room/${result.room.id}`);
     } finally {
       busyRef.current = false;

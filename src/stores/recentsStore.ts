@@ -5,6 +5,7 @@ import {
   removeRecentRoom,
   type ActiveRoomRef,
 } from "@/lib/activeRoom";
+import { removeTrack } from "@/lib/tripTrack";
 
 // Recent-trips list, resident in memory: loaded once at startup (root
 // layout) instead of per focus. Tab screens therefore paint rows on first
@@ -34,6 +35,7 @@ export const useRecentsStore = create<RecentsState>()((set, get) => ({
 
   remove: async (id: string) => {
     await removeRecentRoom(id);
+    void removeTrack(id);
     set({ recents: (get().recents ?? []).filter((r) => r.id !== id) });
   },
 }));

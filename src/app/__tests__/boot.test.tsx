@@ -69,10 +69,14 @@ it("creates a room and lands on its map", async () => {
   // Location consent already given (its prompt is a native sheet).
   useSessionStore.setState({ primedLocation: true });
   await fireEvent.press(screen.getByTestId("home-create"));
-  expect(await screen.findByText("Choose a mode")).toBeTruthy();
+  expect(await screen.findByText("What's the plan?")).toBeTruthy();
+  await fireEvent.press(screen.getByTestId("create-mode-converge"));
+  expect(await screen.findByText("Where are you meeting?")).toBeTruthy();
   await fireEvent.changeText(screen.getByTestId("create-your-name"), "Maestro");
   await fireEvent.press(screen.getByTestId("create-submit"));
   expect(create).toHaveBeenCalledWith(expect.objectContaining({ displayName: "Maestro" }));
+  // The room opens its invite once its snapshot loads (?invite=1); with no
+  // backend here it stays on the map.
   expect(app.getPathname()).toBe("/room/r1");
   // The room screen mounted: map chrome plus the sheet's header actions.
   expect(await screen.findByTestId("room-invite")).toBeTruthy();

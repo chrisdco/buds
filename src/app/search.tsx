@@ -13,6 +13,7 @@ import { fontFamily } from "@/constants/fonts";
 import { formatDistanceM } from "@/lib/geo";
 import { recentsWithDistance } from "@/lib/placeCategories";
 import { destCreateParams } from "@/lib/tripPresets";
+import { createHref } from "@/features/create/flows";
 import { planTimeError, whenLabel } from "@/lib/planned";
 import { WhenPicker } from "@/features/planned/WhenPicker";
 import type { PlaceRef } from "@/lib/places";
@@ -49,6 +50,11 @@ export default function PlanTripScreen() {
   // ?save=home|work (from Profile): open straight into "pick a place to
   // save", and return once it's saved.
   const saveParam = Array.isArray(rawParams.save) ? rawParams.save[0] : rawParams.save;
+  // ?pick=1 (from a create flow's "Where are you meeting?"): hand the place
+  // back to that screen instead of starting a new trip.
+  const pickOnly = (Array.isArray(rawParams.pick) ? rawParams.pick[0] : rawParams.pick) === "1";
+  // The flow's own question ("Where are you headed?"), so the header matches.
+  const pickTitle = (Array.isArray(rawParams.title) ? rawParams.title[0] : rawParams.title)?.slice(0, 40);
   const saveOnly = saveParam === "home" || saveParam === "work" ? saveParam : null;
   const [saveSlot, setSaveSlot] = useState<"home" | "work" | null>(saveOnly);
   const [later, setLater] = useState(whenParam === "later");
@@ -146,6 +152,11 @@ export default function PlanTripScreen() {
       return;
     }
     void usePlacesStore.getState().addRecent(ref);
+    if (pickOnly) {
+      useUiStore.getState().setCreatePick({ lat: place.lat, lng: place.lng, label: place.name.slice(0, 80) });
+      router.back();
+      return;
+    }
     if (later) {
       // Later: save a planned trip + reminder, back to Home's countdown.
       const atMs = laterAt;
@@ -175,16 +186,13 @@ export default function PlanTripScreen() {
       })();
       return;
     }
-    router.push({
-      pathname: "/create",
-      params: {
+    router.push(
+      createHref({
         mode: "converge",
-        limit: "10",
-        duration: "12",
-        name: `${place.name.slice(0, 60)}`,
+        name: place.name.slice(0, 60),
         ...destCreateParams({ lat: place.lat, lng: place.lng, label: place.name }),
-      },
-    });
+      }),
+    );
   };
 
   const pickSaved = (ref: PlaceRef) => pick({ ...ref, id: `saved-${ref.lat}-${ref.lng}`, distanceM: null });
@@ -201,10 +209,10 @@ export default function PlanTripScreen() {
 
   return (
     <Screen>
-      <NavHeader title="Plan your trip" />
+      <NavHeader title={pickOnly ? (pickTitle || "Choose a place") : "Plan your trip"} />
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Uber "Pick-up now ▾": one chip that opens the time choices. */}
-        <View style={styles.whenRow}>
+        {!pickOnly && <View style={styles.whenRow}>
           <Pressable
             style={({ pressed }) => [styles.whenChip, pressed && styles.pressed]}
             accessibilityRole="button"
@@ -223,7 +231,7 @@ export default function PlanTripScreen() {
               tintColor={colors.text}
             />
           </Pressable>
-        </View>
+        </View>}
         {whenOpen && (
           <View style={styles.slotRow}>
             <Chip
@@ -414,14 +422,14 @@ export default function PlanTripScreen() {
             setRetryNonce((n) => n + 1);
           }}
         />
-        <ListRow
+        {!pickOnly && <ListRow
           leading={<IconTile icon={icons.pin} round />}
           title="Set location on map"
           sub="Starts a room — then long-press the map"
           a11yLabel="Create a room first, then place the pin on the map"
           testID="plan-map"
-          onPress={() => router.push("/create")}
-        />
+          onPress={() => router.push(createHref({ mode: "converge" }))}
+        />}
         <View style={{ height: space.xl }} />
       </ScrollView>
     </Screen>

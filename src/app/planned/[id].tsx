@@ -7,6 +7,7 @@ import { AppSymbol, icons } from "@/components/Symbol";
 import { Button, Screen } from "@/components/ui";
 import { space } from "@/constants/theme";
 
+import { createHref } from "@/features/create/flows";
 import { countdownLabel, whenLabel } from "@/lib/planned";
 import { WhenPicker } from "@/features/planned/WhenPicker";
 import { placeCreateParams } from "@/lib/tripPresets";
@@ -58,7 +59,7 @@ export default function PlannedTripScreen() {
   const startNow = () => {
     // The room replaces the plan; its reminder would only nag afterwards.
     void usePlannedStore.getState().cancel(trip.id);
-    router.replace({ pathname: "/create", params: placeCreateParams(trip.place) });
+    router.replace(createHref(placeCreateParams(trip.place)));
   };
 
   return (

@@ -3,10 +3,12 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Location from "expo-location";
 import * as Linking from "expo-linking";
 import { useEffect, useRef, useState } from "react";
-import { Alert, AppState } from "react-native";
+import { AppState } from "react-native";
 
 import { startRoomSession } from "@/features/room/session/roomSession";
-import { clearActiveRoom } from "@/lib/activeRoom";
+import { clearActiveRoom, finishTrip } from "@/lib/activeRoom";
+import { roomExitMessage } from "@/lib/roomExit";
+import { flushTracks } from "@/lib/tripTrack";
 import {
   startBackgroundUpdates,
   stopBackgroundUpdates,
@@ -25,16 +27,11 @@ import {
 } from "@/services/realtime/roomChannel";
 import { resetRouteManager } from "@/services/routing/routeManager";
 import { useMembersStore } from "@/stores/membersStore";
+import { useRecentsStore } from "@/stores/recentsStore";
 import { useRoomStore } from "@/stores/roomStore";
 import { useSessionStore } from "@/stores/sessionStore";
-import { useUiStore } from "@/stores/uiStore";
+import { showNotice, useUiStore } from "@/stores/uiStore";
 import { useColors } from "@/theme";
-
-const EXIT_MESSAGES = {
-  ended: "This room has ended.",
-  kicked: "The host removed you from this room.",
-  not_member: "You're no longer a member of this room.",
-} as const;
 
 // Location problems we've already explained, per room ("<id>:fg" etc.).
 // The room reconnects often (network flaps, app switches); each reconnect
@@ -197,9 +194,36 @@ export default function RoomLayout() {
     void stopBackgroundUpdates();
     pipelineRunning.current = false;
     clearActiveRoom();
-    // You just ended it yourself: the screen change says enough.
     const endedByMe = exitReason === "ended" && useRoomStore.getState().endingRoomId === id;
-    if (!endedByMe) Alert.alert("Room closed", EXIT_MESSAGES[exitReason]);
+    const room = useRoomStore.getState().room;
+    const members = useMembersStore.getState().members;
+    const hostName = room ? (members[room.host_id]?.name ?? null) : null;
+    const msg = roomExitMessage(exitReason, room, useSessionStore.getState().userId, hostName, Date.now());
+
+    if (exitReason === "ended") {
+      // The trip is over: land on its recap. Arrivals are read now, before
+      // the channel teardown clears the members.
+      const arrivals: Record<string, number> = {};
+      for (const m of Object.values(members)) {
+        const ms = m.arrivedAt ? Date.parse(m.arrivedAt) : NaN;
+        if (Number.isFinite(ms)) arrivals[m.userId] = ms;
+      }
+      const title = endedByMe ? "Trip ended" : msg.title === "Room closed" ? "Trip over" : msg.title;
+      const body = endedByMe ? "" : msg.title === "Room closed" ? "The host ended this trip." : msg.body;
+      void (async () => {
+        await Promise.all([finishTrip(id, Date.now(), arrivals), flushTracks()]);
+        await useRecentsStore.getState().refresh();
+        if (useRecentsStore.getState().recents?.some((r) => r.id === id)) {
+          router.replace({ pathname: "/trip/[id]", params: { id, endTitle: title, endBody: body } });
+        } else {
+          if (!endedByMe) void showNotice(msg.title, msg.body, { keepOnReset: true });
+          router.replace("/");
+        }
+      })();
+      return;
+    }
+    // Shown as you leave: it must outlast the room's UI reset.
+    void showNotice(msg.title, msg.body, { keepOnReset: true });
     router.replace("/");
   }, [exitReason, router, id]);
 

@@ -15,6 +15,8 @@ export interface ActiveRoomRef {
   code: string;
   name: string;
   role: MemberRole;
+  /** You host this room (rejoin card says Host). Older refs lack it. */
+  host?: boolean;
   // Trip details, filled from the room snapshot each time it loads (see
   // recordRoomVisit). Optional: refs saved by older builds lack them.
   mode?: RoomMode;
@@ -26,6 +28,29 @@ export interface ActiveRoomRef {
   buds?: { userId: string; name: string }[];
   /** Last time this device had the room open, ms epoch. */
   lastAtMs?: number;
+  /** Trip recap: when the room started and ended (ms epoch). */
+  startedAtMs?: number;
+  endedAtMs?: number;
+  /** Trip recap: when each person arrived (you included), ms epoch by userId. */
+  arrivals?: Record<string, number>;
+}
+
+function parseMs(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** Pure: arrivals so far plus any new ones (first arrival wins). */
+export function mergeArrivals(
+  prev: Record<string, number> | undefined,
+  next: Record<string, number>,
+): Record<string, number> | undefined {
+  const out = { ...prev };
+  for (const [userId, ms] of Object.entries(next)) {
+    if (out[userId] == null && Number.isFinite(ms)) out[userId] = ms;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 /**
@@ -48,11 +73,24 @@ export function mergeVisit(
     ...ref,
     name: snap.room.name,
     mode: snap.room.mode,
+    // Hosting can move (auto-promote, transfer): the snapshot is current.
+    host: myUserId ? snap.room.host_id === myUserId : ref.host,
     destLabel: roomDest?.label ?? null,
     destLat: roomDest?.lat ?? null,
     destLng: roomDest?.lng ?? null,
     buds,
     lastAtMs: nowMs,
+    startedAtMs: parseMs(snap.room.created_at) ?? ref.startedAtMs,
+    endedAtMs: parseMs(snap.room.ended_at) ?? ref.endedAtMs,
+    arrivals: mergeArrivals(
+      ref.arrivals,
+      Object.fromEntries(
+        snap.members.flatMap((m) => {
+          const ms = parseMs(m.arrived_at);
+          return ms == null ? [] : [[m.user_id, ms]];
+        }),
+      ),
+    ),
   };
 }
 
@@ -63,6 +101,14 @@ export async function getActiveRoom(): Promise<ActiveRoomRef | null> {
   } catch {
     return null;
   }
+}
+
+/** The ref for a room you just created or joined, from the RPC result. */
+export function activeRefFrom(
+  room: { id: string; code: string; name: string; host_id: string },
+  member: { user_id: string; role: MemberRole },
+): ActiveRoomRef {
+  return { id: room.id, code: room.code, name: room.name, role: member.role, host: room.host_id === member.user_id };
 }
 
 export function setActiveRoom(ref: ActiveRoomRef): void {
@@ -126,6 +172,23 @@ export async function recordRoomVisit(snap: SnapshotPayload, myUserId: string | 
     const i = recents.findIndex((r) => r.id === snap.room.id);
     if (i < 0) return;
     recents[i] = mergeVisit(recents[i], snap, myUserId, Date.now());
+    await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
+  } catch {
+    // History is convenience only.
+  }
+}
+
+/**
+ * Trip over: stamps the end time and the arrivals seen live (the last
+ * snapshot can predate them), so the recap has the whole story.
+ */
+export async function finishTrip(id: string, endedAtMs: number, arrivals: Record<string, number>): Promise<void> {
+  try {
+    const recents = await getRecentRooms();
+    const i = recents.findIndex((r) => r.id === id);
+    if (i < 0) return;
+    const ref = recents[i];
+    recents[i] = { ...ref, endedAtMs: ref.endedAtMs ?? endedAtMs, arrivals: mergeArrivals(ref.arrivals, arrivals) };
     await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
   } catch {
     // History is convenience only.

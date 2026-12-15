@@ -1,6 +1,6 @@
 import type { CameraRef, MapRef } from "@maplibre/maplibre-react-native";
 import * as Clipboard from "expo-clipboard";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { clearActiveRoom } from "@/lib/activeRoom";
 import { expiryInfo } from "@/lib/expiry";
 import { haversineMeters } from "@/lib/geo";
-import { LoadingView } from "@/components/ui";
+import { Button, LoadingView } from "@/components/ui";
 import { colorForUser } from "@/constants/theme";
 import { DestinationMarkers } from "@/features/map/DestinationMarkers";
 import { LensChips } from "@/features/map/LensChips";
@@ -37,11 +37,22 @@ import {
   primaryAction,
 } from "@/features/room/RoomSheetContent";
 import { useRoomScreenStyles } from "@/features/room/roomScreenStyles";
+import { carGroups, carMarkerLabels, hiddenPassengerIds, myCar } from "@/features/event/cars";
+import { useVariant } from "@/lib/variants";
+import { canManageEvent, eventState, stopCountLabel } from "@/features/event/itinerary";
+import { pauseForLeg } from "@/features/event/legPause";
+import { canPauseForLeg, legPlan, legPlanLabel } from "@/features/event/schedule";
+import { useLegReminder } from "@/features/event/useLegReminder";
+import { PlanPill, TripContext, type ContextChip } from "@/features/room/TripContext";
 import { SosBanner } from "@/features/room/SosBanner";
 import { Toasts } from "@/features/room/Toasts";
 import { useDestinationPicker } from "@/features/room/useDestinationPicker";
 import { useRoomCamera } from "@/features/room/useRoomCamera";
 import { useRoomSos } from "@/features/room/useRoomSos";
+import { useRoomStatus } from "@/features/room/useRoomStatus";
+import { StatusSheet } from "@/features/room/StatusSheet";
+import { isHelpKind, statusLabel } from "@/features/room/statuses";
+import { useWatchAsks } from "@/features/room/useWatchAsks";
 import {
   assignTiers,
   effectiveLens,
@@ -56,6 +67,7 @@ import {
 import { modeRegistry } from "@/modes/registry";
 import { lateUserIds } from "@/modes/routeSignals";
 import { travelers } from "@/modes/shared";
+import { arrivalRadiusM, canRegroup, isAtStop, parseStop, routeTargetFor, stopProgress } from "@/modes/stop";
 import { DEFAULT_ARRIVAL_RADIUS_M, type CameraTarget, type ClientSnapshot } from "@/modes/types";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { formatAgo, useMembersStore } from "@/stores/membersStore";
@@ -100,7 +112,37 @@ export default function RoomScreen() {
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const members = useMemo(() => Object.values(membersMap), [membersMap]);
-  const positioned = useMemo(() => members.filter((m) => m.pos), [members]);
+  // Event cars (E3): a car shows once, as its driver, when the driver shares.
+  const roomCars = room?.cars;
+  // Keyed on the car fields only: positions tick every few seconds and
+  // shouldn't rebuild the marker labels.
+  const carKey = roomCars
+    ? members.map((m) => `${m.userId}:${m.carId ?? ""}:${m.carRole ?? ""}:${m.sharing ? 1 : 0}:${m.role}`).join("|")
+    : "";
+  const cars = useMemo(
+    () => carGroups({ cars: roomCars }, members),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [roomCars, carKey],
+  );
+  // Variants (docs/design-variants.md): one marker per car or everyone on
+  // the map; riders grouped by car in the expanded sheet, or one list.
+  const carsMap = useVariant("carsMap", myUserId);
+  const carsSheet = useVariant("carsSheet", myUserId);
+  const sheetGroups = useMemo(
+    () =>
+      carsSheet === "grouped" && cars.length > 0
+        ? cars.map((c) => ({
+            key: c.id,
+            title: c.driver ? `${c.name} · ${c.driver.name} driving` : c.name,
+            userIds: c.riders.map((m) => m.userId),
+          }))
+        : null,
+    [cars, carsSheet],
+  );
+  const positioned = useMemo(() => {
+    const hidden = carsMap === "perCar" ? hiddenPassengerIds(cars) : new Set<string>();
+    return members.filter((m) => m.pos && !hidden.has(m.userId));
+  }, [members, cars, carsMap]);
   const isHost = room != null && room.host_id === myUserId;
   const strategy = modeRegistry[room?.mode ?? "solo"];
   const me = myUserId ? membersMap[myUserId] : undefined;
@@ -204,7 +246,7 @@ export default function RoomScreen() {
     const out: PendingRoute[] = [];
     for (const m of travelers(snap)) {
       if (!m.pos || m.arrivedAt != null || routes[m.userId] || (tiers[m.userId] ?? "hidden") === "hidden") continue;
-      const dest = strategy.effectiveDestinationFor(snap, m.userId);
+      const dest = routeTargetFor(strategy, snap, m.userId);
       if (dest) out.push({ userId: m.userId, from: [m.pos.lng, m.pos.lat], to: [dest.lng, dest.lat] });
     }
     return out.length ? out : NO_PENDING;
@@ -250,6 +292,12 @@ export default function RoomScreen() {
     () => (snap && myUserId ? strategy.effectiveDestinationFor(snap, myUserId) : null),
     [snap, strategy, myUserId],
   );
+  // Where I'm heading right now: a regroup stop comes before the
+  // destination (routes and Navigate); arrival still means the destination.
+  const myTarget = useMemo(
+    () => (snap && myUserId ? routeTargetFor(strategy, snap, myUserId) : null),
+    [snap, strategy, myUserId],
+  );
   // Uber-style trip progress + Life360-style manual check-in.
   const tripProgress = useMemo(() => {
     if (!snap) return null;
@@ -265,13 +313,24 @@ export default function RoomScreen() {
     return () => clearInterval(timer);
   }, []);
 
+  // Event rooms (E1): the itinerary, and whether I can run it (host or co-host).
+  const roomKind = room?.kind;
+  const itinerary = room?.itinerary;
+  const stopIdx = room?.current_stop_idx;
+  const event = useMemo(
+    () => eventState({ kind: roomKind, itinerary, current_stop_idx: stopIdx }),
+    [roomKind, itinerary, stopIdx],
+  );
+  const isManager = event != null && canManageEvent(room, myUserId, membersMap);
   const picker = useDestinationPicker({
     room,
     myUserId,
     myMemberId,
     membersMap,
     strategy,
-    isHost,
+    // In an event, co-hosts pick places too, and a pick becomes a stop.
+    isHost: isHost || isManager,
+    eventStops: event != null,
     cameraRef,
     mapRef,
     detent,
@@ -295,12 +354,12 @@ export default function RoomScreen() {
   // a bud's live position. Targets are keyed on their numbers so a members
   // tick that doesn't move them doesn't re-run guidance.
   const navMember = nav?.kind === "member" ? membersMap[nav.userId] : undefined;
-  const tLat = nav?.kind === "dest" ? myDest?.lat : navMember?.pos?.lat;
-  const tLng = nav?.kind === "dest" ? myDest?.lng : navMember?.pos?.lng;
+  const tLat = nav?.kind === "dest" ? myTarget?.lat : navMember?.pos?.lat;
+  const tLng = nav?.kind === "dest" ? myTarget?.lng : navMember?.pos?.lng;
   const tLabel =
     nav?.kind === "dest"
-      ? myDest && myDest.kind !== "leader"
-        ? (myDest.label ?? "your destination")
+      ? myTarget && myTarget.kind !== "leader"
+        ? (myTarget.label ?? "your destination")
         : "the leader"
       : (navMember?.name ?? "");
   const navTarget = useMemo<GuidanceTarget | null>(
@@ -341,6 +400,24 @@ export default function RoomScreen() {
     [startNav, myUserId],
   );
   const sos = useRoomSos({ roomId: room?.id, myUserId, isTraveler, membersMap, nowMs });
+  const quick = useRoomStatus({ roomId: room?.id, myUserId, isTraveler, membersMap, nowMs });
+  const [statusOpen, setStatusOpen] = useState(false);
+  // Statuses on the map faces, keyed on their labels so a members tick that
+  // doesn't change one doesn't rebuild every marker.
+  const statusKey = Object.entries(quick.byUser)
+    .map(([uid, st]) => `${uid}:${st.k}:${st.mins ?? ""}:${st.text ?? ""}`)
+    .sort()
+    .join("|");
+  const markerStatuses = useMemo(() => {
+    const out: Record<string, { label: string; help: boolean }> = {};
+    // The car's name and head count on its driver; a status wins the slot.
+    if (carsMap === "perCar") {
+      for (const [uid, label] of Object.entries(carMarkerLabels(cars))) out[uid] = { label, help: false };
+    }
+    for (const [uid, st] of Object.entries(quick.byUser)) out[uid] = { label: statusLabel(st), help: isHelpKind(st.k) };
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusKey, cars, carsMap]);
 
   const canCheckIn =
     room != null &&
@@ -449,6 +526,18 @@ export default function RoomScreen() {
   const onInvite = useCallback(() => {
     if (room) router.push(`/room/${room.id}/invite`);
   }, [room, router]);
+  // Fresh from create (?invite=1): open the invite once the room has loaded,
+  // so the host shares it while still holding the phone. Once per room: the
+  // param stays on the route, and coming back must not reopen it.
+  const { id: routeId, invite } = useLocalSearchParams<{ id: string; invite?: string }>();
+  const invitedFor = useRef<string | null>(null);
+  useWatchAsks();
+  useEffect(() => {
+    // The store can still hold the last room for a moment: wait for this one.
+    if (invite !== "1" || !room || room.id !== routeId || invitedFor.current === room.id) return;
+    invitedFor.current = room.id;
+    router.push(`/room/${room.id}/invite`);
+  }, [invite, room, routeId, router]);
   const onSettings = useCallback(() => {
     if (room) router.push(`/room/${room.id}/settings`);
   }, [room, router]);
@@ -463,8 +552,118 @@ export default function RoomScreen() {
     router.push(`/room/${room.id}/dest-search`);
   };
   const onNavigateToDest = useCallback(() => {
-    if (myDest) startNav({ kind: "dest" });
-  }, [myDest, startNav]);
+    if (myTarget) startNav({ kind: "dest" });
+  }, [myTarget, startNav]);
+
+  // Regroup stop (docs/next-features.md §2): banner for everyone, Continue
+  // for the host or Convoy leader. "At the stop" is worked out here, like
+  // arrival, and nothing is stored.
+  // Parsed once per room change: the memoized map markers take it as a prop.
+  const rawStop = room?.stop;
+  const stop = useMemo(() => parseStop(rawStop), [rawStop]);
+  const stopRadiusM = arrivalRadiusM(room);
+  const stopInfo = stop ? stopProgress(travelerList, stop, stopRadiusM) : null;
+  const meAtStop = stop != null && me != null && isAtStop(me, stop, stopRadiusM);
+  const mayRegroup = canRegroup(room, myUserId) || isManager;
+  // Schedule (E2): leave-by for the leg ahead, its reminder, and pausing
+  // sharing while waiting at a stop. Minute steps: no churn per tick.
+  const minute = Math.floor(nowMs / 60_000);
+  const myEtaS = myUserId ? (routes[myUserId]?.durationS ?? null) : null;
+  const myArrived = me?.arrivedAt != null;
+  const plan = useMemo(
+    () =>
+      event && isTraveler
+        ? legPlan({ event, arrived: myArrived, routeEtaS: myEtaS, me: me?.pos ?? null, nowMs: minute * 60_000 })
+        : null,
+    // me.pos changes per tick; a minute's movement doesn't move leave-by.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [event, isTraveler, myArrived, myEtaS, minute],
+  );
+  useLegReminder(plan, minute * 60_000);
+  const offerPause =
+    event != null &&
+    room != null &&
+    canPauseForLeg({ event, arrived: myArrived, sharing: me?.sharing === true, plan, nowMs: minute * 60_000 });
+  const openItinerary = useCallback(() => {
+    if (room) router.push(`/room/${room.id}/itinerary`);
+  }, [room, router]);
+  const nextStop = useCallback(() => {
+    if (!room || !event?.next) return;
+    const { idx, next } = event;
+    void (async () => {
+      const ok = await useUiStore.getState().requestConfirm({
+        title: `Move on to ${next.label}?`,
+        body: "Everyone's route switches to the next stop.",
+        confirmLabel: "Next stop",
+        destructive: false,
+      });
+      if (!ok) return;
+      const r = await roomsRpc.nextEventStop(room.id, idx);
+      if (!r.ok && r.error !== "stale") {
+        useUiStore.getState().pushAlerts([{ id: "event-next-err", severity: "warn", title: "Couldn't move on" }]);
+      }
+    })();
+  }, [room, event]);
+  const continueTrip = useCallback(() => {
+    if (!room) return;
+    void roomsRpc.clearStop(room.id).then((r) => {
+      if (!r.ok) useUiStore.getState().pushAlerts([{ id: "stop-err", severity: "warn", title: "Couldn't continue" }]);
+    });
+  }, [room]);
+
+  // Trip context (design option B): what the group is doing now, in the
+  // sheet's peek, with quiet secondary chips. The pinned button carries the
+  // main action; only the event's plan pill floats over the map.
+  const tripContext = (() => {
+    const chips: ContextChip[] = [];
+    const count = meAtStop
+      ? "You're here"
+      : stopInfo && stopInfo.total > 1
+        ? stopInfo.here.length >= stopInfo.total
+          ? "Everyone's here"
+          : `${stopInfo.here.length} of ${stopInfo.total} there`
+        : null;
+    if (stop && !meAtStop && isTraveler && me?.arrivedAt == null && !guide.active) {
+      chips.push({ label: "Navigate", testID: "context-navigate", onPress: onNavigateToDest });
+    }
+    if (event && room && (cars.length > 0 || isManager)) {
+      const car = myCar(cars, myUserId);
+      chips.push({
+        label: car ? `Your car: ${car.name}` : cars.length > 0 ? "Pick a car" : "Cars",
+        testID: "context-cars",
+        onPress: () => router.push(`/room/${room.id}/cars`),
+      });
+    }
+    if (offerPause && room && event) {
+      chips.push({ label: "Pause sharing", testID: "context-pause", onPress: () => pauseForLeg(room.id, event.idx) });
+    }
+    if (event?.current) {
+      const then = event.next ? `then ${event.next.label}` : "last stop";
+      return {
+        kicker: stop ? [`Regroup at ${stop.label}`, count].filter(Boolean).join(" · ") : stopCountLabel(event),
+        title: plan ? legPlanLabel(plan) : event.current.label,
+        sub: plan ? `${plan.stop.label} · ${then}` : event.next ? `Then ${event.next.label}` : "Last stop of the day",
+        chips,
+      };
+    }
+    if (stop) {
+      return { kicker: null, title: `Regroup at ${stop.label}`, sub: count ?? "Everyone heads here first", chips };
+    }
+    return null;
+  })();
+  // The sheet's one pinned action follows the day: clear a regroup stop,
+  // then move the event on once everyone's at the stop.
+  const allHere = tripProgress != null && tripProgress.total > 0 && tripProgress.arrived === tripProgress.total;
+  const pinnedOverride =
+    stop && mayRegroup
+      ? {
+          label: `Continue to ${event?.current?.label ?? "the destination"}`,
+          testID: "room-cta-continue",
+          onPress: continueTrip,
+        }
+      : event?.next && isManager && allHere
+        ? { label: `Next stop: ${event.next.label}`, testID: "room-cta-next-stop", onPress: nextStop }
+        : null;
 
   const showConnBanner = connection !== "connected";
   const expiry = expiryInfo(room?.expires_at ?? null, nowMs);
@@ -547,7 +746,9 @@ export default function RoomScreen() {
   const travelerCount = tripProgress?.total ?? 0;
   const spectatorCount = members.filter((m) => m.role === "spectator").length;
   const status = insights.headline;
-  const meta = [strategy.label, expiryLabel, `${members.length} in room`].filter(Boolean).join(" · ");
+  // Share until I get home: the 12 h safety expiry isn't the plan, home is.
+  const endsLabel = room?.settings.stop_on_arrival ? "Until home" : expiryLabel;
+  const meta = [strategy.label, endsLabel, `${members.length} in room`].filter(Boolean).join(" · ");
   const etaByUser = useMemo(() => {
     const out: Record<string, number> = {};
     // ETA chips ride on emphasized faces only (and on everyone in the
@@ -571,23 +772,32 @@ export default function RoomScreen() {
   if (showEstimate) y += 40;
   const sosTop = y;
   y += sos.items.length * 44;
+  const planTop = y;
+  if (event?.current) y += 48;
   const waitingTop = y;
   const showWaiting = room != null && positioned.length === 0 && connection === "connected";
   if (showWaiting) y += 36;
   const adjustTop = y;
   if (adjust) y += 124;
   const arrivalTop = y;
-  // The card's wrap-up action: the whole trip is done (or it was a solo
-  // trip). Host ends it for everyone; members just leave.
-  const tripDone = moment != null && (moment.kind === "all" || moment.total === 1);
+  // The card's action: once the whole trip is done, the host ends it for
+  // everyone and members just leave. Alone in the room, nobody has joined
+  // yet, so it offers the invite instead (End trip stays in the sheet).
+  const tripDone = moment?.kind === "all";
+  const aloneHere = moment?.kind === "self" && moment.total === 1;
   const arrivalViewer = isHost ? "host" : isTraveler ? "traveler" : "watcher";
-  const wrapUp = !tripDone
-    ? null
-    : arrivalViewer === "host"
-      ? { label: "End trip", onPress: endTrip }
-      : arrivalViewer === "traveler"
-        ? { label: "Leave room", onPress: leave }
-        : null;
+  const wrapUp = aloneHere
+    ? { label: "Invite", onPress: onInvite }
+    : !tripDone
+      ? null
+      : event?.next
+        ? // The day goes on: the sheet's pinned Next stop carries it.
+          null
+      : arrivalViewer === "host"
+        ? { label: "End trip", onPress: endTrip }
+        : arrivalViewer === "traveler"
+          ? { label: "Leave room", onPress: leave }
+          : null;
   const showArrival = moment != null && !adjust;
   if (showArrival) y += wrapUp ? 124 : 80;
   const toastTop = y;
@@ -608,7 +818,7 @@ export default function RoomScreen() {
         <PendingRoutes pending={pendingRoutes} />
         <RouteLines features={routeFeatures} labels={routeLabels} />
         {guide.active && <GuidanceLine route={guide.route} from={mePos} />}
-        <DestinationMarkers destRoom={destRoom} destByMember={destByMember} members={membersMap} />
+        <DestinationMarkers destRoom={destRoom} destByMember={destByMember} members={membersMap} stop={stop} />
         {locationGranted && <SelfPuck navigating={guide.active} />}
         <MemberMarkers
           members={positioned}
@@ -617,6 +827,7 @@ export default function RoomScreen() {
           myUserId={myUserId}
           selectedIds={focusUserIds}
           etaByUser={etaByUser}
+          statusByUser={markerStatuses}
           dimmedIds={dimmedIds}
           onToggleFocus={toggleFocus}
           onLongPressMember={openMemberActions}
@@ -668,6 +879,10 @@ export default function RoomScreen() {
         />
       )}
 
+      {event?.current && (
+        <PlanPill top={planTop} label={`${stopCountLabel(event)} · ${event.current.label}`} onPress={openItinerary} />
+      )}
+
       {/* Connected but nobody has shared a position yet. */}
       {showWaiting && (
         <View style={[styles.waitingPill, { top: waitingTop }]}>
@@ -676,7 +891,14 @@ export default function RoomScreen() {
       )}
 
       {adjust && (
-        <AdjustPin top={adjustTop} adjust={adjust} onCancel={picker.cancel} onConfirm={picker.confirm} />
+        <AdjustPin
+          top={adjustTop}
+          adjust={adjust}
+          onCancel={picker.cancel}
+          onConfirm={picker.confirm}
+          onRegroup={mayRegroup ? picker.regroup : null}
+          confirmLabel={event ? "Add to itinerary" : undefined}
+        />
       )}
 
       {showArrival && moment && (
@@ -691,6 +913,7 @@ export default function RoomScreen() {
           autoCamera={cameraMode === "auto"}
           onRecenter={recenter}
           sos={isTraveler ? { active: sos.mySosActive, onPress: sos.mySosActive ? sos.cancel : sos.send } : null}
+          status={isTraveler ? { label: quick.mine ? statusLabel(quick.mine) : null, onPress: () => setStatusOpen(true) } : null}
         />
       )}
 
@@ -711,6 +934,15 @@ export default function RoomScreen() {
         />
       )}
 
+      <StatusSheet
+        open={statusOpen}
+        mode={room?.mode}
+        mine={quick.mine}
+        onPick={quick.set}
+        onClear={quick.clear}
+        onClose={() => setStatusOpen(false)}
+      />
+
       <MemberActionSheet
         myUserId={myUserId}
         onNavigate={navToMember}
@@ -724,16 +956,19 @@ export default function RoomScreen() {
         onDetentChange={setDetent}
         onPeekHeight={setPeekH}
         renderHeader={() => (
-          <SheetHeader
-            title={room?.name ?? "…"}
-            status={status}
-            meta={meta}
-            progress={tripProgress && tripProgress.total > 1 ? tripProgress : null}
-            legend={legend}
-            onLegend={onLegend}
-            onInvite={onInvite}
-            onSettings={onSettings}
-          />
+          <>
+            {tripContext && <TripContext {...tripContext} />}
+            <SheetHeader
+              title={room?.name ?? "…"}
+              status={status}
+              meta={meta}
+              progress={tripProgress && tripProgress.total > 1 ? tripProgress : null}
+              legend={legend}
+              onLegend={onLegend}
+              onInvite={onInvite}
+              onSettings={onSettings}
+            />
+          </>
         )}
         renderBody={(d) => (
           <>
@@ -746,12 +981,16 @@ export default function RoomScreen() {
               leaderId={room?.mode === "leader" ? (room?.leader_id ?? null) : null}
               insights={insights.perMember}
               sosUserIds={sos.activeUserIds}
+              statuses={quick.byUser}
+              serverNowMs={quick.serverNowMs}
               nowMs={nowMs}
               units={units}
               onSelectMember={onSelectMember}
               onToggleFocus={toggleFocus}
               onLongPressMember={openMemberActions}
               selectedIds={focusUserIds}
+              groups={sheetGroups}
+              restTitle="Not in a car"
             />
             {d === "full" && room && (
               <RoomFacts
@@ -769,11 +1008,11 @@ export default function RoomScreen() {
         )}
         renderFooter={
           // While guiding to your destination the banner is the control.
-          action && !(guide.active && nav?.kind === "dest" && action === "navigate")
-            ? () => (
-                <SheetFooter action={action} onAction={runAction} />
-              )
-            : undefined
+          pinnedOverride
+            ? () => <Button label={pinnedOverride.label} testID={pinnedOverride.testID} onPress={pinnedOverride.onPress} />
+            : action && !(guide.active && nav?.kind === "dest" && action === "navigate")
+              ? () => <SheetFooter action={action} onAction={runAction} />
+              : undefined
         }
       />
     </View>

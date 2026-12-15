@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- Room screen during an event with a regroup stop: three layouts compared
+     (Dec 2026). B was chosen; see docs/design.md "Trip context". Open in a
+     browser. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buds: room chrome options</title>
+<style>
+body{margin:0;padding:24px;background:#f4f4f2;font-family:Inter,system-ui,sans-serif;color:#222}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;max-width:780px}
+.tag{font-size:12px;padding:3px 10px;border-radius:8px;display:inline-block;margin-bottom:8px;background:#e6e4dd;color:#555}
+.tag.rec{background:#dce9fb;color:#0c447c}
+.ph{background:#0b0b0b;border-radius:28px;padding:10px;width:200px;margin:0 auto}
+.ph.rec{outline:2px solid #378add}
+.scr{position:relative;height:400px;border-radius:20px;overflow:hidden;background:#1c1f22;font-size:11px;color:#f2f2f2}
+.road{position:absolute;background:#2c3034}
+.pill{position:absolute;left:10px;right:10px;background:#111;border:1px solid #333;border-radius:14px;padding:7px 9px}
+.k{color:#9aa0a6;font-size:11px}
+.b{display:inline-block;border-radius:999px;padding:3px 8px;font-size:11px;border:1px solid #555;color:#f2f2f2}
+.bp{background:#fff;color:#000;border-color:#fff}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#111;border-radius:16px 16px 0 0;padding:8px 12px 10px}
+.h{width:28px;height:3px;background:#444;border-radius:2px;margin:0 auto 7px}
+.cta{background:#fff;color:#000;border-radius:10px;text-align:center;padding:8px;font-size:12px;margin-top:8px}
+.dot{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.cap{font-size:13px;color:#555;margin:8px 0 0;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="grid">
+<div>
+<span class="tag">A · Before</span>
+<div class="ph"><div class="scr">
+<div class="road" style="left:0;right:0;top:230px;height:10px"></div><div class="road" style="left:90px;width:10px;top:0;bottom:0"></div>
+<div class="dot" style="left:60px;top:200px;background:#4f8cff"></div><div class="dot" style="left:120px;top:260px;background:#e5a13a"></div>
+<div class="pill" style="top:10px;border-color:#e5a13a"><div>Regroup at Shell, Worli</div><div class="k">2 of 5 there</div><div style="margin-top:5px"><span class="b">Navigate</span> <span class="b">Continue</span></div></div>
+<div class="pill" style="top:86px"><div class="k">Stop 2 of 4 · 12:30</div><div>Lunch, Bandra</div><div class="k">Leave by 12:05 for 12:30</div><div style="margin-top:5px"><span class="b">Pause</span> <span class="b bp">Next stop</span></div></div>
+<div class="pill" style="top:172px;padding:5px 9px"><span class="k">Kabir: Fuel stop</span></div>
+<div class="sheet"><div class="h"></div><div style="font-size:13px">4 on the way · 12 min</div><div class="k">Rohan is closest</div><div class="cta">End trip</div></div>
+</div></div>
+<p class="cap">Three floating cards and five buttons cover half the map, and two primary buttons compete.</p>
+</div>
+<div>
+<span class="tag rec">B · Chosen</span>
+<div class="ph rec"><div class="scr">
+<div class="road" style="left:0;right:0;top:230px;height:10px"></div><div class="road" style="left:90px;width:10px;top:0;bottom:0"></div>
+<div class="dot" style="left:60px;top:200px;background:#4f8cff"></div><div class="dot" style="left:120px;top:260px;background:#e5a13a"></div>
+<div class="pill" style="top:10px;border-radius:999px;padding:6px 12px">Stop 2 of 4 · Lunch <span class="k">›</span></div>
+<div class="sheet"><div class="h"></div>
+<div class="k">Regroup at Shell, Worli · 2 of 5</div>
+<div style="font-size:15px;margin-top:2px">Leave by 12:05</div><div class="k">for Lunch at 12:30 · then Reception</div>
+<div style="margin-top:6px"><span class="b">Navigate</span> <span class="b">Pause sharing</span></div>
+<div class="cta">Continue to Lunch</div></div>
+</div></div>
+<p class="cap">One quiet pill on the map opens the itinerary. The sheet's peek tells the story, with one pinned action that changes as the day moves on.</p>
+</div>
+<div>
+<span class="tag">C · All in the sheet</span>
+<div class="ph"><div class="scr">
+<div class="road" style="left:0;right:0;top:230px;height:10px"></div><div class="road" style="left:90px;width:10px;top:0;bottom:0"></div>
+<div class="dot" style="left:60px;top:200px;background:#4f8cff"></div><div class="dot" style="left:120px;top:260px;background:#e5a13a"></div>
+<div class="sheet"><div class="h"></div>
+<div style="display:flex;gap:4px;margin-bottom:6px"><span class="b">1 ✓</span><span class="b bp">2 Lunch</span><span class="b">3</span><span class="b">4</span></div>
+<div class="k">Regroup at Shell, Worli · 2 of 5</div>
+<div style="font-size:15px;margin-top:2px">Leave by 12:05</div><div class="k">for Lunch at 12:30</div>
+<div class="cta">Continue to Lunch</div></div>
+</div></div>
+<p class="cap">The cleanest map, but the itinerary is hidden when the sheet is collapsed.</p>
+</div>
+</div>
+</body>
+</html>
