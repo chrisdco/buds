@@ -131,8 +131,9 @@ async function myPosition(): Promise<{ lat: number; lng: number } | null> {
     const perm = await Location.getForegroundPermissionsAsync();
     if (!perm.granted) return null;
     const fresh = await Promise.race([
-      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4_000)),
+      // High, so GPS counts too: Balanced waits on Wi-Fi and cell only.
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 10_000)),
     ]);
     const fix = fresh ?? (await Location.getLastKnownPositionAsync());
     return fix ? { lat: fix.coords.latitude, lng: fix.coords.longitude } : null;
