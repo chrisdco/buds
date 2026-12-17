@@ -91,7 +91,9 @@ test("meet up: create, search, route, arrive, end", async ({ app, device, screen
     await screen.getByTestId("room-cta-endTrip").tap();
     await expect(screen.getByText("End trip for everyone?")).toBeVisible();
     await screen.getByTestId("confirm-ok").tap();
-    // The host who ended it goes straight Home (no "Room closed" alert).
+    // The trip is over: its recap opens, and back leads Home.
+    await expect(screen.getByTestId("trip-ended")).toBeVisible({ timeout: 15_000 });
+    await screen.getByTestId("nav-back").tap();
     await expect(screen.getByText("Where to?")).toBeVisible({ timeout: 15_000 });
   });
 });

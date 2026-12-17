@@ -45,6 +45,6 @@ test("create an event, see the itinerary, add and drive a car", async ({ app, de
     await screen.scrollUntilVisible(end);
     await end.tap();
     await screen.getByTestId("confirm-ok").tap();
-    await expect(screen.getByText("Where to?")).toBeVisible({ timeout: 15_000 });
+    await expect(screen.getByTestId("trip-ended")).toBeVisible({ timeout: 15_000 });
   });
 });
