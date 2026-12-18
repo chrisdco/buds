@@ -55,6 +55,15 @@ write(
   glyphOnly(def).replace('height="1024">', 'height="1024" viewBox="0 0 1024 1024">'),
 );
 
+// Status bar / notification icon: Android draws it from alpha only, so the
+// "b" alone (the wordmark is unreadable at 24dp), white on transparent.
+// expo-notifications copies it to the notification_icon drawable, which the
+// location service's ongoing notification uses too.
+write(
+  path.join(imagesDir, "notification-icon.png"),
+  png(scaled(read("geist-serif-b"), 1.25), 96),
+);
+
 for (const [name, src] of Object.entries(ALTERNATES)) {
   const svg = read(src);
   write(path.join(altDir, `${name}-ios.png`), png(svg, 1024));

@@ -3,10 +3,14 @@ import { AppState } from "react-native";
 import { createAlertEngine, type LocalAlert } from "@/events/alertEngine";
 import { createArrivalDetector, type ArrivalDetector } from "@/events/arrivalDetector";
 import { alertCategory } from "@/events/notifyPrefs";
+import { buildTripNotice } from "@/features/notice/build";
+import { subscribeNoticeActions, tripNotice, type NoticeAction } from "@/features/notice/tripNotice";
+import { stopTime } from "@/features/event/itinerary";
 import { WATCH_RADIUS_M, watchArrivedAlert } from "@/features/room/arrivalWatch";
 import { haversineMeters } from "@/lib/geo";
-import { serverNowMs } from "@/lib/time";
+import { serverNowMs, serverOffsetMs } from "@/lib/time";
 import { modeRegistry } from "@/modes/registry";
+import { arrivalRadiusM } from "@/modes/stop";
 import { DEFAULT_ARRIVAL_RADIUS_M, type ClientSnapshot } from "@/modes/types";
 import { ensureNotificationPermission, notifyAlert } from "@/services/notifications";
 import { sendEvt } from "@/services/realtime/roomChannel";
@@ -167,6 +171,52 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
     }
 
     evaluateWatches(snap, myUserId);
+
+    // Where everyone is, in the sharing notification (docs/next-features.md §5).
+    const t = now();
+    if (!tripNotice.due(t)) return;
+    const radiusM = arrivalRadiusM(snap.room);
+    tripNotice.update(
+      buildTripNotice({
+        snap,
+        strategy,
+        insights: strategy.computeInsights(snap, myUserId),
+        myUserId,
+        // Same distance as the room sheet's "I'm here".
+        nearDest:
+          myDest != null &&
+          myDest.kind !== "leader" &&
+          me?.pos != null &&
+          haversineMeters(me.pos.lat, me.pos.lng, myDest.lat, myDest.lng) <= Math.max(300, radiusM * 3),
+        nowMs: t,
+        serverNowMs: t + serverOffsetMs(),
+        formatTime: stopTime,
+      }),
+      snap.room.id,
+      t,
+    );
+  };
+
+  // The notification's buttons. Either way the next pass posts the result,
+  // so a failed call puts the old text (and the button) back.
+  const onNoticeAction = (action: NoticeAction) => {
+    const room = useRoomStore.getState().room;
+    const me = useSessionStore.getState().userId;
+    const live = me ? useMembersStore.getState().members[me] : undefined;
+    if (!room || !live) return;
+    void (async () => {
+      try {
+        if (action === "here") await roomsRpc.markArrived(room.id);
+        else await roomsRpc.setSharing(room.id, !live.sharing);
+      } catch {
+        // Same as a refusal: the old text comes back below.
+      }
+      // The change arrives as a member broadcast; give it a moment.
+      setTimeout(() => {
+        tripNotice.invalidate();
+        schedule();
+      }, 1_000);
+    })();
   };
 
   const evaluateWatches = (snap: ClientSnapshot, myUserId: string) => {
@@ -211,6 +261,7 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
     useRouteStore.subscribe(schedule),
     useSessionStore.subscribe(schedule),
     useWatchStore.subscribe(schedule),
+    subscribeNoticeActions(onNoticeAction),
   ];
   const timer = setInterval(evaluate, TICK_MS);
   schedule();

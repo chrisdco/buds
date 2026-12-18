@@ -67,7 +67,7 @@
           "cameraPermission": "Buds uses the camera to scan room invite QR codes."
         }
       ],
-      "expo-notifications",
+      ["expo-notifications", { "icon": "./assets/images/notification-icon.png", "color": "#000000" }],
       // Crash reporting (src/lib/monitoring.ts). Source map / mapping upload is
       // off (SENTRY_DISABLE_AUTO_UPLOAD in eas.json) until a Sentry auth token
       // is added as an EAS secret.

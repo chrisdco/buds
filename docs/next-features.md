@@ -317,7 +317,7 @@ trip tool, not a tracker, even across a weekend.
 
 ---
 
-## 5. Ongoing notification (design; build later)
+## 5. Ongoing notification
 
 While a trip is running and the app is in the background, the
 notification shade should answer "where is everyone?" without opening
@@ -357,21 +357,22 @@ Regroup at Shell, NH48 · Rohan: Need fuel
 - **Updates:** only when something visible changes (an ETA minute, an
   arrival, a status), at most every 15 s. No JS work each second.
 
-### Why it waits for the APK
+### As built (0.3.0)
 
-- **Custom layouts arrived in SDK 58.** Incline's layout uses
-  `expo-widgets` custom notifications, which only exist from SDK 58; on
-  SDK 57, `expo-widgets` does home-screen widgets only. Buds is on 57.
-- **One notification, not two.** When sharing in the background, Android
-  already shows the location service's notification. This should replace
-  its content rather than add a second one, and that needs native code
-  too.
-
-So the plan is to build it in the APK batch that upgrades to SDK 58,
-copying Incline's layout and its native "action works with the app
-closed" pattern. The same batch can add a home-screen "Active trip"
-widget (SDK 57 supports widgets, but it fits better together).
-
-A stopgap is possible as an OTA: a sticky `expo-notifications`
-notification with the same text. It would sit next to the
-location-service notification as a second one, so it isn't recommended.
+- **Files:** `features/notice/build.ts` makes the text,
+  `widgets/trip-notification.tsx` lays it out, `features/notice/tripNotice.ts`
+  posts it, and the room session drives it.
+- **One notification, not two.** `patches/expo-widgets` adds the id
+  `"service"`: it renders into the notification the location service already
+  shows, in the service's own channel. It never posts while the service isn't
+  running, so nothing can be left behind.
+- **Where it differs from the design above:**
+  - The action is **Pause sharing / Resume sharing** instead of Stop. It can
+    be undone, so it needs no confirmation in the app.
+  - There's no **Open** button: tapping the notification opens the room.
+  - While a regroup stop is set, the header and times are for the stop.
+- **Needs the app process.** The location service keeps it alive. After a
+  cold background restart the plain text shows until Buds is opened.
+- **Android only**, and not in an APK older than 0.3.0.
+- The `expo-widgets` config plugin isn't used: it's only for home-screen
+  widgets, and it would add an iOS widget target.
