@@ -16,13 +16,28 @@ jest.mock("react-native-worklets", () => require("react-native-worklets/src/mock
 jest.mock("@react-native-async-storage/async-storage", () =>
   require("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
-// expo-router's test helper (renderRouter) swaps in Reanimated's mock, which
-// lacks newer exports such as cubicBezier (CSS transitions in ui.tsx); fill
-// the gaps from the real module.
-jest.mock("react-native-reanimated/mock", () => {
-  const mock = jest.requireActual("react-native-reanimated/mock");
-  return { ...jest.requireActual("react-native-reanimated"), ...mock };
-});
+// Reanimated's own mock everywhere: the real module can't load under Jest
+// (its JS fallback throws on CSS animations). expo-router's renderRouter
+// swaps in "react-native-reanimated/mock" directly, so the gap is filled
+// there: the mock has cubicBezier only under Easing, and ui.tsx imports it
+// top-level.
+// Reanimated 4.7's mock loads the real entry, whose native initializer
+// registers a CSS event handler that the JS-only module rejects under Jest.
+// Nothing in tests needs that setup.
+jest.mock("react-native-reanimated/src/initializers", () => ({ initializeReanimatedModule: () => {} }));
+jest.mock("react-native-reanimated/mock", () => ({
+  ...jest.requireActual("react-native-reanimated/mock"),
+  cubicBezier: () => "ease",
+}));
+jest.mock("react-native-reanimated", () => require("react-native-reanimated/mock"));
+// Under Jest, expo-notifications' native modules hand back subscriptions
+// without remove(): stub what subscribes.
+jest.mock("expo-notifications", () => ({
+  ...jest.requireActual("expo-notifications"),
+  setNotificationHandler: () => {},
+  addNotificationResponseReceivedListener: () => ({ remove: () => {} }),
+  addNotificationReceivedListener: () => ({ remove: () => {} }),
+}));
 // MapLibre ships untranspiled TS and needs its native view: stand in a plain
 // View for every component (Map, Camera, Layer, Marker...) and no-op
 // managers, so screens that import the map can render in component tests.
@@ -48,4 +63,17 @@ jest.mock("expo-observe", () => ({
   Observe: { configure: () => {}, logEvent: () => {}, reportError: () => {} },
   ObserveRoot: { wrap: (component) => component },
   ObserveInteractiveMarker: () => null,
+}));
+
+// Sentry 8 ships ES modules Jest doesn't transform, and tests never report:
+// stand in the calls monitoring.ts makes.
+jest.mock("@sentry/react-native", () => ({
+  __esModule: true,
+  init: () => {},
+  wrap: (component) => component,
+  withScope: (fn) => fn({ setExtras: () => {} }),
+  captureException: () => {},
+  setTag: () => {},
+  reactNavigationIntegration: () => ({ registerNavigationContainer: () => {} }),
+  reactNativeTracingIntegration: () => ({}),
 }));

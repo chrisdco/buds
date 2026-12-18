@@ -28,7 +28,7 @@ const BAR_MARGIN = 8;
 // centered, not a full-width slab.
 const TAB_W = 84;
 
-export function TabBar({ state, navigation, insets }: BottomTabBarProps) {
+export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const styles = useStyles();
   const colors = useColors();
   const [barH, setBarH] = useState(80);
@@ -58,8 +58,8 @@ export function TabBar({ state, navigation, insets }: BottomTabBarProps) {
         testID={tab.testID}
         hitSlop={4}
         onPress={() => {
-          const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!selected && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+          const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+          if (!selected && !event.defaultPrevented) navigateToTab(route.key);
         }}
       >
         <View style={styles.pill}>

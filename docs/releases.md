@@ -41,6 +41,10 @@ The manual `npm run update:preview` still works for one-off updates.
   `expo-build-properties`, SDK upgrade) → bump `version` in the same PR
   (0.2.0 → 0.3.0). Otherwise an OTA could land JS on a build without the
   native code it needs.
+- Keep up with Expo: upgrade to each new SDK soon after its stable
+  release, as its own PR (it's native, so it bumps `version` and joins
+  the next APK). Falling behind makes every later upgrade bigger and keeps
+  new modules out of reach.
 - Batch native work. No new APK until the UI is signed off. Then dispatch
   the workflow once.
 - Production goes out by hand (`eas build --profile production`, then

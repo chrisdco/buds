@@ -203,6 +203,6 @@ Counted as EAS Observe events: counts only, no ids or locations.
 | Release | Contents | Ships as |
 |---|---|---|
 | Now → OTA stream | Items 2, 3, 5, then 6–10 as they land | OTA per merge (deploy workflow) |
-| 0.3.0 APK | Items 1 and 4 (App Links, install referrer), 14 share target, 15 ongoing notification, plus any other native work then waiting | One APK, when the UI is signed off |
+| 0.3.0 APK | Expo SDK 58 (React Native 0.88), items 1 and 4 (App Links, install referrer), 14 share target, 15 ongoing notification, plus any other native work then waiting | One APK, when the UI is signed off |
 | Play internal (production) | 0.3.x after the two-phone drill passes | AAB, by hand |
 | Later | Web viewer (12), iOS decision (13), Stage 4 | Per item |

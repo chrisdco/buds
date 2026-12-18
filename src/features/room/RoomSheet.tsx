@@ -206,6 +206,9 @@ export function RoomSheet({
         bodyDriving.set(translateY.get() > topFor("full") + 1);
         bodyFrom.set(0);
       })
+      // A gesture worklet reading shared values, not a ref read in render
+      // (oxlint 1.97's react/refs misreads it).
+      // oxlint-disable-next-line react/refs
       .onUpdate((e) => {
         if (!bodyDriving.get()) {
           // At full: hand over to the sheet once the list is at its top and

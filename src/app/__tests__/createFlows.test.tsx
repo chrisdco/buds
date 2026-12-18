@@ -34,8 +34,7 @@ const routes = {
 };
 
 async function open(href: Parameters<typeof router.push>[0]) {
-  const result = renderRouter(routes, { initialUrl: "/" });
-  await result;
+  const result = await renderRouter(routes, { initialUrl: "/" });
   await act(() => router.push(href));
   return { pathname: () => result.getPathname() };
 }

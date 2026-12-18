@@ -6,6 +6,7 @@ import {
   TextInput,
   View,
   type TextInputProps,
+  type TextInputInstance,
   type ViewStyle,
 } from "react-native";
 import Animated, { cubicBezier } from "react-native-reanimated";
@@ -54,7 +55,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 export function TextField({
   inputRef,
   ...props
-}: TextInputProps & { inputRef?: React.Ref<TextInput> }) {
+}: TextInputProps & { inputRef?: React.Ref<TextInputInstance> }) {
   const styles = useStyles();
   const colors = useColors();
   const [focused, setFocused] = useState(false);
