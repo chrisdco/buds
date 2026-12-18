@@ -642,12 +642,12 @@ export default function RoomScreen() {
       return {
         kicker: stop ? [`Regroup at ${stop.label}`, count].filter(Boolean).join(" · ") : stopCountLabel(event),
         title: plan ? legPlanLabel(plan) : event.current.label,
-        // Arrived: the plan already looks ahead to the next stop, so say
-        // where you are and where you go next (not "then" that same stop).
+        // Arrived: the plan already looks ahead to the next stop, so name
+        // just that one (not "then" that same stop again).
         sub: plan
           ? plan.stop === event.current
             ? `${plan.stop.label} · ${then}`
-            : `You're at ${event.current.label} · next ${plan.stop.label}`
+            : `Next: ${plan.stop.label}`
           : event.next
             ? `Then ${event.next.label}`
             : "Last stop of the day",
