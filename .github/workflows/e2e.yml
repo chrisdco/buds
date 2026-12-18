@@ -1,14 +1,13 @@
-# End-to-end: the Maestro suite (.maestro/suite.yml) on an Android emulator,
+# End-to-end: the device tests (e2e/*.e2e.ts) on an Android emulator,
 # against a local Supabase stack, so no secrets and no test data in the
 # cloud project. Free: public repos get unlimited standard-runner minutes.
-# (EAS Workflows' Maestro job needs a paid Expo plan, so it runs here.)
 #
 # Manual only, for the pre-APK check (docs/e2e.md): about 15 minutes, so
 # it never gates everyday PRs. Start it from the Actions tab, or add the
 # `e2e` label to a PR. The usual route is the same suite on a local
 # emulator; this is the fallback when none is running. The APK is a
 # minified release build like the real one, so R8 problems show up here.
-# Screenshots and the JUnit report are uploaded for every run.
+# Traces and logcat are uploaded for every run.
 name: E2E
 
 on:
@@ -77,11 +76,6 @@ jobs:
           -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=2g"
           -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease
 
-      - name: Install Maestro
-        run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -99,20 +93,16 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            adb shell settings put global hide_error_dialogs 1
-            adb install -r android/app/build/outputs/apk/release/app-release.apk
-            maestro test .maestro/suite.yml --format junit --output maestro-report.xml --test-output-dir maestro-out --debug-output maestro-debug || (adb logcat -d > logcat.txt; exit 1)
+          script: bash scripts/ci-e2e.sh
 
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: maestro-results
+          name: e2e-results
           path: |
-            maestro-report.xml
-            maestro-out
-            maestro-debug
+            .e2e/results
+            .e2e/report.json
             logcat.txt
           if-no-files-found: ignore
 

@@ -72,9 +72,9 @@ it("creates a room and lands on its map", async () => {
   expect(await screen.findByText("What's the plan?")).toBeTruthy();
   await fireEvent.press(screen.getByTestId("create-mode-converge"));
   expect(await screen.findByText("Where are you meeting?")).toBeTruthy();
-  await fireEvent.changeText(screen.getByTestId("create-your-name"), "Maestro");
+  await fireEvent.changeText(screen.getByTestId("create-your-name"), "Tester");
   await fireEvent.press(screen.getByTestId("create-submit"));
-  expect(create).toHaveBeenCalledWith(expect.objectContaining({ displayName: "Maestro" }));
+  expect(create).toHaveBeenCalledWith(expect.objectContaining({ displayName: "Tester" }));
   // The room opens its invite once its snapshot loads (?invite=1); with no
   // backend here it stays on the map.
   expect(app.getPathname()).toBe("/room/r1");
