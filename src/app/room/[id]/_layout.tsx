@@ -214,17 +214,20 @@ export default function RoomLayout() {
         await Promise.all([finishTrip(id, Date.now(), arrivals), flushTracks()]);
         await useRecentsStore.getState().refresh();
         if (useRecentsStore.getState().recents?.some((r) => r.id === id)) {
-          router.replace({ pathname: "/trip/[id]", params: { id, endTitle: title, endBody: body } });
+          // Home first: back from the recap goes there, not to the create
+          // screens this room was opened from.
+          router.dismissTo("/");
+          router.push({ pathname: "/trip/[id]", params: { id, endTitle: title, endBody: body } });
         } else {
           if (!endedByMe) void showNotice(msg.title, msg.body, { keepOnReset: true });
-          router.replace("/");
+          router.dismissTo("/");
         }
       })();
       return;
     }
     // Shown as you leave: it must outlast the room's UI reset.
     void showNotice(msg.title, msg.body, { keepOnReset: true });
-    router.replace("/");
+    router.dismissTo("/");
   }, [exitReason, router, id]);
 
   return (
