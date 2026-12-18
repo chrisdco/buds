@@ -642,7 +642,15 @@ export default function RoomScreen() {
       return {
         kicker: stop ? [`Regroup at ${stop.label}`, count].filter(Boolean).join(" · ") : stopCountLabel(event),
         title: plan ? legPlanLabel(plan) : event.current.label,
-        sub: plan ? `${plan.stop.label} · ${then}` : event.next ? `Then ${event.next.label}` : "Last stop of the day",
+        // Arrived: the plan already looks ahead to the next stop, so name
+        // just that one (not "then" that same stop again).
+        sub: plan
+          ? plan.stop === event.current
+            ? `${plan.stop.label} · ${then}`
+            : `Next: ${plan.stop.label}`
+          : event.next
+            ? `Then ${event.next.label}`
+            : "Last stop of the day",
         chips,
       };
     }
@@ -748,7 +756,9 @@ export default function RoomScreen() {
   const status = insights.headline;
   // Share until I get home: the 12 h safety expiry isn't the plan, home is.
   const endsLabel = room?.settings.stop_on_arrival ? "Until home" : expiryLabel;
-  const meta = [strategy.label, endsLabel, `${members.length} in room`].filter(Boolean).join(" · ");
+  // Events run on the meet-up mode; name them as what people created.
+  const kindLabel = event ? "Event" : strategy.label;
+  const meta = [kindLabel, endsLabel, `${members.length} in room`].filter(Boolean).join(" · ");
   const etaByUser = useMemo(() => {
     const out: Record<string, number> = {};
     // ETA chips ride on emphasized faces only (and on everyone in the
