@@ -513,7 +513,7 @@ export default function RoomScreen() {
       if (!ok || !room) return;
       void roomsRpc.leaveRoom(room.id);
       clearActiveRoom();
-      router.replace("/");
+      router.dismissTo("/");
     })();
   };
 
