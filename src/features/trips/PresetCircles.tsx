@@ -11,7 +11,7 @@ import { makeStyles, useColors } from "@/theme";
 // Uber "For you" grid: four circles per row, wrapping, one-word label under
 // each and an optional badge overlapping the top edge. Trip presets render
 // their whole figure, fitted and centered; shortcut tiles (join, scan, new room…) render an icon. Circles
-// size to the screen so four always fit. testIDs stable for Maestro.
+// size to the screen so four always fit. testIDs stable for the e2e tests.
 
 const GUTTER = 20; // Screen's horizontal padding
 const GAP = 12;
