@@ -15,6 +15,12 @@ async function openMemberDetail(screen: Screen) {
       return;
     } catch (e) {
       if (i === 1) throw e;
+      // The miss can land on "Where to?" just above: leave the search again.
+      const search = screen.getByTestId("dest-search-field");
+      if (await search.isVisible()) {
+        await screen.getByTestId("nav-back").tap();
+        await expect(search).toBeHidden();
+      }
     }
   }
 }
