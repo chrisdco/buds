@@ -33,6 +33,8 @@ export function peopleLine(
   going: MemberLive[],
   insights: ModeInsights,
   myUserId: string,
+  /** Close enough to check in: an ETA there is stale, so say so instead. */
+  meClose = false,
 ): string | null {
   const timed = going
     .map((m) => ({ m, etaS: insights.perMember[m.userId]?.etaS }))
@@ -42,7 +44,7 @@ export function peopleLine(
   const others = timed.filter((x) => x.m.userId !== myUserId);
   const picked = others.length > 2 ? [others[0], others[others.length - 1]] : others;
   const parts = [
-    ...(me ? [`You ${formatDurationS(me.etaS)}`] : []),
+    ...(meClose ? ["You're close"] : me ? [`You ${formatDurationS(me.etaS)}`] : []),
     ...picked.map((x) => `${short(x.m.name)} ${formatDurationS(x.etaS)}`),
   ];
   return parts.length > 0 ? parts.join(" · ") : null;
@@ -70,8 +72,10 @@ export function buildTripNotice(args: {
   const stop = roomStop(snap.room);
   const myEtaS = me.arrivedAt == null ? insights.perMember[myUserId]?.etaS : undefined;
 
+  const canCheckIn = args.nearDest && me.arrivedAt == null && !stop;
   const place = target?.label?.trim() || snap.room.name;
-  const label = target && myEtaS != null ? `${place} · ${args.formatTime(nowMs + myEtaS * 1000)}` : place;
+  const label =
+    target && myEtaS != null && !canCheckIn ? `${place} · ${args.formatTime(nowMs + myEtaS * 1000)}` : place;
 
   let headline: string;
   if (!me.sharing) headline = "Sharing paused";
@@ -92,10 +96,10 @@ export function buildTripNotice(args: {
   return {
     label,
     headline,
-    people: peopleLine(going, insights, myUserId),
+    people: peopleLine(going, insights, myUserId, canCheckIn),
     note: newest ? `${short(newest.name)}: ${statusLabel(newest.status!)}` : null,
     sharing: me.sharing,
-    canCheckIn: args.nearDest && me.arrivedAt == null && !stop,
+    canCheckIn,
     pressed: null,
   };
 }

@@ -85,6 +85,11 @@ describe("buildTripNotice", () => {
 
   it("offers the check-in only near the destination and before arriving", () => {
     expect(notice([member("me", "Chris")], { me: 1 }, { nearDest: true })?.canCheckIn).toBe(true);
+    // Close enough to check in: no stale ETA, in the label or the people line.
+    expect(notice([member("me", "Chris")], { me: 600 }, { nearDest: true })).toMatchObject({
+      people: "You're close",
+    });
+    expect(notice([member("me", "Chris")], { me: 600 }, { nearDest: true })?.label).not.toMatch(/ · /);
     const here = member("me", "Chris", { arrivedAt: "2026-12-15T11:59:00Z" });
     expect(notice([here], {}, { nearDest: true })).toMatchObject({ canCheckIn: false, headline: "You've arrived" });
   });
