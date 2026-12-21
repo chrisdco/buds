@@ -181,10 +181,12 @@ export function RoomSheet({
           best = d;
         }
       }
+      // Tick only when it lands on another detent, not on every let-go.
+      const moved = Math.abs(targetY.get() - topFor(best)) > 0.5;
       targetY.set(topFor(best));
       translateY.set(withSpring(topFor(best), { ...SPRING, velocity: velocityY }));
       scheduleOnRN(onDetentChange, best);
-      if (!reducedMotion) scheduleOnRN(settleHaptic);
+      if (moved && !reducedMotion) scheduleOnRN(settleHaptic);
     };
 
     const header = Gesture.Pan()

@@ -1,8 +1,10 @@
 import type { CameraRef, MapRef } from "@maplibre/maplibre-react-native";
 import * as Clipboard from "expo-clipboard";
+import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { clearActiveRoom } from "@/lib/activeRoom";
@@ -28,6 +30,7 @@ import { MemberActionSheet } from "@/features/room/MemberActionSheet";
 import { MemberList } from "@/features/room/MemberList";
 import { getAppConfig } from "@/lib/appConfig";
 import { AdjustPin, BackCircle, RoomFabs } from "@/features/room/RoomOverlays";
+import { BANNER_IN, BANNER_OUT } from "@/features/room/bannerMotion";
 import { RoomSheet, sheetVisibleHeight, type SheetDetent } from "@/features/room/RoomSheet";
 import {
   DestinationRow,
@@ -607,6 +610,7 @@ export default function RoomScreen() {
       });
       if (!ok) return;
       const r = await roomsRpc.nextEventStop(room.id, idx);
+      if (r.ok) void Haptics.selectionAsync().catch(() => {});
       if (!r.ok && r.error !== "stale") {
         useUiStore.getState().pushAlerts([{ id: "event-next-err", severity: "warn", title: "Couldn't move on" }]);
       }
@@ -893,17 +897,17 @@ export default function RoomScreen() {
       )}
 
       {showConnBanner && (
-        <View style={[styles.connBanner, { top: connTop }]}>
+        <Animated.View entering={BANNER_IN} exiting={BANNER_OUT} style={[styles.connBanner, { top: connTop }]}>
           <Text style={styles.connBannerText}>
             {connBannerText(connection, connectionSince, lastSentAtMs, nowMs)}
           </Text>
-        </View>
+        </Animated.View>
       )}
 
       {showEstimate && (
-        <View style={[styles.waitingPill, { top: estimateTop }]} testID="routes-estimate-banner">
+        <Animated.View entering={BANNER_IN} exiting={BANNER_OUT} style={[styles.waitingPill, { top: estimateTop }]} testID="routes-estimate-banner">
           <Text style={styles.waitingText}>Estimated routes</Text>
-        </View>
+        </Animated.View>
       )}
 
       {sos.items.length > 0 && (
@@ -931,9 +935,9 @@ export default function RoomScreen() {
 
       {/* Connected but nobody has shared a position yet. */}
       {showWaiting && (
-        <View style={[styles.waitingPill, { top: waitingTop }]}>
+        <Animated.View entering={BANNER_IN} exiting={BANNER_OUT} style={[styles.waitingPill, { top: waitingTop }]}>
           <Text style={styles.waitingText}>Waiting for locations…</Text>
-        </View>
+        </Animated.View>
       )}
 
       {adjust && (

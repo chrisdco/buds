@@ -4,8 +4,9 @@ import {
   supportsAlternateIcons,
 } from "expo-alternate-app-icons";
 import { useState } from "react";
-import { Image, Platform, Pressable, Text, View, type ImageSourcePropType } from "react-native";
+import { Image, Platform, Text, View, type ImageSourcePropType } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { radius, space } from "@/constants/theme";
 
 import { useUiStore } from "@/stores/uiStore";
@@ -65,9 +66,9 @@ export function AppIconPicker() {
         {OPTIONS.map((o) => {
           const selected = o.name === current;
           return (
-            <Pressable
+            <PressScale
               key={o.label}
-              style={({ pressed }) => [styles.option, pressed && styles.pressed]}
+              style={styles.option}
               accessibilityRole="radio"
               accessibilityLabel={`${o.label} icon`}
               accessibilityState={{ selected }}
@@ -78,7 +79,7 @@ export function AppIconPicker() {
                 <Image source={o.source} style={styles.icon} accessible={false} />
               </View>
               <Text style={[ts.meta, selected && styles.labelSelected]}>{o.label}</Text>
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -90,7 +91,6 @@ export function AppIconPicker() {
 const ICON = 64;
 
 const useStyles = makeStyles((colors) => ({
-  pressed: { opacity: 0.75 },
   row: { flexDirection: "row", gap: space.lg },
   option: { alignItems: "center", gap: space.sm },
   // Always 2px so selection never shifts the row.

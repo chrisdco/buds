@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
@@ -65,8 +66,8 @@ export function TripContext({
 export function ActionChip({ label, testID, onPress }: ContextChip) {
   const styles = useStyles();
   return (
-    <Pressable
-      style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+    <PressScale
+      style={styles.chip}
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -74,7 +75,7 @@ export function ActionChip({ label, testID, onPress }: ContextChip) {
       onPress={onPress}
     >
       <Text style={styles.chipText}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -97,8 +98,8 @@ export function PlanBar({
   const styles = useStyles();
   const colors = useColors();
   return (
-    <Pressable
-      style={({ pressed }) => [styles.bar, { top }, pressed && styles.pressed]}
+    <PressScale
+      style={[styles.bar, { top }]}
       accessibilityRole="button"
       accessibilityLabel={`${kicker}, ${label}. Open the itinerary`}
       testID="plan-pill"
@@ -113,7 +114,7 @@ export function PlanBar({
         </Text>
       </View>
       <AppSymbol name={icons.chevron} fallback={icons.chevron.fallback} size={14} tintColor={colors.textDim} />
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -139,7 +140,6 @@ const useStyles = makeStyles((colors) => ({
     fontFamily: fontFamily.semiBold,
     fontSize: 14,
   },
-  pressed: { opacity: 0.7 },
   // Between the back circle (16 + 48) and the map's attribution button.
   bar: {
     position: "absolute",
