@@ -22,6 +22,17 @@
       "package": "com.buds.app",
       "permissions": ["android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"],
       "softwareKeyboardLayoutMode": "resize",
+      // Invite links open the app instead of the web page (Android App
+      // Links). Verified against /.well-known/assetlinks.json on the invite
+      // site (web/invite). Only /join: /watch stays a web page.
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "buds-join.vercel.app", "pathPrefix": "/join/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#000000",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
