@@ -1,5 +1,5 @@
 import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
-import { Text } from "react-native";
+import { Platform, Text, useWindowDimensions } from "react-native";
 
 // Native platform icons with a guaranteed text fallback: SF Symbols on iOS,
 // Material Symbols on Android. Every usage passes explicit per-platform
@@ -23,10 +23,15 @@ interface AppSymbolProps {
 // Symbol` would shadow the global Symbol constructor for the whole module,
 // which breaks compiler-generated code referencing Symbol.for.
 export function AppSymbol({ name, size = 20, tintColor, fallback = "?", testID }: AppSymbolProps) {
+  // On Android the symbol is font text in a fixed box: large text sizes grew
+  // the glyph past the box and clipped it. Undo the scaling; the box stays.
+  const { fontScale } = useWindowDimensions();
+  const glyph = Platform.OS === "android" ? size / Math.max(1, fontScale) : size;
   return (
     <SymbolView
       name={name}
-      size={size}
+      size={glyph}
+      style={{ width: size, height: size }}
       tintColor={tintColor}
       fallback={<Text>{fallback}</Text>}
       testID={testID}
