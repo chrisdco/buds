@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { AppSymbol, icons, type AppSymbolName } from "@/components/Symbol";
 import { radius } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
@@ -129,8 +130,8 @@ export function GuidanceBanner({
             {g ? `${guidanceDistance(g.remainingM, units)} · ${clock(nowMs + g.remainingS * 1000)}` : targetLabel}
           </Text>
         </View>
-        <Pressable
-          style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+        <PressScale
+          style={styles.pill}
           accessibilityRole="button"
           accessibilityLabel="Open in Maps for voice guidance"
           testID="guidance-maps"
@@ -139,9 +140,9 @@ export function GuidanceBanner({
         >
           <AppSymbol name={icons.navigate} fallback={icons.navigate.fallback} size={16} tintColor={colors.text} />
           <Text style={styles.pillText}>Maps</Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [styles.pill, styles.end, pressed && styles.pressed]}
+        </PressScale>
+        <PressScale
+          style={[styles.pill, styles.end]}
           accessibilityRole="button"
           accessibilityLabel="End navigation"
           testID="guidance-end"
@@ -149,7 +150,7 @@ export function GuidanceBanner({
           onPress={onEnd}
         >
           <Text style={styles.endText}>End</Text>
-        </Pressable>
+        </PressScale>
       </View>
     </View>
   );
@@ -197,5 +198,4 @@ const useStyles = makeStyles((colors) => ({
   pillText: { color: colors.text, fontFamily: fontFamily.semiBold, fontSize: 13 },
   end: { backgroundColor: colors.danger },
   endText: { color: colors.onStatus, fontFamily: fontFamily.semiBold, fontSize: 13 },
-  pressed: { opacity: 0.75 },
 }));

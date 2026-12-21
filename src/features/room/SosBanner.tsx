@@ -1,7 +1,9 @@
 import { Pressable, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { radius } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
+import { BANNER_IN, BANNER_OUT } from "@/features/room/bannerMotion";
 import { makeStyles } from "@/theme";
 
 export interface SosBannerItem {
@@ -32,7 +34,9 @@ export function SosBanner({
   const styles = useStyles();
   if (items.length === 0) return null;
   return (
-    <View
+    <Animated.View
+      entering={BANNER_IN}
+      exiting={BANNER_OUT}
       style={[styles.stack, { top }]}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
@@ -63,7 +67,7 @@ export function SosBanner({
           </View>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 

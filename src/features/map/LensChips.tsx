@@ -1,13 +1,14 @@
 import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { radius } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 import { LENS_LABEL, type Lens } from "@/modes/lenses";
 import { makeStyles } from "@/theme";
 
 // Depth-1 control for the route view (docs/route-view.md 5.2): one tap
-// switches who's emphasized. Floats just above the sheet, left of the FAB
+// switches who's emphasized. Floats just above the sheet, under the button
 // column, over the live map. The selected chip carries its count
 // ("Everyone 8"); a Focus chip appears while faces are picked and clears
 // with one tap; a Re-center pill leads the row when a lens switch left the
@@ -15,6 +16,14 @@ import { makeStyles } from "@/theme";
 // next to Focus shows or hides your own faint route in one tap (the same
 // setting as Profile > Your route in Focus). The legend line lives in the
 // sheet header.
+
+/** Height the row takes above the sheet: the buttons and the camera clear it. */
+export const LENS_CHIPS_H = 48;
+
+/** Whether the row has anything to show. */
+export function hasLensChips(lenses: Lens[], focusing: boolean, recenter: boolean): boolean {
+  return lenses.length >= 2 || focusing || recenter;
+}
 
 export function LensChips({
   bottom,
@@ -56,7 +65,7 @@ export function LensChips({
     if (scrollToStartKey > 0) scroll.current?.scrollTo({ x: 0, animated: true });
   }, [scrollToStartKey]);
 
-  if (lenses.length < 2 && !focusLabel && !recenter) return null;
+  if (!hasLensChips(lenses, focusLabel != null, recenter != null)) return null;
   const focusing = focusLabel != null;
   return (
     <View style={[styles.wrap, { bottom }]} pointerEvents="box-none">
@@ -68,8 +77,8 @@ export function LensChips({
         keyboardShouldPersistTaps="handled"
       >
         {recenter && (
-          <Pressable
-            style={({ pressed }) => [styles.chip, styles.chipAccent, pressed && styles.pressed]}
+          <PressScale
+            style={[styles.chip, styles.chipAccent]}
             accessibilityRole="button"
             accessibilityLabel="Re-center the map for this view"
             testID="lens-recenter"
@@ -77,11 +86,11 @@ export function LensChips({
             onPress={recenter}
           >
             <Text style={[styles.text, styles.textAccent]}>Re-center</Text>
-          </Pressable>
+          </PressScale>
         )}
         {focusing && (
-          <Pressable
-            style={({ pressed }) => [styles.chip, styles.chipOn, pressed && styles.pressed]}
+          <PressScale
+            style={[styles.chip, styles.chipOn]}
             accessibilityRole="button"
             accessibilityLabel={`Stop focusing on ${focusLabel}`}
             testID="lens-focus"
@@ -92,11 +101,11 @@ export function LensChips({
               {focusLabel}
             </Text>
             <Text style={[styles.text, styles.textOn, styles.close]}>{"✕"}</Text>
-          </Pressable>
+          </PressScale>
         )}
         {focusing && meInFocus && (
-          <Pressable
-            style={({ pressed }) => [styles.chip, meInFocus.on && styles.chipOutline, pressed && styles.pressed]}
+          <PressScale
+            style={[styles.chip, meInFocus.on && styles.chipOutline]}
             accessibilityRole="switch"
             accessibilityLabel="Show your route while focusing"
             accessibilityState={{ checked: meInFocus.on }}
@@ -106,7 +115,7 @@ export function LensChips({
           >
             <Text style={[styles.text, !meInFocus.on && styles.textDim]}>You</Text>
             <Text style={[styles.text, styles.close, !meInFocus.on && styles.textDim]}>{meInFocus.on ? "✓" : "+"}</Text>
-          </Pressable>
+          </PressScale>
         )}
         {lenses.length >= 2 &&
           lenses.map((l) => {
@@ -115,9 +124,9 @@ export function LensChips({
             const name = labelFor(l);
             const label = on && count != null ? `${name} ${count}` : name;
             return (
-              <Pressable
+              <PressScale
                 key={l}
-                style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}
+                style={[styles.chip, on && styles.chipOn]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`Show ${name}${on && count != null ? `, ${count} routes` : ""}${dot ? ", suggested" : ""}`}
@@ -127,7 +136,7 @@ export function LensChips({
               >
                 <Text style={[styles.text, on && styles.textOn]}>{label}</Text>
                 {dot && <View style={styles.dot} testID={`lens-${l}-suggested`} />}
-              </Pressable>
+              </PressScale>
             );
           })}
       </ScrollView>
@@ -136,8 +145,8 @@ export function LensChips({
 }
 
 const useStyles = makeStyles((colors) => ({
-  // Right inset leaves the FAB column (48 + 16 margin) clear.
-  wrap: { position: "absolute", left: 0, right: 76 },
+  // Full width: the button column sits above this row, so no chip is cut off.
+  wrap: { position: "absolute", left: 0, right: 0 },
   row: { paddingHorizontal: 16, gap: 8 },
   chip: {
     height: 36,
@@ -159,5 +168,4 @@ const useStyles = makeStyles((colors) => ({
   textDim: { color: colors.textDim },
   close: { fontSize: 12 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent },
-  pressed: { opacity: 0.75 },
 }));

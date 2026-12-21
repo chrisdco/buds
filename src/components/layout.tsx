@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { AppSymbol, icons, type AppSymbolName } from "@/components/Symbol";
 import { radius, space } from "@/constants/theme";
 import { makeStyles, useColors, useTypeScale } from "@/theme";
@@ -72,8 +73,8 @@ export function SectionHeader({
         {title}
       </Text>
       {onMore && (
-        <Pressable
-          style={({ pressed }) => [styles.moreBtn, pressed && styles.pressed]}
+        <PressScale
+          style={styles.moreBtn}
           accessibilityRole="button"
           accessibilityLabel={moreLabel ?? `See all ${title}`}
           hitSlop={8}
@@ -85,7 +86,7 @@ export function SectionHeader({
             size={20}
             tintColor={colors.text}
           />
-        </Pressable>
+        </PressScale>
       )}
     </View>
   );

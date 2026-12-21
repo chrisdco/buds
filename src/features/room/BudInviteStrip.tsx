@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { PeepAvatar } from "@/components/PeepAvatar";
 import { space } from "@/constants/theme";
 import { inviteErrorText, useBudsStore } from "@/stores/budsStore";
@@ -47,20 +48,20 @@ export function BudInviteStrip({ roomId }: { roomId: string }) {
         {outside.map((b) => {
           const state = sent[b.user_id];
           return (
-            <Pressable
+            <PressScale
               key={b.user_id}
               onPress={() => void invite(b.user_id)}
               accessibilityRole="button"
               accessibilityLabel={state === "sent" ? `${b.name} invited` : `Invite ${b.name}`}
               testID={`bud-invite-${b.user_id}`}
-              style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+              style={styles.chip}
             >
               <PeepAvatar seed={b.user_id} size={44} />
               <Text style={ts.meta} numberOfLines={1}>
                 {b.name.split(" ")[0]}
               </Text>
               <Text style={[ts.meta, styles.action]}>{state === "sent" ? "Sent" : state === "busy" ? "…" : "Invite"}</Text>
-            </Pressable>
+            </PressScale>
           );
         })}
       </ScrollView>
@@ -72,6 +73,5 @@ const useStyles = makeStyles((colors) => ({
   wrap: { gap: space.sm, marginTop: space.sm },
   row: { gap: space.md, paddingRight: space.md },
   chip: { alignItems: "center", width: 64, gap: 2 },
-  pressed: { opacity: 0.6 },
   action: { color: colors.text, fontWeight: "600" },
 }));

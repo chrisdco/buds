@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Pressable, Text } from "react-native";
-import Animated, { Easing, FadeInDown, FadeOutDown } from "react-native-reanimated";
+import Animated, { Easing, FadeInUp, FadeOutUp, LinearTransition } from "react-native-reanimated";
 
 import { radius } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
@@ -9,12 +9,14 @@ import { makeStyles } from "@/theme";
 
 const TOAST_TTL_MS = 6_000;
 
-// Toast motion (expo-animation skill recipe): enter from below over 300ms,
-// exit the same way ~20% faster. Builders live at module scope — inline
+// Toast motion (expo-animation skill recipe): they hang from the
+// top, so they drop in from above over 300ms and leave the same way ~20%
+// faster; the rest slide up into the gap. Builders live at module scope — inline
 // chains rebuild on every render. Uninvited UI stays quick and quiet.
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
-const TOAST_ENTER = FadeInDown.duration(300).easing(EASE_OUT);
-const TOAST_EXIT = FadeOutDown.duration(250).easing(EASE_OUT);
+const TOAST_ENTER = FadeInUp.duration(300).easing(EASE_OUT);
+const TOAST_EXIT = FadeOutUp.duration(250).easing(EASE_OUT);
+const TOAST_MOVE = LinearTransition.duration(200).easing(EASE_OUT);
 
 export function Toasts({ topOffset }: { topOffset: number }) {
   const styles = useStyles();
@@ -43,6 +45,7 @@ export function Toasts({ topOffset }: { topOffset: number }) {
           key={t.key}
           entering={TOAST_ENTER}
           exiting={TOAST_EXIT}
+          layout={TOAST_MOVE}
           // Toasts announce themselves (native-ui Behavior): the container
           // is the live region, the nested Pressable stays the dismissal
           // control. Note: no `accessible` here — grouping would fold the

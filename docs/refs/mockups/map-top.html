@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- Top of the event map: today vs two options (Dec 2026). A was chosen;
+     see docs/design.md "Map top". Open in a browser. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buds: map top options</title>
+<style>
+body{margin:0;padding:24px;background:#f4f4f2;font:12px Inter,system-ui,sans-serif;color:#111}
+.g{display:grid;grid-template-columns:repeat(3,230px);gap:16px}
+.p{position:relative;height:330px;border-radius:12px;overflow:hidden;background:#dce5ea}
+.a{position:absolute}.w{background:#fff;border-radius:99px;padding:7px 11px;white-space:nowrap}
+.b{left:10px;top:12px;width:34px;height:34px;border-radius:50%;background:#fff;text-align:center;line-height:34px;font-size:17px}
+.c{left:50%;transform:translateX(-50%)}.pin{width:20px;height:20px;border-radius:50%;background:#1f5eff;border:2px solid #111}
+.s{left:0;right:0;bottom:0;height:42px;background:#f3f3f3;border-radius:16px 16px 0 0;padding:12px}
+.k{color:#5e5e5e;font-size:11px}
+</style>
+</head>
+<body>
+<div class="g">
+<div><div class="p"><div class="a b">&larr;</div><div class="a c w" style="top:12px;border-radius:12px;left:60%"><span class="k">Heading to</span><br>Lunch at Bastian</div><div class="a c" style="top:66px;background:#f5a524;border-radius:99px;padding:5px 10px;white-space:nowrap">Routes are estimates right now</div><div class="a c w" style="top:102px">Stop 2 of 4 &middot; Lunch at Bastian &rsaquo;</div><div class="a s">Leave by 6:26 PM<br><span class="k">Lunch at Bastian, then Reception</span></div></div><p>Before</p></div>
+<div><div class="p" style="outline:2px solid #378add"><div class="a b">&larr;</div><div class="a" style="left:52px;right:34px;top:8px;background:#fff;border-radius:21px;padding:5px 12px"><span class="k">Stop 2 of 4 &middot; estimated routes</span><br>Lunch at Bastian <span style="float:right">&rsaquo;</span></div><div class="a c pin" style="top:120px"></div><div class="a s">Leave by 6:26 PM<br><span class="k">Then Reception, Taj Lands End</span></div></div><p>A. One bar beside back (chosen)</p></div>
+<div><div class="p"><div class="a b">&larr;</div><div class="a w" style="left:52px;top:12px">Stop 2 of 4 &rsaquo;</div><div class="a c w" style="top:92px;border-radius:12px">Lunch at Bastian</div><div class="a c pin" style="top:130px"></div><div class="a c w" style="bottom:72px">Estimated routes</div><div class="a s">Leave by 6:26 PM<br><span class="k">Then Reception, Taj Lands End</span></div></div><p>B. Name stays on the pin</p></div>
+</div>
+</body>
+</html>

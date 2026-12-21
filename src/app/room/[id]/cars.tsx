@@ -1,3 +1,4 @@
+import * as Haptics from "expo-haptics";
 import { useState } from "react";
 import { ScrollView, Switch, Text, View } from "react-native";
 
@@ -88,7 +89,9 @@ export default function CarsScreen() {
 
   const put = (userId: string, carId: string | null, driver: boolean) => {
     setMoving(null);
-    void guard(() => roomsRpc.setMemberCar(room.id, userId, carId, driver));
+    void guard(() => roomsRpc.setMemberCar(room.id, userId, carId, driver)).then((ok) => {
+      if (ok) void Haptics.selectionAsync().catch(() => {});
+    });
   };
 
   const driverSharesForMe =

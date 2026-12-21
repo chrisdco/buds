@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
@@ -65,8 +66,8 @@ export function TripContext({
 export function ActionChip({ label, testID, onPress }: ContextChip) {
   const styles = useStyles();
   return (
-    <Pressable
-      style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+    <PressScale
+      style={styles.chip}
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -74,30 +75,46 @@ export function ActionChip({ label, testID, onPress }: ContextChip) {
       onPress={onPress}
     >
       <Text style={styles.chipText}>{label}</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
 /**
- * The one thing left on the map for an event: "Stop 2 of 4 · Lunch ›".
- * Quiet stadium pill (Uber "Where to?" shape); tapping opens the itinerary.
+ * An event's current stop, in one bar beside the back circle: "Stop 2 of 4"
+ * over the place (Uber "Where to?" shape). The only place on the map that
+ * names it; tapping opens the itinerary.
  */
-export function PlanPill({ top, label, onPress }: { top: number; label: string; onPress: () => void }) {
+export function PlanBar({
+  top,
+  kicker,
+  label,
+  onPress,
+}: {
+  top: number;
+  kicker: string;
+  label: string;
+  onPress: () => void;
+}) {
   const styles = useStyles();
   const colors = useColors();
   return (
-    <Pressable
-      style={({ pressed }) => [styles.pill, { top }, pressed && styles.pressed]}
+    <PressScale
+      style={[styles.bar, { top }]}
       accessibilityRole="button"
-      accessibilityLabel={`${label}. Open the itinerary`}
+      accessibilityLabel={`${kicker}, ${label}. Open the itinerary`}
       testID="plan-pill"
       onPress={onPress}
     >
-      <Text style={styles.pillText} numberOfLines={1}>
-        {label}
-      </Text>
+      <View style={styles.barTexts}>
+        <Text style={styles.barKicker} numberOfLines={1}>
+          {kicker}
+        </Text>
+        <Text style={styles.barText} numberOfLines={1}>
+          {label}
+        </Text>
+      </View>
       <AppSymbol name={icons.chevron} fallback={icons.chevron.fallback} size={14} tintColor={colors.textDim} />
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -123,23 +140,22 @@ const useStyles = makeStyles((colors) => ({
     fontFamily: fontFamily.semiBold,
     fontSize: 14,
   },
-  pressed: { opacity: 0.7 },
-  pill: {
+  // Between the back circle (16 + 48) and the map's attribution button.
+  bar: {
     position: "absolute",
-    alignSelf: "center",
-    maxWidth: "80%",
+    left: 76,
+    right: 56,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: colors.surface,
-    borderRadius: radius.full,
-    paddingHorizontal: 16,
-    minHeight: 40,
+    backgroundColor: colors.floating,
+    elevation: 6,
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    paddingVertical: 5,
   },
-  pillText: {
-    color: colors.text,
-    fontFamily: fontFamily.semiBold,
-    fontSize: 14,
-    flexShrink: 1,
-  },
+  barTexts: { flex: 1 },
+  barKicker: { color: colors.textDim, fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
+  barText: { color: colors.text, fontFamily: fontFamily.semiBold, fontSize: 15, lineHeight: 20 },
 }));

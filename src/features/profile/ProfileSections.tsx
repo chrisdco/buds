@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { PeepAvatar } from "@/components/PeepAvatar";
 import { AppSymbol, type AppSymbolName } from "@/components/Symbol";
 import { colorForUser, radius, space } from "@/constants/theme";
@@ -25,9 +26,9 @@ export function QuickTiles({ tiles }: { tiles: QuickTile[] }) {
   return (
     <View style={styles.tiles}>
       {tiles.map((t) => (
-        <Pressable
+        <PressScale
           key={t.key}
-          style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+          style={styles.tile}
           accessibilityRole="button"
           accessibilityLabel={t.label}
           testID={t.testID}
@@ -37,7 +38,7 @@ export function QuickTiles({ tiles }: { tiles: QuickTile[] }) {
           <Text style={[ts.meta, styles.tileLabel]} numberOfLines={1}>
             {t.label}
           </Text>
-        </Pressable>
+        </PressScale>
       ))}
     </View>
   );
@@ -58,9 +59,9 @@ export function BudsRow({ buds, onSelect }: { buds: Bud[]; onSelect: (bud: Bud) 
       contentContainerStyle={styles.budsRow}
     >
       {buds.map((b) => (
-        <Pressable
+        <PressScale
           key={b.userId}
-          style={({ pressed }) => [styles.bud, pressed && styles.pressed]}
+          style={styles.bud}
           accessibilityRole="button"
           accessibilityLabel={`${b.name}, ${b.trips} ${b.trips === 1 ? "trip" : "trips"} together`}
           testID={`profile-bud-${b.userId}`}
@@ -75,14 +76,13 @@ export function BudsRow({ buds, onSelect }: { buds: Bud[]; onSelect: (bud: Bud) 
           <Text style={ts.meta}>
             {b.trips} {b.trips === 1 ? "trip" : "trips"}
           </Text>
-        </Pressable>
+        </PressScale>
       ))}
     </ScrollView>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  pressed: { opacity: 0.75 },
   tiles: { flexDirection: "row", gap: space.sm, marginTop: space.lg },
   tile: {
     flex: 1,

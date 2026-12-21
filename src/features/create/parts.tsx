@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { fitWidth } from "@/components/illustrations/scene";
 import { ListRow, StickyFooter } from "@/components/layout";
 import { AppSymbol, icons } from "@/components/Symbol";
@@ -224,8 +225,8 @@ export function DestinationPicker({
                 >
                   <Text style={styles.textBtnLabel}>Change</Text>
                 </Pressable>
-                <Pressable
-                  style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+                <PressScale
+                  style={styles.iconBtn}
                   accessibilityRole="button"
                   accessibilityLabel={`Remove destination ${form.dest.label}`}
                   testID="create-dest-clear"
@@ -233,7 +234,7 @@ export function DestinationPicker({
                   onPress={() => form.setDest(undefined)}
                 >
                   <AppSymbol name={icons.close} fallback={icons.close.fallback} size={20} tintColor={colors.textDim} />
-                </Pressable>
+                </PressScale>
               </View>
             }
           />
@@ -403,8 +404,8 @@ function StepButton({
   const styles = useStyles();
   const colors = useColors();
   return (
-    <Pressable
-      style={({ pressed }) => [styles.stepBtn, pressed && styles.pressed]}
+    <PressScale
+      style={styles.stepBtn}
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -412,7 +413,7 @@ function StepButton({
       onPress={onPress}
     >
       <AppSymbol name={icon} fallback={icon.fallback} size={18} tintColor={colors.text} />
-    </Pressable>
+    </PressScale>
   );
 }
 

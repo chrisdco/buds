@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { Chip } from "@/components/ui";
 import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
@@ -159,8 +160,8 @@ function Pill({
 }) {
   const styles = useStyles();
   return (
-    <Pressable
-      style={({ pressed }) => [styles.pill, { width }, selected && styles.pillOn, pressed && styles.pressed]}
+    <PressScale
+      style={[styles.pill, { width }, selected && styles.pillOn]}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={label}
@@ -170,7 +171,7 @@ function Pill({
       <Text style={[styles.pillText, selected && styles.pillTextOn]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -194,7 +195,6 @@ const useStyles = makeStyles((colors) => ({
   pillOn: { backgroundColor: colors.primary },
   pillText: { color: colors.text, fontFamily: fontFamily.semiBold, fontSize: 14 },
   pillTextOn: { color: colors.onPrimary },
-  pressed: { opacity: 0.75 },
   summary: { marginTop: space.sm, color: colors.text },
   error: { marginTop: space.sm, color: colors.danger },
 }));

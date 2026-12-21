@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { ListRow } from "@/components/layout";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { Button } from "@/components/ui";
@@ -118,8 +119,8 @@ function CircleButton({
   const styles = useStyles();
   const colors = useColors();
   return (
-    <Pressable
-      style={({ pressed }) => [styles.circle, pressed && styles.pressed]}
+    <PressScale
+      style={styles.circle}
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
@@ -127,7 +128,7 @@ function CircleButton({
       onPress={onPress}
     >
       <AppSymbol name={icon} fallback={icon.fallback} size={20} tintColor={colors.text} />
-    </Pressable>
+    </PressScale>
   );
 }
 

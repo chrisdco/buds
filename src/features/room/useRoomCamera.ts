@@ -76,7 +76,9 @@ export function useRoomCamera(args: {
       const lats = points.map((p) => p[1]);
       cameraRef.current?.fitBounds(
         [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)],
-        { padding: { top: 130, bottom: padBottom, left: 60, right: 60 }, ...FLAT, duration: fast ? LENS_SWITCH_MS : FIT_MS },
+        {
+          // Pins stand ~55 dp above their point: clear of the bar at the top.
+          padding: { top: 160, bottom: padBottom, left: 60, right: 60 }, ...FLAT, duration: fast ? LENS_SWITCH_MS : FIT_MS },
       );
     },
     [snap, cameraRef, padBottom],

@@ -1,8 +1,9 @@
 import { useEffect } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Animated, { Easing, FadeInUp, FadeOutUp } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
+import { PressScale } from "@/components/PressScale";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { Button } from "@/components/ui";
 import { radius } from "@/constants/theme";
@@ -13,7 +14,7 @@ import { makeStyles, useColors } from "@/theme";
 // Same motion language as the toasts (expo-animation recipe): quick ease-out
 // in, a touch faster out. Module scope so the builders aren't rebuilt.
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
-const ENTER = FadeInUp.duration(320).easing(EASE_OUT);
+const ENTER = FadeInUp.duration(280).easing(EASE_OUT);
 const EXIT = FadeOutUp.duration(240).easing(EASE_OUT);
 
 // One tick per moment, even if the screen remounts (back from settings).
@@ -71,16 +72,16 @@ export function ArrivalCard({
             {body}
           </Text>
         </View>
-        <Pressable
+        <PressScale
           onPress={onDismiss}
           hitSlop={10}
-          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+          style={styles.close}
           accessibilityRole="button"
           accessibilityLabel="Dismiss"
           testID="arrival-dismiss"
         >
           <AppSymbol name={icons.close} fallback={icons.close.fallback} size={18} tintColor={colors.textDim} />
-        </Pressable>
+        </PressScale>
       </View>
       {wrapUp && (
         <View style={styles.actions}>
@@ -115,6 +116,5 @@ const useStyles = makeStyles((colors) => ({
   title: { color: colors.text, fontSize: 15, fontFamily: fontFamily.semiBold },
   body: { color: colors.textDim, fontSize: 12, fontFamily: fontFamily.regular, marginTop: 2 },
   close: { padding: 4, borderRadius: radius.full },
-  pressed: { opacity: 0.6 },
   actions: { marginTop: 10, alignItems: "flex-start" },
 }));

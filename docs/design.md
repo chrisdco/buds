@@ -295,6 +295,16 @@ chose B:
   reserved use); help statuses (puncture, breakdown) are amber as alerts;
   co-host and other row actions are plain text, not blue.
 
+### Map top (Dec 2026)
+
+An event's map named the stop three times and stacked three labels over the
+pins. Now one bar beside the back circle carries it ("Stop 2 of 4" over the
+place; tap for the itinerary), the pin stands alone, and the sheet says only
+what's next. "Estimated routes" is a quiet note (inside the bar for events, a
+small grey pill elsewhere): amber stays for alerts. The lens chips get the
+full row above the sheet; the button column sits above them and the camera
+frames people clear of both. Options: `docs/refs/mockups/map-top.html`.
+
 Workflow from here: mock options first, pick one, build, then compare real
 emulator screenshots with the mockup before merging.
 
