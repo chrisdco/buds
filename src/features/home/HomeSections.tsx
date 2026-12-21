@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, Text, View, useWindowDimensions } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { IconTile } from "@/components/layout";
 import { fitWidth } from "@/components/illustrations/scene";
 import { icons } from "@/components/Symbol";
@@ -33,9 +34,9 @@ export function IdeaCarousel({ onSelect }: { onSelect: (idea: TripIdea) => void 
       decelerationRate="fast"
     >
       {TRIP_IDEAS.map((idea) => (
-        <Pressable
+        <PressScale
           key={idea.id}
-          style={({ pressed }) => [{ width: cardW }, pressed && styles.pressed]}
+          style={{ width: cardW }}
           accessibilityRole="button"
           accessibilityLabel={idea.title}
           accessibilityHint={`${idea.sub}. Opens a new room, prefilled.`}
@@ -51,7 +52,7 @@ export function IdeaCarousel({ onSelect }: { onSelect: (idea: TripIdea) => void 
           <Text style={ts.rowSub} numberOfLines={1}>
             {idea.sub}
           </Text>
-        </Pressable>
+        </PressScale>
       ))}
     </ScrollView>
   );
@@ -93,7 +94,6 @@ export function PrivacyRow() {
 }
 
 const useStyles = makeStyles((colors) => ({
-  pressed: { opacity: 0.8 },
   bleed: { marginHorizontal: -GUTTER },
   row: { paddingHorizontal: GUTTER, gap: space.md },
   // The whole figure, fitted and centered on its tint: no crop, so heads

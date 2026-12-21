@@ -2,8 +2,9 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { IconTile, NavHeader, SelectableRow, StickyFooter } from "@/components/layout";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { Button, ErrorText, Screen, TextField } from "@/components/ui";
@@ -165,8 +166,8 @@ export default function JoinRoomScreen() {
                 accessibilityLabel="Room code"
                 testID="join-code"
               />
-              <Pressable
-                style={({ pressed }) => [styles.scanBtn, pressed && styles.pressed]}
+              <PressScale
+                style={styles.scanBtn}
                 accessibilityRole="button"
                 accessibilityLabel="Scan QR code"
                 testID="join-scan"
@@ -174,11 +175,11 @@ export default function JoinRoomScreen() {
                 onPress={() => void startScan()}
               >
                 <AppSymbol name={icons.qr} fallback={icons.qr.fallback} size={22} tintColor={colors.text} />
-              </Pressable>
+              </PressScale>
             </View>
             {clipboardCode && code.length === 0 && (
-              <Pressable
-                style={({ pressed }) => [styles.pasteChip, pressed && styles.pressed]}
+              <PressScale
+                style={styles.pasteChip}
                 accessibilityRole="button"
                 accessibilityLabel={`Paste code ${clipboardCode}`}
                 testID="join-paste"
@@ -189,7 +190,7 @@ export default function JoinRoomScreen() {
               >
                 <AppSymbol name={icons.paste} fallback={icons.paste.fallback} size={16} tintColor={colors.text} />
                 <Text style={styles.pasteText}>Paste {clipboardCode}</Text>
-              </Pressable>
+              </PressScale>
             )}
 
             <Text style={[typeScale.sheetTitle, styles.joinAsTitle]} accessibilityRole="header">
@@ -243,7 +244,6 @@ export default function JoinRoomScreen() {
 
 const useStyles = makeStyles((colors) => ({
   scroll: { flex: 1 },
-  pressed: { opacity: 0.7 },
   codeBox: {
     flexDirection: "row",
     alignItems: "center",

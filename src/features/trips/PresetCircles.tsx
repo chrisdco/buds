@@ -1,6 +1,7 @@
 import { memo } from "react";
-import { Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { fitWidth } from "@/components/illustrations/scene";
 import { AppSymbol, type AppSymbolName } from "@/components/Symbol";
 import { radius, space } from "@/constants/theme";
@@ -68,8 +69,8 @@ function Cell({
 }) {
   const styles = useStyles();
   return (
-    <Pressable
-      style={({ pressed }) => [styles.cell, { width: size }, pressed && styles.pressed]}
+    <PressScale
+      style={[styles.cell, { width: size }]}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
       accessibilityHint={a11yHint}
@@ -88,7 +89,7 @@ function Cell({
       <Text style={styles.label} numberOfLines={1}>
         {title}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -143,7 +144,6 @@ export function PresetCircles({
 const useStyles = makeStyles((colors) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: space.lg },
   cell: { alignItems: "center" },
-  pressed: { opacity: 0.75 },
   circle: { overflow: "hidden", backgroundColor: colors.surfaceAlt },
   center: { alignItems: "center", justifyContent: "center" },
   // Uber's Promo pill: overlaps the circle's top edge, functional red.

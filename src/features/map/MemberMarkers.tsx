@@ -89,6 +89,15 @@ export function MemberMarkers({
   );
 }
 
+// The pill has a fixed width on a crowded map: grow with large text, a bit.
+const PILL_FONT_CAP = 1.2;
+
+/** A name that fits the map pill: long full names go by their first word. */
+export function mapName(name: string): string {
+  const full = name.trim();
+  return full.length <= 12 ? full : (full.split(/\s+/)[0] ?? full);
+}
+
 const MemberMarker = memo(function MemberMarker({
   m,
   state,
@@ -122,6 +131,7 @@ const MemberMarker = memo(function MemberMarker({
   const pos = m.pos!;
   const heading = pos.heading;
   const label = isSelf ? "You" : m.name;
+  const shortLabel = isSelf ? "You" : mapName(m.name);
   // Drawn on their own road route when the fix is just GPS drift off it.
   const route = useRouteStore((s) => {
     const r = s.routes[m.userId];
@@ -162,30 +172,42 @@ const MemberMarker = memo(function MemberMarker({
           </View>
         </View>
         <View style={styles.pill}>
-          <Text style={styles.name} numberOfLines={1}>
-            {label}
+          <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={PILL_FONT_CAP}>
+            {shortLabel}
           </Text>
-          {etaS != null && (
+          {/* An old position's ETA is a guess: say how old it is instead
+          (the list keeps both), which also leaves room for the name. */}
+          {etaS != null && ageText == null && (
             <View style={[styles.eta, { backgroundColor: color }]}>
-              <Text style={styles.etaText}>{Math.max(1, Math.round(etaS / 60))} min</Text>
+              <Text style={styles.etaText} maxFontSizeMultiplier={PILL_FONT_CAP}>{Math.max(1, Math.round(etaS / 60))} min</Text>
             </View>
           )}
           {ageText != null ? (
-            <Text style={styles.offline}>{ageText}</Text>
+            <Text style={styles.offline} maxFontSizeMultiplier={PILL_FONT_CAP}>
+              {ageText}
+            </Text>
           ) : (
-            faded && <Text style={styles.offline}>{state === "offline" ? "Offline" : "…"}</Text>
+            faded && (
+              <Text style={styles.offline} maxFontSizeMultiplier={PILL_FONT_CAP}>
+                {state === "offline" ? "Offline" : "…"}
+              </Text>
+            )
           )}
         </View>
         {statusText != null && (
           <View style={[styles.status, statusHelp && styles.statusHelp]} testID={`marker-status-${m.userId}`}>
-            <Text style={[styles.statusText, statusHelp && styles.statusHelpText]} numberOfLines={1}>
+            <Text
+              style={[styles.statusText, statusHelp && styles.statusHelpText]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={PILL_FONT_CAP}
+            >
               {statusText}
             </Text>
           </View>
         )}
       </Pressable>
     ),
-    [styles, faded, dimmed, onToggleFocus, onLongPressMember, label, isSelected, m.userId, isSelf, heading, state, color, etaS, ageText, statusText, statusHelp],
+    [styles, faded, dimmed, onToggleFocus, onLongPressMember, label, shortLabel, isSelected, m.userId, isSelf, heading, state, color, etaS, ageText, statusText, statusHelp],
   );
   return (
     <Marker id={m.userId} lngLat={lngLat} anchor="center">

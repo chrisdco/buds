@@ -2,7 +2,7 @@ import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, withTiming } from "react-native-reanimated";
 
 import { AppSymbol, icons } from "@/components/Symbol";
 import { radius } from "@/constants/theme";
@@ -23,6 +23,8 @@ const TABS = {
 } as const;
 
 const glass = isLiquidGlassAvailable();
+// Same ease-out as every other surface; reduced motion jumps (the default).
+const SLIDE = { duration: 200, easing: Easing.bezier(0.23, 1, 0.32, 1) };
 const BAR_MARGIN = 8;
 // Uber-reference proportions: a compact capsule sized to its tabs and
 // centered, not a full-width slab.
@@ -40,7 +42,7 @@ export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarPr
 
   const offscreen = barH + insets.bottom + BAR_MARGIN;
   const slide = useAnimatedStyle(() => ({
-    transform: [{ translateY: withTiming(tabBarHidden.value * offscreen, { duration: 220 }) }],
+    transform: [{ translateY: withTiming(tabBarHidden.value * offscreen, SLIDE) }],
   }));
 
   const items = state.routes.map((route, index) => {

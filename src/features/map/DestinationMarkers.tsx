@@ -15,6 +15,9 @@ interface DestinationMarkersProps {
   members: Record<string, MemberLive>; // keyed by user_id, for pin colors
   /** Regroup stop in front of the destination (modes/stop.ts). */
   stop?: { lat: number; lng: number; label: string } | null;
+  /** The room pin's label: on the way, once you're there, or none (an
+   * event's plan bar already names the stop). */
+  roomLabel?: "heading" | "here" | "none";
 }
 
 /**
@@ -51,6 +54,7 @@ export const DestinationMarkers = memo(function DestinationMarkers({
   destByMember,
   members,
   stop,
+  roomLabel = "heading",
 }: DestinationMarkersProps) {
   const styles = useStyles();
   const colors = useColors();
@@ -73,12 +77,14 @@ export const DestinationMarkers = memo(function DestinationMarkers({
       {destRoom && (
         <Marker id="dest-room" lngLat={[destRoom.lng, destRoom.lat]} anchor="bottom">
           <View style={styles.wrap}>
-            <View style={styles.label}>
-              <Text style={styles.labelKicker}>Heading to</Text>
-              <Text style={styles.labelText} numberOfLines={2}>
-                {destRoom.label}
-              </Text>
-            </View>
+            {roomLabel !== "none" && (
+              <View style={styles.label}>
+                <Text style={styles.labelKicker}>{roomLabel === "here" ? "You're at" : "Heading to"}</Text>
+                <Text style={styles.labelText} numberOfLines={2}>
+                  {destRoom.label}
+                </Text>
+              </View>
+            )}
             <Pin
               size={40}
               color={colors.accent}

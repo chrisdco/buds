@@ -9,6 +9,7 @@ import {
   SectionHeader,
   TabBarClearance,
 } from "@/components/layout";
+import { PressScale } from "@/components/PressScale";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { ErrorText, Screen } from "@/components/ui";
 import { radius, space } from "@/constants/theme";
@@ -194,8 +195,8 @@ export default function HomeScreen() {
             <AppSymbol name={icons.search} fallback={icons.search.fallback} size={24} tintColor={colors.text} />
             <Text style={styles.searchPlaceholder}>Where to?</Text>
           </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.laterPill, pressed && styles.pressed]}
+          <PressScale
+            style={styles.laterPill}
             accessibilityRole="button"
             accessibilityLabel="Schedule for later"
             accessibilityHint="Pick a place and a reminder time"
@@ -204,7 +205,7 @@ export default function HomeScreen() {
           >
             <AppSymbol name={icons.calendar} fallback={icons.calendar.fallback} size={18} tintColor={colors.text} />
             <Text style={styles.laterText}>Later</Text>
-          </Pressable>
+          </PressScale>
         </View>
 
         {/* Invites from buds sit right under the search: someone's waiting. */}

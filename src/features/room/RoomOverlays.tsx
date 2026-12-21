@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { Button } from "@/components/ui";
 
@@ -16,8 +17,8 @@ export function BackCircle({ top, onPress }: { top: number; onPress: () => void 
   const styles = useRoomScreenStyles();
   const colors = useColors();
   return (
-    <Pressable
-      style={({ pressed }) => [styles.backCircle, { top }, pressed && styles.pressed]}
+    <PressScale
+      style={[styles.backCircle, { top }]}
       accessibilityRole="button"
       accessibilityLabel="Leave room"
       accessibilityHint="Asks before leaving and returning home"
@@ -26,7 +27,7 @@ export function BackCircle({ top, onPress }: { top: number; onPress: () => void 
       onPress={onPress}
     >
       <AppSymbol name={icons.back} fallback={icons.back.fallback} size={24} tintColor={colors.text} />
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -100,8 +101,8 @@ export function RoomFabs(props: {
   const colors = useColors();
   return (
     <View style={[styles.fabColumn, { bottom: props.bottom }]} pointerEvents="box-none">
-      <Pressable
-        style={({ pressed }) => [styles.fab, pressed && styles.pressed]}
+      <PressScale
+        style={styles.fab}
         accessibilityRole="button"
         accessibilityLabel="Re-center map on the group"
         accessibilityState={{ selected: props.autoCamera }}
@@ -114,15 +115,14 @@ export function RoomFabs(props: {
           size={22}
           tintColor={props.autoCamera ? colors.accent : colors.text}
         />
-      </Pressable>
+      </PressScale>
       {/* Quick status: calm, beside SOS but never confused with it. */}
       {props.status && (
-        <Pressable
-          style={({ pressed }) => [
+        <PressScale
+          style={[
             styles.fab,
             styles.fabWide,
-            props.status!.label != null && styles.fabStatusActive,
-            pressed && styles.pressed,
+            props.status!.label != null && styles.fabStatusActive
           ]}
           accessibilityRole="button"
           accessibilityLabel={
@@ -134,13 +134,13 @@ export function RoomFabs(props: {
           <Text style={styles.fabText} numberOfLines={1}>
             {props.status.label ?? "Status"}
           </Text>
-        </Pressable>
+        </PressScale>
       )}
       {/* Explicit panic action (#45): travelers only, confirm-gated send,
       frictionless cancel. */}
       {props.sos && (
-        <Pressable
-          style={({ pressed }) => [styles.fab, props.sos!.active && styles.fabSosActive, pressed && styles.pressed]}
+        <PressScale
+          style={[styles.fab, props.sos!.active && styles.fabSosActive]}
           accessibilityRole="button"
           accessibilityLabel={props.sos.active ? "Cancel your SOS alert" : "Send SOS alert to the room"}
           accessibilityHint={props.sos.active ? "Clears the alert for everyone" : "Asks for confirm first"}
@@ -153,7 +153,7 @@ export function RoomFabs(props: {
             size={22}
             tintColor={props.sos.active ? colors.onStatus : colors.danger}
           />
-        </Pressable>
+        </PressScale>
       )}
     </View>
   );

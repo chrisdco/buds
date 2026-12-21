@@ -1,8 +1,10 @@
 import type { CameraRef, MapRef } from "@maplibre/maplibre-react-native";
 import * as Clipboard from "expo-clipboard";
+import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { clearActiveRoom } from "@/lib/activeRoom";
@@ -11,7 +13,7 @@ import { haversineMeters } from "@/lib/geo";
 import { Button, LoadingView } from "@/components/ui";
 import { colorForUser } from "@/constants/theme";
 import { DestinationMarkers } from "@/features/map/DestinationMarkers";
-import { LensChips } from "@/features/map/LensChips";
+import { hasLensChips, LENS_CHIPS_H, LensChips } from "@/features/map/LensChips";
 import { MemberMarkers } from "@/features/map/MemberMarkers";
 import { SelfPuck, useLocationGranted } from "@/features/map/SelfPuck";
 import { RoomMap } from "@/features/map/RoomMap";
@@ -28,6 +30,7 @@ import { MemberActionSheet } from "@/features/room/MemberActionSheet";
 import { MemberList } from "@/features/room/MemberList";
 import { getAppConfig } from "@/lib/appConfig";
 import { AdjustPin, BackCircle, RoomFabs } from "@/features/room/RoomOverlays";
+import { BANNER_IN, BANNER_OUT } from "@/features/room/bannerMotion";
 import { RoomSheet, sheetVisibleHeight, type SheetDetent } from "@/features/room/RoomSheet";
 import {
   DestinationRow,
@@ -43,7 +46,7 @@ import { canManageEvent, eventState, stopCountLabel } from "@/features/event/iti
 import { pauseForLeg } from "@/features/event/legPause";
 import { canPauseForLeg, legPlan, legPlanLabel } from "@/features/event/schedule";
 import { useLegReminder } from "@/features/event/useLegReminder";
-import { PlanPill, TripContext, type ContextChip } from "@/features/room/TripContext";
+import { PlanBar, TripContext, type ContextChip } from "@/features/room/TripContext";
 import { SosBanner } from "@/features/room/SosBanner";
 import { Toasts } from "@/features/room/Toasts";
 import { useDestinationPicker } from "@/features/room/useDestinationPicker";
@@ -338,12 +341,20 @@ export default function RoomScreen() {
   });
   const adjust = picker.adjust;
   const nav = useUiStore((s) => s.nav);
+  const manualCamera = useUiStore((s) => s.cameraMode !== "auto");
+  // The chip row sits right above the sheet; the buttons and camera clear it.
+  const chipsShown =
+    detent !== "full" &&
+    !adjust &&
+    nav == null &&
+    hasLensChips(lenses, focusIds.length > 0, recenterHint && manualCamera);
   const { cameraMode, focusUserIds, recenter: roomRecenter } = useRoomCamera({
     cameraRef,
     snap,
     strategy,
     myUserId,
-    padBottom: Math.round(sheetVisibleHeight(detent, H, peekH) + 40),
+    // Clear of the lens chips above the sheet, so they never sit on a face.
+    padBottom: Math.round(sheetVisibleHeight(detent, H, peekH) + (chipsShown ? 40 + LENS_CHIPS_H : 40)),
     nowMs,
     // Guidance owns the camera while it runs.
     suspended: adjust != null || nav != null,
@@ -599,6 +610,7 @@ export default function RoomScreen() {
       });
       if (!ok) return;
       const r = await roomsRpc.nextEventStop(room.id, idx);
+      if (r.ok) void Haptics.selectionAsync().catch(() => {});
       if (!r.ok && r.error !== "stale") {
         useUiStore.getState().pushAlerts([{ id: "event-next-err", severity: "warn", title: "Couldn't move on" }]);
       }
@@ -640,13 +652,23 @@ export default function RoomScreen() {
     if (event?.current) {
       const then = event.next ? `then ${event.next.label}` : "last stop";
       return {
-        kicker: stop ? [`Regroup at ${stop.label}`, count].filter(Boolean).join(" · ") : stopCountLabel(event),
+        // The bar on the map already says which stop this is (one name, one
+        // place); while navigating it's hidden, so the sheet says it.
+        kicker: stop
+          ? [`Regroup at ${stop.label}`, count].filter(Boolean).join(" · ")
+          : guide.active
+            ? stopCountLabel(event)
+            : null,
         title: plan ? legPlanLabel(plan) : event.current.label,
         // Arrived: the plan already looks ahead to the next stop, so name
         // just that one (not "then" that same stop again).
         sub: plan
           ? plan.stop === event.current
-            ? `${plan.stop.label} · ${then}`
+            ? guide.active
+              ? `${plan.stop.label} · ${then}`
+              : event.next
+                ? `Then ${event.next.label}`
+                : "Last stop of the day"
             : `Next: ${plan.stop.label}`
           : event.next
             ? `Then ${event.next.label}`
@@ -778,12 +800,14 @@ export default function RoomScreen() {
   const connTop = y;
   if (showConnBanner) y += 40;
   const estimateTop = y;
-  const showEstimate = estimating && !showConnBanner;
+  // One bar beside the back circle carries an event's stop, so nothing
+  // stacks over the pins (docs/design.md "Map top").
+  const showPlanBar = event?.current != null && !guide.active;
+  // The plan bar says "estimated routes" itself.
+  const showEstimate = estimating && !showConnBanner && !showPlanBar;
   if (showEstimate) y += 40;
   const sosTop = y;
   y += sos.items.length * 44;
-  const planTop = y;
-  if (event?.current) y += 48;
   const waitingTop = y;
   const showWaiting = room != null && positioned.length === 0 && connection === "connected";
   if (showWaiting) y += 36;
@@ -828,7 +852,13 @@ export default function RoomScreen() {
         <PendingRoutes pending={pendingRoutes} />
         <RouteLines features={routeFeatures} labels={routeLabels} />
         {guide.active && <GuidanceLine route={guide.route} from={mePos} />}
-        <DestinationMarkers destRoom={destRoom} destByMember={destByMember} members={membersMap} stop={stop} />
+        <DestinationMarkers
+          destRoom={destRoom}
+          destByMember={destByMember}
+          members={membersMap}
+          stop={stop}
+          roomLabel={event?.current ? "none" : myArrived ? "here" : "heading"}
+        />
         {locationGranted && <SelfPuck navigating={guide.active} />}
         <MemberMarkers
           members={positioned}
@@ -867,17 +897,17 @@ export default function RoomScreen() {
       )}
 
       {showConnBanner && (
-        <View style={[styles.connBanner, { top: connTop }]}>
+        <Animated.View entering={BANNER_IN} exiting={BANNER_OUT} style={[styles.connBanner, { top: connTop }]}>
           <Text style={styles.connBannerText}>
             {connBannerText(connection, connectionSince, lastSentAtMs, nowMs)}
           </Text>
-        </View>
+        </Animated.View>
       )}
 
       {showEstimate && (
-        <View style={[styles.connBanner, { top: estimateTop }]} testID="routes-estimate-banner">
-          <Text style={styles.connBannerText}>Routes are estimates right now</Text>
-        </View>
+        <Animated.View entering={BANNER_IN} exiting={BANNER_OUT} style={[styles.waitingPill, { top: estimateTop }]} testID="routes-estimate-banner">
+          <Text style={styles.waitingText}>Estimated routes</Text>
+        </Animated.View>
       )}
 
       {sos.items.length > 0 && (
@@ -889,15 +919,25 @@ export default function RoomScreen() {
         />
       )}
 
-      {event?.current && (
-        <PlanPill top={planTop} label={`${stopCountLabel(event)} · ${event.current.label}`} onPress={openItinerary} />
+      {showPlanBar && event?.current && (
+        <PlanBar
+          top={insets.top + 8}
+          kicker={[
+            myArrived ? `You're here · ${stopCountLabel(event).toLowerCase()}` : stopCountLabel(event),
+            estimating ? "estimated routes" : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          label={event.current.label}
+          onPress={openItinerary}
+        />
       )}
 
       {/* Connected but nobody has shared a position yet. */}
       {showWaiting && (
-        <View style={[styles.waitingPill, { top: waitingTop }]}>
+        <Animated.View entering={BANNER_IN} exiting={BANNER_OUT} style={[styles.waitingPill, { top: waitingTop }]}>
           <Text style={styles.waitingText}>Waiting for locations…</Text>
-        </View>
+        </Animated.View>
       )}
 
       {adjust && (
@@ -919,7 +959,7 @@ export default function RoomScreen() {
 
       {detent !== "full" && (
         <RoomFabs
-          bottom={fabBottom}
+          bottom={chipsShown ? fabBottom + LENS_CHIPS_H : fabBottom}
           autoCamera={cameraMode === "auto"}
           onRecenter={recenter}
           sos={isTraveler ? { active: sos.mySosActive, onPress: sos.mySosActive ? sos.cancel : sos.send } : null}
@@ -927,7 +967,7 @@ export default function RoomScreen() {
         />
       )}
 
-      {detent !== "full" && !adjust && !guide.active && (
+      {chipsShown && (
         <LensChips
           bottom={fabBottom}
           lenses={lenses}
@@ -971,7 +1011,7 @@ export default function RoomScreen() {
             <SheetHeader
               title={room?.name ?? "…"}
               status={status}
-              meta={meta}
+              meta={room ? meta : ""}
               progress={tripProgress && tripProgress.total > 1 ? tripProgress : null}
               legend={legend}
               onLegend={onLegend}
@@ -984,24 +1024,27 @@ export default function RoomScreen() {
           <>
             <ExpiryBanner expiresAt={room?.expires_at ?? null} nowMs={nowMs} />
             <DestinationRow label={destLabel} canSet={canSetDest} onSearch={onSearchDest} />
-            <MemberList
-              members={members}
-              myUserId={myUserId}
-              hostId={room?.host_id ?? null}
-              leaderId={room?.mode === "leader" ? (room?.leader_id ?? null) : null}
-              insights={insights.perMember}
-              sosUserIds={sos.activeUserIds}
-              statuses={quick.byUser}
-              serverNowMs={quick.serverNowMs}
-              nowMs={nowMs}
-              units={units}
-              onSelectMember={onSelectMember}
-              onToggleFocus={toggleFocus}
-              onLongPressMember={openMemberActions}
-              selectedIds={focusUserIds}
-              groups={sheetGroups}
-              restTitle="Not in a car"
-            />
+            {/* Not before the room is loaded: an empty list would say "No one here yet". */}
+            {room && (
+              <MemberList
+                members={members}
+                myUserId={myUserId}
+                hostId={room?.host_id ?? null}
+                leaderId={room?.mode === "leader" ? (room?.leader_id ?? null) : null}
+                insights={insights.perMember}
+                sosUserIds={sos.activeUserIds}
+                statuses={quick.byUser}
+                serverNowMs={quick.serverNowMs}
+                nowMs={nowMs}
+                units={units}
+                onSelectMember={onSelectMember}
+                onToggleFocus={toggleFocus}
+                onLongPressMember={openMemberActions}
+                selectedIds={focusUserIds}
+                groups={sheetGroups}
+                restTitle="Not in a car"
+              />
+            )}
             {d === "full" && room && (
               <RoomFacts
                 code={room.code}

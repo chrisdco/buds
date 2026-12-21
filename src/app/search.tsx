@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
+import { PressScale } from "@/components/PressScale";
 import { IconTile, ListRow, NavHeader } from "@/components/layout";
 import { Button, Chip, ErrorText, Screen } from "@/components/ui";
 import { SearchResultSkeleton } from "@/components/Skeleton";
@@ -87,12 +88,13 @@ export default function PlanTripScreen() {
         if (last) setOrigin({ lat: last.coords.latitude, lng: last.coords.longitude });
         // A stale or missing cached fix biases results to the wrong city.
         // When permission is already granted (never prompt here), take one
-        // quick coarse fix; it replaces the cached one when it lands.
+        // fix; it replaces the cached one when it lands. High accuracy (GPS):
+        // Balanced finds nothing without Wi-Fi or cell towers nearby.
         const perm = await Location.getForegroundPermissionsAsync();
         if (!perm.granted) return;
         const fresh = await Promise.race([
-          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 4_000)),
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 10_000)),
         ]);
         if (fresh) setOrigin({ lat: fresh.coords.latitude, lng: fresh.coords.longitude });
       } catch {
@@ -213,8 +215,8 @@ export default function PlanTripScreen() {
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Uber "Pick-up now ▾": one chip that opens the time choices. */}
         {!pickOnly && <View style={styles.whenRow}>
-          <Pressable
-            style={({ pressed }) => [styles.whenChip, pressed && styles.pressed]}
+          <PressScale
+            style={styles.whenChip}
             accessibilityRole="button"
             accessibilityLabel={`When: ${slotLabel}`}
             accessibilityHint="Choose now or a reminder time"
@@ -230,7 +232,7 @@ export default function PlanTripScreen() {
               size={18}
               tintColor={colors.text}
             />
-          </Pressable>
+          </PressScale>
         </View>}
         {whenOpen && (
           <View style={styles.slotRow}>
@@ -471,8 +473,8 @@ function SavedChip({
   const styles = useStyles();
   const colors = useColors();
   return (
-    <Pressable
-      style={({ pressed }) => [styles.savedChip, pressed && styles.pressed]}
+    <PressScale
+      style={styles.savedChip}
       accessibilityRole="button"
       accessibilityLabel={a11yLabel}
       testID={testID}
@@ -486,12 +488,11 @@ function SavedChip({
       <Text style={styles.savedText} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
-  pressed: { opacity: 0.75 },
   whenRow: { flexDirection: "row" },
   whenChip: {
     flexDirection: "row",
