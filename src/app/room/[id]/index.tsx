@@ -1001,31 +1001,31 @@ export default function RoomScreen() {
 
       {/* Uber "Choose a trip" sheet: title + status, destination, the member
       list (ETA right), and one pinned CTA that follows the trip's state. */}
-      {/* Not before the room is loaded: an empty list would say "No one here yet". */}
-      {room && (
-        <RoomSheet
-          detent={detent}
-          onDetentChange={setDetent}
-          onPeekHeight={setPeekH}
-          renderHeader={() => (
-            <>
-              {tripContext && <TripContext {...tripContext} />}
-              <SheetHeader
-                title={room?.name ?? "…"}
-                status={status}
-                meta={meta}
-                progress={tripProgress && tripProgress.total > 1 ? tripProgress : null}
-                legend={legend}
-                onLegend={onLegend}
-                onInvite={onInvite}
-                onSettings={onSettings}
-              />
-            </>
-          )}
-          renderBody={(d) => (
-            <>
-              <ExpiryBanner expiresAt={room?.expires_at ?? null} nowMs={nowMs} />
-              <DestinationRow label={destLabel} canSet={canSetDest} onSearch={onSearchDest} />
+      <RoomSheet
+        detent={detent}
+        onDetentChange={setDetent}
+        onPeekHeight={setPeekH}
+        renderHeader={() => (
+          <>
+            {tripContext && <TripContext {...tripContext} />}
+            <SheetHeader
+              title={room?.name ?? "…"}
+              status={status}
+              meta={room ? meta : ""}
+              progress={tripProgress && tripProgress.total > 1 ? tripProgress : null}
+              legend={legend}
+              onLegend={onLegend}
+              onInvite={onInvite}
+              onSettings={onSettings}
+            />
+          </>
+        )}
+        renderBody={(d) => (
+          <>
+            <ExpiryBanner expiresAt={room?.expires_at ?? null} nowMs={nowMs} />
+            <DestinationRow label={destLabel} canSet={canSetDest} onSearch={onSearchDest} />
+            {/* Not before the room is loaded: an empty list would say "No one here yet". */}
+            {room && (
               <MemberList
                 members={members}
                 myUserId={myUserId}
@@ -1044,30 +1044,30 @@ export default function RoomScreen() {
                 groups={sheetGroups}
                 restTitle="Not in a car"
               />
-              {d === "full" && room && (
-                <RoomFacts
-                  code={room.code}
-                  copied={copied}
-                  travelerCount={travelerCount}
-                  spectatorCount={spectatorCount}
-                  onCopyCode={() => void copyCode()}
-                  onInvite={onInvite}
-                  onSettings={onSettings}
-                  onLeave={leave}
-                />
-              )}
-            </>
-          )}
-          renderFooter={
-            // While guiding to your destination the banner is the control.
-            pinnedOverride
-              ? () => <Button label={pinnedOverride.label} testID={pinnedOverride.testID} onPress={pinnedOverride.onPress} />
-              : action && !(guide.active && nav?.kind === "dest" && action === "navigate")
-                ? () => <SheetFooter action={action} onAction={runAction} />
-                : undefined
-          }
-        />
-      )}
+            )}
+            {d === "full" && room && (
+              <RoomFacts
+                code={room.code}
+                copied={copied}
+                travelerCount={travelerCount}
+                spectatorCount={spectatorCount}
+                onCopyCode={() => void copyCode()}
+                onInvite={onInvite}
+                onSettings={onSettings}
+                onLeave={leave}
+              />
+            )}
+          </>
+        )}
+        renderFooter={
+          // While guiding to your destination the banner is the control.
+          pinnedOverride
+            ? () => <Button label={pinnedOverride.label} testID={pinnedOverride.testID} onPress={pinnedOverride.onPress} />
+            : action && !(guide.active && nav?.kind === "dest" && action === "navigate")
+              ? () => <SheetFooter action={action} onAction={runAction} />
+              : undefined
+        }
+      />
     </View>
   );
 }
