@@ -36,6 +36,12 @@
     },
     "plugins": [
       "expo-router",
+      // Share a place from Google Maps into Buds (src/app/share.tsx). Android
+      // only: the iOS share extension is a separate target, for when iOS is.
+      [
+        "expo-sharing",
+        { "android": { "enabled": true, "singleShareMimeTypes": ["text/plain"], "multipleShareMimeTypes": [] } }
+      ],
       [
         "expo-splash-screen",
         {
