@@ -7,7 +7,7 @@ import { LENS_LABEL, type Lens } from "@/modes/lenses";
 import { makeStyles } from "@/theme";
 
 // Depth-1 control for the route view (docs/route-view.md 5.2): one tap
-// switches who's emphasized. Floats just above the sheet, left of the FAB
+// switches who's emphasized. Floats just above the sheet, under the button
 // column, over the live map. The selected chip carries its count
 // ("Everyone 8"); a Focus chip appears while faces are picked and clears
 // with one tap; a Re-center pill leads the row when a lens switch left the
@@ -15,6 +15,14 @@ import { makeStyles } from "@/theme";
 // next to Focus shows or hides your own faint route in one tap (the same
 // setting as Profile > Your route in Focus). The legend line lives in the
 // sheet header.
+
+/** Height the row takes above the sheet: the buttons and the camera clear it. */
+export const LENS_CHIPS_H = 48;
+
+/** Whether the row has anything to show. */
+export function hasLensChips(lenses: Lens[], focusing: boolean, recenter: boolean): boolean {
+  return lenses.length >= 2 || focusing || recenter;
+}
 
 export function LensChips({
   bottom,
@@ -56,7 +64,7 @@ export function LensChips({
     if (scrollToStartKey > 0) scroll.current?.scrollTo({ x: 0, animated: true });
   }, [scrollToStartKey]);
 
-  if (lenses.length < 2 && !focusLabel && !recenter) return null;
+  if (!hasLensChips(lenses, focusLabel != null, recenter != null)) return null;
   const focusing = focusLabel != null;
   return (
     <View style={[styles.wrap, { bottom }]} pointerEvents="box-none">
@@ -136,8 +144,8 @@ export function LensChips({
 }
 
 const useStyles = makeStyles((colors) => ({
-  // Right inset leaves the FAB column (48 + 16 margin) clear.
-  wrap: { position: "absolute", left: 0, right: 76 },
+  // Full width: the button column sits above this row, so no chip is cut off.
+  wrap: { position: "absolute", left: 0, right: 0 },
   row: { paddingHorizontal: 16, gap: 8 },
   chip: {
     height: 36,
