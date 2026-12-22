@@ -47,6 +47,11 @@ it("tells you what letting go will do", async () => {
   expect(screen.getByText("Let go to send")).toBeTruthy();
   await act(async () => useTalkStore.setState({ canceling: true }));
   expect(screen.getByText("Let go to cancel")).toBeTruthy();
+
+  await act(async () => useTalkStore.setState({ me: { phase: "idle" }, canceling: false, sent: true }));
+  expect(screen.getByText("Sent")).toBeTruthy();
+  await act(async () => useTalkStore.setState({ playing: clip("a", "asha") }));
+  expect(screen.queryByText("Sent")).toBeNull();
 });
 
 it("works by tapping twice with a screen reader, and closes the microphone when it goes away", async () => {

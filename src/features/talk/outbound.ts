@@ -17,6 +17,9 @@ let access: MicAccess = "ask";
 let turn = 0;
 let roomId: string | null = null;
 let limit: ReturnType<typeof setTimeout> | null = null;
+/** How long "Sent" stays: long enough to glance at. */
+const SENT_MS = 1_400;
+let sentTimer: ReturnType<typeof setTimeout> | null = null;
 
 const say = (title: string) => useUiStore.getState().pushAlerts([{ id: `talk-me-${Date.now()}`, severity: "info", title }]);
 const buzz = (style: Haptics.ImpactFeedbackStyle) => void Haptics.impactAsync(style).catch(() => {});
@@ -29,7 +32,7 @@ export async function checkMic(): Promise<void> {
 export async function pressTalk(): Promise<void> {
   if (useTalkStore.getState().me.phase !== "idle") return;
   const mine = ++turn;
-  useTalkStore.setState({ me: { phase: "starting" }, canceling: false });
+  useTalkStore.setState({ me: { phase: "starting" }, canceling: false, sent: false });
   // Asking happens on letting go: a sheet under a pressing finger is no good.
   if (access !== "granted" || !isRoomChannelLive()) return;
   roomId = activeRoomId();
@@ -91,6 +94,9 @@ export async function releaseTalk(): Promise<void> {
   }
   sendEvt({ k: "talk", u, t: serverNowMs(), id: randomUuid(), ms, d: data });
   buzz(Haptics.ImpactFeedbackStyle.Light);
+  useTalkStore.setState({ sent: true });
+  if (sentTimer) clearTimeout(sentTimer);
+  sentTimer = setTimeout(() => useTalkStore.setState({ sent: false }), SENT_MS);
 }
 
 /** The app went away, a call came in, or the room closed. */

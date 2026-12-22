@@ -28,6 +28,7 @@ export function TalkBar({ bottom }: { bottom: number }) {
   const unheard = useTalkStore((s) => s.unheard);
   const last = useTalkStore((s) => s.last);
   const talking = useTalkStore((s) => Object.keys(s.talking)[0]);
+  const sent = useTalkStore((s) => s.sent);
   const members = useMembersStore((s) => s.members);
   const name = (id: string) => members[id]?.name || "A bud";
 
@@ -54,6 +55,17 @@ export function TalkBar({ bottom }: { bottom: number }) {
         <Face id={talking} name={name(talking)} />
         <Text style={styles.text} numberOfLines={1} accessibilityLiveRegion="polite">
           {`${name(talking)} is talking…`}
+        </Text>
+      </Shell>
+    );
+  }
+  // Their voice first: it says as much as "Sent" does.
+  if (sent && !playing) {
+    return (
+      <Shell bottom={bottom} testID="talk-sent">
+        <AppSymbol name={icons.check} fallback={icons.check.fallback} size={20} tintColor={colors.text} />
+        <Text style={styles.text} accessibilityLiveRegion="polite">
+          Sent
         </Text>
       </Shell>
     );

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui";
 import { useRoomScreenStyles } from "@/features/room/roomScreenStyles";
 import { TalkButton } from "@/features/talk/TalkButton";
 import type { AdjustDraft } from "@/features/room/useDestinationPicker";
+import { useTalkStore } from "@/stores/talkStore";
 import { useColors } from "@/theme";
 
 // Map chrome, kept to Uber's minimum: a back circle top-left, the adjust-pin
@@ -99,14 +100,21 @@ export function RoomFabs(props: {
   status?: { label: string | null; onPress: () => void } | null;
   /** Hold to talk: only with someone there to hear it. */
   talk?: boolean;
-  /** Four buttons don't fit: re-center goes while it has nothing to do. */
-  tight?: boolean;
+  /**
+   * How many buttons fit. Status and SOS always stay; re-center goes first,
+   * then talk, but never in mid-sentence.
+   */
+  slots?: number;
 }) {
   const styles = useRoomScreenStyles();
   const colors = useColors();
+  const speaking = useTalkStore((s) => s.me.phase !== "idle");
+  const spare = (props.slots ?? 4) - (props.status ? 1 : 0) - (props.sos ? 1 : 0);
+  const talk = props.talk === true && (speaking || spare >= 1);
+  const recenter = spare >= (talk ? 2 : 1);
   return (
     <View style={[styles.fabColumn, { bottom: props.bottom }]} pointerEvents="box-none">
-      {!(props.tight && props.autoCamera) && (
+      {recenter && (
         <PressScale
           style={styles.fab}
           accessibilityRole="button"
@@ -123,7 +131,7 @@ export function RoomFabs(props: {
           />
         </PressScale>
       )}
-      {props.talk && <TalkButton />}
+      {talk && <TalkButton />}
       {/* Quick status: calm, beside SOS but never confused with it. */}
       {props.status && (
         <PressScale

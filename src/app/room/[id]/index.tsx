@@ -847,8 +847,10 @@ export default function RoomScreen() {
   const fabBottom = visibleSheet + 12;
   const showTalk = isTraveler && members.length > 1 && getAppConfig().talk.on;
   const controlsBottom = chipsShown ? fabBottom + LENS_CHIPS_H : fabBottom;
-  // Re-center, talk, status and SOS, with room for one banner above them.
-  const fabsTight = showTalk && H - controlsBottom - 4 * 60 < insets.top + 68 + 48;
+  // How many round buttons fit. Under the arrival card it's counted; else a
+  // short screen gives up re-center while the map is centered anyway.
+  const fabRoom = (top: number) => Math.floor((H - controlsBottom - top) / 60);
+  const fabSlots = showArrival ? fabRoom(y) : cameraMode === "auto" ? fabRoom(insets.top + 68 + 48) : 4;
 
   return (
     <View style={styles.container}>
@@ -976,7 +978,7 @@ export default function RoomScreen() {
           sos={isTraveler ? { active: sos.mySosActive, onPress: sos.mySosActive ? sos.cancel : sos.send } : null}
           status={isTraveler ? { label: quick.mine ? statusLabel(quick.mine) : null, onPress: () => setStatusOpen(true) } : null}
           talk={showTalk}
-          tight={fabsTight}
+          slots={fabSlots}
         />
       )}
       {detent !== "full" && <TalkBar bottom={controlsBottom} />}

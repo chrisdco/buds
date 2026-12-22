@@ -19,9 +19,11 @@ interface TalkState {
   unheard: Clip[];
   /** Just played, for a moment: "Play again". */
   last: Clip | null;
+  /** Yours just went out, for a moment. */
+  sent: boolean;
 }
 
-const EMPTY: TalkState = { me: { phase: "idle" }, canceling: false, talking: {}, playing: null, unheard: [], last: null };
+const EMPTY: TalkState = { me: { phase: "idle" }, canceling: false, talking: {}, playing: null, unheard: [], last: null, sent: false };
 
 /** What the talk button and its pill show. The work is in features/talk. */
 export const useTalkStore = create<TalkState>()(() => EMPTY);
