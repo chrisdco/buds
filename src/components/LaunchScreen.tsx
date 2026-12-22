@@ -16,9 +16,12 @@ import { palettes, type Scheme } from "@/constants/theme";
 // The hand-over from the launch screen to the app. The system draws the
 // launch screen (app.json, expo-splash-screen) and can only cross-fade it,
 // which ghosts the wordmark over Home. So this draws the same picture on
-// top of the ready app, the system's copy goes away unseen, and then the
-// wordmark leaves first and the page behind it opens. About a third of a
-// second: you see it on every start.
+// top of the app from the first render, the system's copy goes away unseen,
+// and then the wordmark leaves first and the page behind it opens. About a
+// third of a second: you see it on every start.
+//
+// The order matters. The system's copy may only go once this one is on
+// screen with its picture loaded, or a frame of spinner or bare page shows.
 
 // The launch screen follows the phone, not the in-app theme, so match what
 // the system drew. Read here, before the saved theme is applied.
@@ -33,22 +36,41 @@ const SIZE = 120;
 const WORDMARK_MS = 140;
 const PAGE_DELAY_MS = 90;
 const PAGE_MS = 240;
+/** If the picture never reports in, open the app without it. */
+const PICTURE_WAIT_MS = 1000;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 SplashScreen.setOptions({ duration: 0, fade: false });
 
-/** Mount it with the app's first real screen; it removes itself. */
-export function LaunchScreen() {
+/** Runs `fn` after `n` frames, so what was just rendered is on screen. */
+function afterFrames(n: number, fn: () => void): () => void {
+  let frame = requestAnimationFrame(function step() {
+    n -= 1;
+    if (n > 0) frame = requestAnimationFrame(step);
+    else fn();
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
+/** Mount it from the first render; once `ready` it hands over and goes. */
+export function LaunchScreen({ ready }: { ready: boolean }) {
+  const [painted, setPainted] = useState(false);
   const [done, setDone] = useState(false);
   const still = useReducedMotion();
   const wordmark = useSharedValue(1);
   const page = useSharedValue(1);
 
   useEffect(() => {
-    SplashScreen.hideAsync().catch((e) => console.warn("splash hide failed", e));
-    // Two frames: this copy is on screen before anything moves.
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() => {
+    if (!ready || painted) return;
+    const giveUp = setTimeout(() => setPainted(true), PICTURE_WAIT_MS);
+    return () => clearTimeout(giveUp);
+  }, [ready, painted]);
+
+  useEffect(() => {
+    if (!ready || !painted) return;
+    let cancel = afterFrames(2, () => {
+      SplashScreen.hideAsync().catch((e) => console.warn("splash hide failed", e));
+      cancel = afterFrames(2, () => {
         wordmark.value = withTiming(0, { duration: WORDMARK_MS, easing: EASE_OUT });
         page.value = withDelay(
           PAGE_DELAY_MS,
@@ -56,8 +78,8 @@ export function LaunchScreen() {
         );
       });
     });
-    return () => cancelAnimationFrame(frame);
-  }, [wordmark, page]);
+    return () => cancel();
+  }, [ready, painted, wordmark, page]);
 
   const pageStyle = useAnimatedStyle(() => ({ opacity: page.value }));
   const wordmarkStyle = useAnimatedStyle(() => ({
@@ -75,7 +97,7 @@ export function LaunchScreen() {
       style={[styles.page, { backgroundColor: palettes[OPENED_IN].bg }, pageStyle]}
     >
       <Animated.View style={wordmarkStyle}>
-        <Image source={WORDMARK[OPENED_IN]} style={styles.wordmark} fadeDuration={0} />
+        <Image source={WORDMARK[OPENED_IN]} style={styles.wordmark} fadeDuration={0} onLoadEnd={() => setPainted(true)} />
       </Animated.View>
     </Animated.View>
   );

@@ -217,41 +217,44 @@ function AppRoot() {
     return () => sub.remove();
   }, [appReady, openPlannedFromResponse]);
 
-  if (!appReady) {
-    return (
-      <View style={styles.loading}>
-        <LoadingView plain />
-      </View>
-    );
-  }
-
   return (
-    <GestureHandlerRootView style={styles.flex}>
-      <SafeAreaProvider>
-        <NavThemeProvider value={navTheme}>
-          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.bg },
-            }}
-          />
-          {/* Native confirm dialogs shared by every screen: location priming on
-          home, identity/wipe in settings, leave/end/kick in rooms. Must live
-          here — requestConfirm() callers outside the room layout (home,
-          settings) would otherwise await a sheet that never renders. */}
-          <ConfirmSheet />
-          <AppToasts />
-          {/* First interactive frame for Observe's startup TTI. */}
-          <ObserveInteractiveMarker />
-          {!stalled && <LaunchScreen />}
-        </NavThemeProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <View style={styles.root}>
+      {appReady ? (
+        <GestureHandlerRootView style={styles.flex}>
+          <SafeAreaProvider>
+            <NavThemeProvider value={navTheme}>
+              <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.bg },
+                }}
+              />
+              {/* Native confirm dialogs shared by every screen: location priming on
+              home, identity/wipe in settings, leave/end/kick in rooms. Must live
+              here — requestConfirm() callers outside the room layout (home,
+              settings) would otherwise await a sheet that never renders. */}
+              <ConfirmSheet />
+              <AppToasts />
+              {/* First interactive frame for Observe's startup TTI. */}
+              <ObserveInteractiveMarker />
+            </NavThemeProvider>
+          </SafeAreaProvider>
+        </GestureHandlerRootView>
+      ) : (
+        <View style={styles.loading}>
+          <LoadingView plain />
+        </View>
+      )}
+      {/* Outside the switch above: it has to be painted, under the system's
+          launch screen, before the app is ready to take over. */}
+      {!stalled && <LaunchScreen ready={appReady} />}
+    </View>
   );
 }
 
 const useStyles = makeStyles((colors, ts) => ({
+  root: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   loading: {
     flex: 1,
