@@ -1,8 +1,24 @@
-# Buds
+<p align="center">
+  <img src="docs/media/logo.png" width="112" alt="Buds logo">
+</p>
 
-Live maps for small groups. Create a room, share the 6-character code, and see
-your buds move on a shared map in real time — converge on a destination, follow
-a leader, or keep a convoy in formation.
+<h1 align="center">Buds</h1>
+
+<p align="center">
+  See your group on one map until everyone arrives.<br>
+  <a href="https://buds-join.vercel.app">Website</a> ·
+  <a href="docs/design.md">Design</a> ·
+  <a href="docs/refs/mockups">Mockups</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a>
+</p>
+
+<p align="center">
+  <img src="docs/media/screens.webp" alt="Four Buds screens: a wedding-day trip with everyone on the map, Home, an invite with a QR code, and a finished trip's recap">
+</p>
+
+Live maps for small groups. Create a room, share the link or its 6-character
+code, and see your buds move on a shared map in real time: meet up at one
+place, drive as a convoy, or stay together. No accounts.
 
 Built for ~2–10 people per room on an entirely free stack:
 
