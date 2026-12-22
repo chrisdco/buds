@@ -68,7 +68,7 @@ export default function AllTripsScreen() {
           </View>
         )}
         ListEmptyComponent={
-          recents === null ? null : (
+          recents === null ? undefined : (
             <View style={styles.empty} testID="all-trips-empty">
               <Pair pose={typed.trim() ? "searching" : "waiting"} size={40} />
               <Text style={ts.rowTitle}>{typed.trim() ? "No trips match" : "No trips yet"}</Text>
