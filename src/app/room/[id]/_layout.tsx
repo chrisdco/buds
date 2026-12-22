@@ -5,6 +5,7 @@ import * as Linking from "expo-linking";
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
+import { startLowBatteryWatch } from "@/features/room/lowBattery";
 import { startRoomSession } from "@/features/room/session/roomSession";
 import { clearActiveRoom, finishTrip } from "@/lib/activeRoom";
 import { roomExitMessage } from "@/lib/roomExit";
@@ -25,6 +26,7 @@ import {
   connectRoomChannel,
   disconnectRoomChannel,
 } from "@/services/realtime/roomChannel";
+import { stopSpeaking } from "@/services/voice";
 import { resetRouteManager } from "@/services/routing/routeManager";
 import { useMembersStore } from "@/stores/membersStore";
 import { useRecentsStore } from "@/stores/recentsStore";
@@ -82,8 +84,11 @@ export default function RoomLayout() {
     // Alerts, routes and arrival run for the whole room stack (map, settings,
     // member detail), not just while the map screen is mounted.
     const stopSession = startRoomSession();
+    const stopBatteryWatch = startLowBatteryWatch();
     return () => {
       stopSession();
+      stopBatteryWatch();
+      stopSpeaking();
       stopForegroundPipeline();
       void stopBackgroundUpdates().catch(() => {});
       pipelineRunning.current = false;

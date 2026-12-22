@@ -2,7 +2,6 @@ import { AppState } from "react-native";
 
 import { createAlertEngine, type LocalAlert } from "@/events/alertEngine";
 import { createArrivalDetector, type ArrivalDetector } from "@/events/arrivalDetector";
-import { alertCategory } from "@/events/notifyPrefs";
 import { buildTripNotice } from "@/features/notice/build";
 import { subscribeNoticeActions, tripNotice, type NoticeAction } from "@/features/notice/tripNotice";
 import { stopTime } from "@/features/event/itinerary";
@@ -12,7 +11,8 @@ import { serverNowMs, serverOffsetMs } from "@/lib/time";
 import { modeRegistry } from "@/modes/registry";
 import { arrivalRadiusM } from "@/modes/stop";
 import { DEFAULT_ARRIVAL_RADIUS_M, type ClientSnapshot } from "@/modes/types";
-import { ensureNotificationPermission, notifyAlert } from "@/services/notifications";
+import { announce } from "@/services/announce";
+import { ensureNotificationPermission } from "@/services/notifications";
 import { sendEvt } from "@/services/realtime/roomChannel";
 import { ensureRoutes } from "@/services/routing/routeManager";
 import { roomsRpc } from "@/services/rpc/rooms";
@@ -75,16 +75,8 @@ function deliver(alerts: LocalAlert[], myUserId: string): void {
     // Foreground toasts always show; the first alert-worthy moment also
     // primes notifications (our sheet first, OS dialog second).
     maybePrimeNotifications();
-    useUiStore.getState().pushAlerts(alerts);
-    return;
   }
-  // Backgrounded: OS notifications only for enabled categories. "other"
-  // (internal errors) always notifies — it's never toggled off.
-  const prefs = useSessionStore.getState().notifyPrefs;
-  for (const alert of alerts) {
-    const category = alertCategory(alert.id);
-    if (category === "other" || prefs[category] !== false) void notifyAlert(alert);
-  }
+  for (const alert of alerts) announce(alert);
 }
 
 export interface RoomSessionOptions {

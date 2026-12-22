@@ -49,8 +49,9 @@ grouped by what the room should do about each:
 | Me | Low battery · Bad network | Know: explains silence before it worries anyone |
 
 Running late carries minutes because "how late?" is always the next
-question. Low battery can set itself (battery under 15%), but that needs
-`expo-battery`, which is native, so it waits for an APK and starts off.
+question. Low battery can set itself (built, 0.3.0: `features/room/lowBattery.ts`):
+below 15% and not charging, off until you say yes the first time it asks,
+and taken down again on a charger.
 
 ### Fitting it in a small space
 
@@ -91,7 +92,7 @@ question. Low battery can set itself (battery under 15%), but that needs
   status owner. An older build drops them as unknown, which is harmless.
 - One active status per person; a new one replaces the old.
 
-**Ships:** migration + OTA. Auto low-battery waits for an APK.
+**Ships:** migration + OTA. Auto low-battery is in the 0.3.0 APK.
 
 ---
 
