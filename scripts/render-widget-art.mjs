@@ -56,14 +56,14 @@ fs.writeFileSync(
 const W = 140;
 const D = 56;
 const GROUND = 62;
-/** gap: how far each stands from the middle, in body widths. lift: a hop. */
+/** gap: how far each stands from the middle, in body widths. lift: a hop. lean: degrees, from the ground. */
 const poses = {
   waiting: { gap: 0.6, look: [-1, 1], eyes: "open", lift: [0, 0] },
   moving: { gap: 0.54, look: [1, 1], eyes: "open", lift: [0.09, 0] },
   together: { gap: 0.46, look: [0, 0], eyes: "happy", lift: [0, 0] },
-  asleep: { gap: 0.5, look: [0.3, -0.3], eyes: "shut", lift: [0, 0] },
+  asleep: { gap: 0.52, look: [0, 0], eyes: "shut", lift: [0, 0], lean: [7, -9] },
 };
-function bud(cx, d, color, look, eyes, lift) {
+function bud(cx, d, color, look, eyes, lift, lean = 0) {
   const r = d / 2;
   const cy = GROUND - r - lift * D;
   const ey = cy - d * 0.06;
@@ -72,13 +72,16 @@ function bud(cx, d, color, look, eyes, lift) {
     const w = d * 0.09;
     if (eyes === "open") return fill(disc(x, ey, d * 0.085), FACE);
     if (eyes === "shut") return line(`M${n(x - w)},${n(ey + 2)}h${n(2 * w)}`, FACE, d * 0.06);
-    return line(`M${n(x - w)},${n(ey + 2)}q${n(w)},${n(-d * 0.15)} ${n(2 * w)},0`, FACE, d * 0.07);
+    // Half a ring, as in the app.
+    const r = d * 0.11;
+    return line(`M${n(x - r)},${n(ey + 2)}a${n(r)},${n(r)} 0,0 1,${n(2 * r)} 0`, FACE, d * 0.07);
   });
-  return [fill(disc(cx, cy, r), color), ...face].join("\n");
+  const art = [fill(disc(cx, cy, r), color), ...face].join("\n");
+  return lean ? `  <group android:rotation="${lean}" android:pivotX="${n(cx)}" android:pivotY="${GROUND}">\n${art}\n  </group>` : art;
 }
 for (const [name, p] of Object.entries(poses)) {
-  const teal = bud(W / 2 + p.gap * D, D * 0.88, TEAL, p.look[1], p.eyes, p.lift[1]);
-  const blue = bud(W / 2 - p.gap * D, D, BLUE, p.look[0], p.eyes, p.lift[0]);
+  const teal = bud(W / 2 + p.gap * D, D * 0.88, TEAL, p.look[1], p.eyes, p.lift[1], p.lean?.[1]);
+  const blue = bud(W / 2 - p.gap * D, D, BLUE, p.look[0], p.eyes, p.lift[0], p.lean?.[0]);
   fs.writeFileSync(path.join(out, `buds_widget_pair_${name}.xml`), vector(W, 64, `${teal}\n${blue}`));
 }
 console.log(`Wrote ${fs.readdirSync(out).length} drawables to ${path.relative(root, out)}`);
