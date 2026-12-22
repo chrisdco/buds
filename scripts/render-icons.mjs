@@ -47,7 +47,10 @@ write(path.join(imagesDir, "icon.png"), png(def, 1024));
 write(path.join(imagesDir, "android-icon-foreground.png"), png(scaled(def, ADAPTIVE_SCALE), 1024));
 // Monochrome (Android 13 themed icons) uses alpha only: same as foreground.
 write(path.join(imagesDir, "android-icon-monochrome.png"), png(scaled(def, ADAPTIVE_SCALE), 1024));
-write(path.join(imagesDir, "splash-icon.png"), png(glyphOnly(def), 512));
+// Launch wordmark, one per theme, in that theme's text color (theme.ts).
+const inked = (svg, ink) => glyphOnly(svg).replace(/fill="(#fff(?:fff)?|white)"/gi, `fill="${ink}"`);
+write(path.join(imagesDir, "splash-icon-light.png"), png(inked(def, "#000000"), 512));
+write(path.join(imagesDir, "splash-icon-dark.png"), png(inked(def, "#F0F0F0"), 512));
 write(path.join(imagesDir, "favicon.png"), png(def, 48));
 // iOS 26 Icon Composer layer: the glyph alone, the black fill is icon.json's.
 write(

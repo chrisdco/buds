@@ -213,7 +213,7 @@ path), in `assets/icons/src/`. `node scripts/render-icons.mjs` renders
 everything from them:
 - Default: `icon.png`, Android adaptive foreground and monochrome (glyph
   scaled by 72/108 so it reads the same size inside the visible area),
-  `splash-icon.png`, `favicon.png`, and the iOS Icon Composer layer
+  `splash-icon-{light,dark}.png`, `favicon.png`, and the iOS Icon Composer layer
   `assets/expo.icon/Assets/glyph.svg` on icon.json's black fill.
 - Alternates: `assets/icons/alt/<Name>-ios.png` (opaque) and
   `<Name>-android.png` (adaptive foreground), registered in app.json.
@@ -290,6 +290,10 @@ stays deep and the white button still stands out. All values live in
 - **People's colors** are for rings, route lines and ETA chips, with black
   labels. Never for text on a grey.
 - **The Pair** has fixed colors in both themes and is never a person's color.
+- **The launch screen is the page color**, light or dark with the phone,
+  with the wordmark in the text color. `LaunchScreen` hands over: wordmark
+  out (140 ms), then the page opens onto Home (240 ms); reduced motion only
+  fades.
 - **No hex in screens or components.**
 
 `constants/__tests__/theme.test.ts` enforces these: 4.5:1 for words, 3:1 for

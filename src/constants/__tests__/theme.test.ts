@@ -81,6 +81,12 @@ it("is soft in the dark: no pure black page, no pure white text", () => {
   expect(luminance(palettes.dark.text)).toBeLessThan(luminance("#F5F5F5"));
 });
 
+it("opens on the page's own color: app.json matches the theme", () => {
+  const config = readFileSync(join(__dirname, "..", "..", "..", "app.json"), "utf8");
+  const splash = config.slice(config.indexOf('"expo-splash-screen"'), config.indexOf('"@maplibre/'));
+  expect([...splash.matchAll(/"backgroundColor": "(#\w+)"/g)].map((m) => m[1])).toEqual([palettes.light.bg, palettes.dark.bg]);
+});
+
 it("gives the room panel an edge against the dark map", () => {
   expect(contrast(palettes.dark.floating, MAP_PALETTES.dark.land)).toBeGreaterThanOrEqual(1.12);
 });
