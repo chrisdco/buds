@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { Pair } from "@/components/Pair";
 import { PeepAvatar } from "@/components/PeepAvatar";
 import { WaitingPeepArt } from "@/components/illustrations/WaitingPeepArt";
 import { colorForUser, radius, space } from "@/constants/theme";
@@ -124,7 +125,20 @@ export function MemberList({
       </View>
     );
   }
-  return <View>{sorted.map(row)}</View>;
+  // Alone and still on the way: say it's fine, they'll come. (Once you've
+  // arrived the arrival card has the Pair; one per screen.)
+  const waiting = sorted.length === 1 && sorted[0].userId === myUserId && sorted[0].arrivedAt == null;
+  return (
+    <View>
+      {sorted.map(row)}
+      {waiting && (
+        <View style={styles.waiting} testID="member-waiting">
+          <Pair pose="waiting" size={34} />
+          <Text style={[typeScale.rowSub, styles.waitingText]}>Just you so far. Your buds show up here as they join.</Text>
+        </View>
+      )}
+    </View>
+  );
 }
 
 function statusLine(s: MemberStatus, serverNowMs: number): string {
@@ -221,6 +235,8 @@ const MemberRow = memo(function MemberRow({
 
 const useStyles = makeStyles((colors) => ({
   empty: { paddingVertical: space.md, alignItems: "center", gap: space.sm },
+  waiting: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 12, paddingVertical: space.md },
+  waitingText: { flex: 1 },
   groupTitle: { marginTop: space.md, marginBottom: space.xs },
   row: {
     flexDirection: "row",

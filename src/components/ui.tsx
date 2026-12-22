@@ -11,6 +11,7 @@ import {
 import Animated, { cubicBezier } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Pair } from "@/components/Pair";
 import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 import { makeStyles, useColors } from "@/theme";
@@ -248,12 +249,22 @@ export function Row({ children, style }: { children: ReactNode; style?: ViewStyl
 // Shared honest-loading block (law 8): centered spinner + optional label,
 // no positioning opinions — callers wrap it in their Screen/overlay. One
 // copy instead of the four that grew across _layout/invite/room/join.
-export function LoadingView({ label, testID }: { label?: string; testID?: string }) {
+export function LoadingView({
+  label,
+  testID,
+  plain,
+}: {
+  label?: string;
+  testID?: string;
+  /** Just the spinner: app start, before settings are read. */
+  plain?: boolean;
+}) {
   const styles = useStyles();
   const colors = useColors();
+  const spinner = <ActivityIndicator size="large" color={colors.textDim} />;
   return (
-    <View style={styles.loadingView} testID={testID}>
-      <ActivityIndicator size="large" color={colors.textDim} />
+    <View style={styles.loadingView} accessibilityState={{ busy: true }} testID={testID}>
+      {plain ? spinner : <Pair pose="moving" size={44} fallback={spinner} />}
       {label ? <Text style={styles.loadingViewText}>{label}</Text> : null}
     </View>
   );

@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import Animated, { Easing, FadeInUp, FadeOutUp } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
+import { Pair } from "@/components/Pair";
 import { PressScale } from "@/components/PressScale";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { Button } from "@/components/ui";
@@ -63,9 +64,15 @@ export function ArrivalCard({
     >
       <SwipeUpDismiss onDismiss={onDismiss} style={styles.card}>
         <View style={styles.row}>
-          <View style={styles.badge}>
-            <AppSymbol name={icons.check} fallback={icons.check.fallback} size={16} tintColor={colors.onStatus} />
-          </View>
+          <Pair
+            pose={moment.kind === "all" ? "together" : "arrived"}
+            size={34}
+            fallback={
+              <View style={styles.badge}>
+                <AppSymbol name={icons.check} fallback={icons.check.fallback} size={16} tintColor={colors.onStatus} />
+              </View>
+            }
+          />
           <View style={styles.texts} accessible accessibilityLabel={`${title}. ${body}`}>
             <Text style={styles.title} numberOfLines={1}>
               {title}

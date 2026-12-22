@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import { ScrollView, Share, Switch, Text } from "react-native";
 
 import { GroupedCard, ListRow, NavHeader, SectionHeader } from "@/components/layout";
+import { Pair, type PairPose } from "@/components/Pair";
 import { icons } from "@/components/Symbol";
 import { ErrorText, Screen, Segmented } from "@/components/ui";
 import { space } from "@/constants/theme";
@@ -31,6 +32,8 @@ export default function SettingsScreen() {
   const notifyPrefs = useSessionStore((s) => s.notifyPrefs);
   const units = useSessionStore((s) => s.units);
   const focusShowsMe = useSessionStore((s) => s.focusShowsMe);
+  const showPair = useSessionStore((s) => s.showPair);
+  const [pairStep, setPairStep] = useState(0);
   const themePref = useThemeStore((s) => s.pref);
   const [osNotifGranted, setOsNotifGranted] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +122,26 @@ export default function SettingsScreen() {
             <AppIconPicker />
           </>
         )}
+
+        <GroupedCard style={styles.pairCard}>
+          <ListRow
+            leading={
+              showPair ? <Pair pose={PAIR_TOUR[pairStep]} size={34} onPress={() => setPairStep((n) => (n + 1) % PAIR_TOUR.length)} /> : undefined
+            }
+            title="The Pair"
+            sub="Two little buds while you wait and arrive"
+            trailing={
+              <Switch
+                value={showPair}
+                testID="settings-pair"
+                accessibilityLabel="Show the Pair"
+                onValueChange={(v) => useSessionStore.getState().setShowPair(v)}
+                trackColor={{ true: colors.success, false: colors.raised }}
+                thumbColor={colors.onStatus}
+              />
+            }
+          />
+        </GroupedCard>
 
         <SectionHeader title="Map" />
         <GroupedCard>
@@ -249,6 +272,9 @@ const NOTIFY_ICONS = {
   reconnections: icons.reset,
 } as const;
 
+/** Tap the Pair in Settings to see what they do. */
+const PAIR_TOUR: PairPose[] = ["waiting", "together", "arrived", "over"];
+
 const THEME_OPTIONS = [
   { value: "system", label: "System" },
   { value: "light", label: "Light" },
@@ -257,6 +283,7 @@ const THEME_OPTIONS = [
 
 const useStyles = makeStyles(() => ({
   firstSection: { marginTop: space.sm },
+  pairCard: { marginTop: space.md },
   subLabel: { marginTop: space.md, marginBottom: space.sm },
   caption: { marginBottom: space.sm },
   question: { marginTop: space.md, marginBottom: 2 },
