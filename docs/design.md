@@ -442,10 +442,12 @@ trip, the layout doesn't. Mockup: [widgets](refs/mockups/widgets.html).
 - **Never stale.** Views are a queue, each with an end time. After an hour
   without news a trip turns into "Still on this trip?", then what's next.
   Trip and Pair redraw hourly by themselves for this.
-- **Quiet.** Dots move in 5% steps, at most once a minute; arriving shows at
-  once. No timers of their own (`features/widgets/post.ts`).
+- **Quiet.** Dots move in 5% steps, at most once a minute; arriving, and
+  leaving the app for the home screen, show at once. No timers of their own (`features/widgets/post.ts`).
 - **One color that matters.** Greys from the theme, the road in the accent,
   people in their own hue. Black or white button, never a colored one.
+- **Light or dark like Buds**: the theme picked in the app, else the phone's.
+- **Nobody on the road** (between trips): the Pair sits on it, given height.
 - **Fits what it gets.** Launchers give 4x2 anything from 96 to 220 dp: the
   button row goes first, then the road.
 - Only bold and regular exist, at most 10 children per row, column or box,
