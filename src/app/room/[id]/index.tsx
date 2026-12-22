@@ -840,7 +840,7 @@ export default function RoomScreen() {
   // Never while anyone is still driving: only once the whole group is in.
   const albumId = tripDone && arrivalViewer !== "watcher" && getAppConfig().photos.on ? room?.id : undefined;
   const onAddPhotos = albumId ? () => router.push({ pathname: "/album/[id]", params: { id: albumId } }) : null;
-  if (showArrival) y += wrapUp || onAddPhotos ? 124 : 80;
+  if (showArrival) y += wrapUp || onAddPhotos ? 148 : 80;
   const toastTop = y;
 
   const visibleSheet = sheetVisibleHeight(detent, H, peekH);
