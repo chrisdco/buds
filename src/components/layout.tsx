@@ -174,7 +174,7 @@ export function ListRow({
       {leading ??
         (icon ? (
           plainIcon ? (
-            <AppSymbol name={icon} fallback={icon.fallback} size={24} tintColor={colors.text} />
+            <AppSymbol name={icon} fallback={icon.fallback} size={24} tintColor={destructive ? colors.dangerText : colors.text} />
           ) : (
             <IconTile icon={icon} />
           )
