@@ -290,8 +290,9 @@ stays deep and the white button still stands out. All values live in
 - **People's colors** are for rings, route lines and ETA chips, with black
   labels. Never for text on a grey.
 - **The Pair** has fixed colors in both themes and is never a person's color.
-- **The launch screen is the page color**, light or dark with the phone,
-  with the wordmark in the text color. `LaunchScreen` hands over: wordmark
+- **The launch screen is the page color**, with the wordmark in the text
+  color. It follows the theme picked in Buds (`modules/app-night-mode`;
+  Android 11 and older can only follow the phone). `LaunchScreen` hands over: wordmark
   out (140 ms), then the page opens onto Home (240 ms); reduced motion only
   fades.
 - **No hex in screens or components.**

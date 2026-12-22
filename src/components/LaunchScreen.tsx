@@ -23,8 +23,9 @@ import { palettes, type Scheme } from "@/constants/theme";
 // The order matters. The system's copy may only go once this one is on
 // screen with its picture loaded, or a frame of spinner or bare page shows.
 
-// The launch screen follows the phone, not the in-app theme, so match what
-// the system drew. Read here, before the saved theme is applied.
+// Match what the system drew. That's the theme picked in Buds where Android
+// remembers it (12 and later, modules/app-night-mode), else the phone's.
+// Read here, before the saved theme is applied.
 const OPENED_IN: Scheme = Appearance.getColorScheme() === "dark" ? "dark" : "light";
 const WORDMARK = {
   light: require("../../assets/images/splash-icon-light.png"),
