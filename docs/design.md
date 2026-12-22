@@ -295,6 +295,21 @@ stays deep and the white button still stands out. All values live in
 `constants/__tests__/theme.test.ts` enforces these: 4.5:1 for words, 3:1 for
 marks, even grey steps, the map edge, and no stray hex.
 
+## Profile and Settings (Dec 2026)
+
+- **Profile** is you, your buds, your places, laid out like a bud's page
+  (ringed face, serif name, one quiet line). Nothing is edited in place:
+  "Edit profile" has the name and the faces, the gear has Settings.
+- **Settings** is one short page. Each row shows its current value; a
+  yes/no or a two-way choice is changed right there, and anything with more
+  choices or an explanation gets its own page (Appearance, Notifications,
+  Privacy and data, Help).
+- **Rows:** bare 24px icons (`plainIcon`) and small dim group labels
+  (`GroupLabel`). Icon tiles and serif heads are for content (trips, places).
+- **`ToggleRow`**: the whole row is the switch.
+- The face you pick is on your phone only; buds see one chosen from your id.
+  Edit profile says so. Sharing it needs a server change.
+
 ## Trip context (Dec 2026)
 
 Regroup stops and event legs used to float as stacked banners over the map,

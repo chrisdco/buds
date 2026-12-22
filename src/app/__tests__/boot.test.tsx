@@ -54,7 +54,7 @@ it("boots to Home and switches tabs", async () => {
   await fireEvent.press(screen.getByTestId("tab-trips"));
   expect(await screen.findByText("Past")).toBeTruthy();
   await fireEvent.press(screen.getByTestId("tab-profile"));
-  expect(await screen.findByText("Your name")).toBeTruthy();
+  expect(await screen.findByTestId("profile-edit")).toBeTruthy();
 }, 60_000);
 
 it("creates a room and lands on its map", async () => {
