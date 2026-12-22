@@ -83,9 +83,11 @@ Measure it: links opened, opened → installed, installed → joined.
   share text that leads with the place, the invite opening right after
   create, Convoy setting its place at create, "Convoy" everywhere for the
   leader mode, and "Host" on the rejoin card.
-- Waiting for the 0.3.0 APK: App Links, so the https link opens the app
-  without the page. Needs the signing certificate's SHA-256 in
-  `/.well-known/assetlinks.json`.
+- In the 0.3.0 APK: App Links (`intentFilters` in `app.json`, `/join/` only),
+  so the https link opens the app without the page. Android checks them
+  against `web/invite/.well-known/assetlinks.json` when the app installs, so
+  that file (with the EAS signing certificate's SHA-256) must be live before
+  testers install 0.3.0. Play signing adds a second fingerprint later.
 - Moved: install-referrer join only works for Play installs. Until Buds is
   on Play, the page tells new people to install and then tap the link again.
 
