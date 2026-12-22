@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="docs/media/logo.png" width="112" alt="Buds logo">
-</p>
-
-<h1 align="center">Buds</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/wordmark-dark.svg">
+    <img src="docs/media/wordmark-light.svg" width="200" alt="Buds">
+  </picture>
+</h1>
 
 <p align="center">
   See your group on one map until everyone arrives.<br>
