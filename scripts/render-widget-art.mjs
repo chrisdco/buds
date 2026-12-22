@@ -41,6 +41,17 @@ for (const [name, d] of Object.entries(icons)) {
   fs.writeFileSync(path.join(out, `buds_widget_${name}.xml`), vector(24, 24, fill(d, FACE)));
 }
 
+// ---- A stand-in photo for the picker preview: the coast from the mockup ----
+fs.writeFileSync(
+  path.join(out, "buds_widget_photo.xml"),
+  vector(160, 120, [
+    fill("M12,0h136a12,12 0,0 1,12 12v96a12,12 0,0 1,-12 12h-136a12,12 0,0 1,-12 -12v-96a12,12 0,0 1,12 -12z", "#EFB27A"),
+    fill(disc(108, 42, 15), "#FDE3B0"),
+    fill("M0,62h160v46a12,12 0,0 1,-12 12h-136a12,12 0,0 1,-12 -12z", "#3D7F95"),
+    fill("M0,92Q54,76 160,92v16a12,12 0,0 1,-12 12h-136a12,12 0,0 1,-12 -12z", "#E3C594"),
+  ].join("\n")),
+);
+
 // ---- The Pair (140 x 64) ----
 const W = 140;
 const D = 56;

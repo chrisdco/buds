@@ -27,6 +27,7 @@ const load = (m: { default: unknown }) => {
 const trip = load(require("@/widgets/trip"));
 const pair = load(require("@/widgets/pair"));
 const start = load(require("@/widgets/start"));
+const memory = load(require("@/widgets/memory"));
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const base: TripView = {
@@ -74,6 +75,15 @@ describe.each(["light", "dark"])("in %s", (colorScheme) => {
     expect(check(trip.layout(trip.initial, { colorScheme }))).toEqual([]);
     expect(check(pair.layout(pair.initial, { colorScheme }))).toEqual([]);
   });
+});
+
+it.each(["light", "dark"])("draws Trip photos at every size, with and without a photo, in %s", (colorScheme) => {
+  const v = { untilMs: null, uri: "file:///p.jpg", title: "Alibaug weekend with everyone from college", when: "December 2026", url: "buds://album/r" };
+  for (const [width, height] of SIZES.pair) {
+    expect(check(memory.layout({ views: [v] }, { colorScheme, width, height }))).toEqual([]);
+    expect(check(memory.layout(memory.initial, { colorScheme, width, height }))).toEqual([]);
+  }
+  expect(JSON.stringify(memory.layout({ views: [v] }, { colorScheme }))).toContain("file:///p.jpg");
 });
 
 it("moves on to the next view when time runs out", () => {

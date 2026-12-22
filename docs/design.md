@@ -453,3 +453,28 @@ trip, the layout doesn't. Mockup: [widgets](refs/mockups/widgets.html).
   state and size; `WIDGET_PREVIEW=<file.html>` draws them as a page.
 - Pictures are vectors from `scripts/render-widget-art.mjs`. Names, sizes and
   picker previews need a new APK; layouts ship as updates.
+
+## Trip photos (22 Dec 2026)
+
+Mockup: `docs/refs/mockups/trip-photos.html`.
+
+- **When it's offered**: once everyone is there (arrival card, Trip widget)
+  and on the trip's page for a week. Never while anyone is still driving.
+- **Picking** is the phone's own picker. The promise sits where it matters:
+  the empty album says location is removed, the footer says who can see.
+- **Uploads belong to the store, not the screen.** A picked photo is in the
+  grid at once, dimmed with a spinner; no signal turns the spinner into an
+  arrow and one quiet line. Tapping it offers to stop. No error dialogs for
+  something that fixes itself.
+- **Motion**: squares pop in 28 ms apart (first nine only), the rest slide up
+  when one goes. A photo opens out of its square (260 ms) and goes back into
+  the square of whichever photo you ended on (200 ms). Pull down to close,
+  pinch springs back. Reduced motion skips to the end.
+- **The viewer is always dark**; the grid follows the theme.
+- **"Save all" means other people's**: yours are already on your phone, and
+  ones you saved don't save twice.
+- **Recap card** is paper (`paper` in the theme) in both themes, since it
+  leaves the app. The road is the real shape of the way you went, turned to
+  lie flat and without a map, so it doesn't say where. Tap photos to swap.
+- **Trip photos widget**: a print with its name under it. Month and year
+  only, so the words stay true. A new photo each day, decided by the date.

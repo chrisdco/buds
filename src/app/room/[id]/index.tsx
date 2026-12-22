@@ -836,7 +836,10 @@ export default function RoomScreen() {
           ? { label: "Leave room", onPress: leave }
           : null;
   const showArrival = moment != null && !adjust;
-  if (showArrival) y += wrapUp ? 124 : 80;
+  // Never while anyone is still driving: only once the whole group is in.
+  const albumId = tripDone && arrivalViewer !== "watcher" && getAppConfig().photos.on ? room?.id : undefined;
+  const onAddPhotos = albumId ? () => router.push({ pathname: "/album/[id]", params: { id: albumId } }) : null;
+  if (showArrival) y += wrapUp || onAddPhotos ? 124 : 80;
   const toastTop = y;
 
   const visibleSheet = sheetVisibleHeight(detent, H, peekH);
@@ -955,7 +958,7 @@ export default function RoomScreen() {
       )}
 
       {showArrival && moment && (
-        <ArrivalCard moment={moment} viewer={arrivalViewer} top={arrivalTop} wrapUp={wrapUp} onDismiss={dismissArrival} />
+        <ArrivalCard moment={moment} viewer={arrivalViewer} top={arrivalTop} wrapUp={wrapUp} onAddPhotos={onAddPhotos} onDismiss={dismissArrival} />
       )}
 
       <Toasts topOffset={toastTop} />

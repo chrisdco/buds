@@ -145,6 +145,9 @@ export const onHue = { label: "#000000", glyph: "#FFFFFF" } as const;
  */
 export const pair = { blue: "#378ADD", teal: "#1D9E75", face: "#FFFFFF" } as const;
 
+/** The recap card (a picture people send): the same in light and dark. */
+export const paper = { bg: "#F4EFE4", ink: "#1B1A17", dim: "#625D52" } as const;
+
 /** One per person: ring, route line and ETA chip (onHue.label sits on it). */
 export const memberPalette = [
   "#F94144",

@@ -222,6 +222,16 @@ export type RpcResult<T = unknown> =
   | ({ ok: true } & T)
   | { ok: false; error: RpcError; message?: string };
 
+/** trip_album: what you may see of a trip's photos (0023). */
+export interface TripAlbumPayload {
+  /** When it goes; null while the trip is on. */
+  until: string | null;
+  open: boolean;
+  host: boolean;
+  mine_max: number;
+  photos: { id: string; user_id: string; by: string; w: number; h: number; at: string }[];
+}
+
 export interface SnapshotPayload {
   room: RoomRow;
   members: MemberRow[];

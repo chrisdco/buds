@@ -16,6 +16,7 @@ import { DEFAULT_ARRIVAL_RADIUS_M, type ClientSnapshot, type ModeStrategy } from
 import { announce } from "@/services/announce";
 import { ensureNotificationPermission } from "@/services/notifications";
 import { sendEvt } from "@/services/realtime/roomChannel";
+import { getAppConfig } from "@/lib/appConfig";
 import { ensureRoutes } from "@/services/routing/routeManager";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useMembersStore } from "@/stores/membersStore";
@@ -186,7 +187,7 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
       tripNotice.update(buildTripNotice({ ...shared, serverNowMs: t + serverOffsetMs() }), snap.room.id, t);
     }
     if (widgetsDue) {
-      const views = buildLiveViews({ ...shared, progress: roadProgress(snap, strategy) });
+      const views = buildLiveViews({ ...shared, progress: roadProgress(snap, strategy), photos: getAppConfig().photos.on });
       if (views) tripWidgets.live(views, t);
     }
   };

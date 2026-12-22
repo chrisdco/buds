@@ -32,6 +32,7 @@ export function ArrivalCard({
   viewer,
   top,
   wrapUp,
+  onAddPhotos,
   onDismiss,
 }: {
   moment: ArrivalMoment;
@@ -39,6 +40,8 @@ export function ArrivalCard({
   top: number;
   /** "End trip" (host) / "Leave" (member); null when there's nothing to do. */
   wrapUp: { label: string; onPress: () => void } | null;
+  /** Everyone is here and photos are on: the moment to offer them. */
+  onAddPhotos?: (() => void) | null;
   onDismiss: () => void;
 }) {
   const styles = useStyles();
@@ -92,9 +95,18 @@ export function ArrivalCard({
             <AppSymbol name={icons.close} fallback={icons.close.fallback} size={18} tintColor={colors.textDim} />
           </PressScale>
         </View>
-        {wrapUp && (
+        {(wrapUp || onAddPhotos) && (
           <View style={styles.actions}>
-            <Button label={wrapUp.label} size="compact" onPress={wrapUp.onPress} testID="arrival-wrap-up" />
+            {onAddPhotos && <Button label="Add photos" size="compact" onPress={onAddPhotos} testID="arrival-add-photos" />}
+            {wrapUp && (
+              <Button
+                label={wrapUp.label}
+                size="compact"
+                variant={onAddPhotos ? "ghost" : "primary"}
+                onPress={wrapUp.onPress}
+                testID="arrival-wrap-up"
+              />
+            )}
           </View>
         )}
       </SwipeUpDismiss>
@@ -124,5 +136,5 @@ const useStyles = makeStyles((colors) => ({
   title: { color: colors.text, fontSize: 15, fontFamily: fontFamily.semiBold },
   body: { color: colors.textDim, fontSize: 12, fontFamily: fontFamily.regular, marginTop: 2 },
   close: { padding: 4, borderRadius: radius.full },
-  actions: { marginTop: 10, alignItems: "flex-start" },
+  actions: { marginTop: 10, flexDirection: "row", alignItems: "center", gap: 8 },
 }));
