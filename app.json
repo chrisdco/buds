@@ -39,10 +39,15 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#000000",
-          "android": {
-            "image": "./assets/images/splash-icon.png",
-            "imageWidth": 120
+          // The theme's own page colors and text (src/constants/theme.ts):
+          // the launch screen is the first page, not a black card before it.
+          // LaunchScreen.tsx draws the same thing and hands over to the app.
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/splash-icon-light.png",
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#121213",
+            "image": "./assets/images/splash-icon-dark.png"
           }
         }
       ],

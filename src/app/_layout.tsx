@@ -8,7 +8,7 @@ import * as SystemUI from "expo-system-ui";
 import { Asset } from "expo-asset";
 import { ObserveInteractiveMarker, ObserveRoot } from "expo-observe";
 import type { ErrorBoundaryProps } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,6 +20,7 @@ import "@/services/location/backgroundTask";
 import { appFonts, fontFamily } from "@/constants/fonts";
 import { createHref } from "@/features/create/flows";
 
+import { LaunchScreen } from "@/components/LaunchScreen";
 import { LoadingView } from "@/components/ui";
 import { ConfirmSheet } from "@/features/room/ConfirmSheet";
 import { Toasts } from "@/features/room/Toasts";
@@ -153,26 +154,22 @@ function AppRoot() {
     return { ...base, colors: { ...base.colors, background: colors.bg, card: colors.bg, text: colors.text } };
   }, [scheme, colors]);
 
-  // Hold the splash until fonts, theme and session are ready: first paint must
-  // already be Inter, never a system-font flash. hideAsync is fire-and-log:
-  // a rejected hide must never wedge the app on the splash, and a watchdog
-  // guarantees the overlay lifts even if a readiness gate stalls.
+  // The launch screen holds until fonts, theme and session are ready: first
+  // paint must already be Inter, never a system-font flash. LaunchScreen
+  // then lifts it. If a readiness gate stalls, lift it anyway after 10 s and
+  // skip the hand-over: the spinner is already showing.
+  const appReady = ready && fontsLoaded;
+  const [stalled, setStalled] = useState(false);
   useEffect(() => {
-    if (fontsLoaded && ready) {
-      SplashScreen.hideAsync().catch((e) => {
-        console.warn("splash hide failed", e);
-      });
-    }
-  }, [fontsLoaded, ready]);
-
-  useEffect(() => {
+    if (appReady) return;
     const watchdog = setTimeout(() => {
+      setStalled(true);
       SplashScreen.hideAsync().catch((e) => {
         console.warn("splash watchdog hide failed", e);
       });
     }, 10000);
     return () => clearTimeout(watchdog);
-  }, []);
+  }, [appReady]);
 
   // Planned-trip reminder taps ("Later"): cold or warm, they land on
   // create with the destination prefilled — the room flow takes it over.
@@ -209,7 +206,6 @@ function AppRoot() {
     },
     [router],
   );
-  const appReady = ready && fontsLoaded;
   useEffect(() => {
     if (!appReady) return;
     const last = Notifications.getLastNotificationResponse();
@@ -248,6 +244,7 @@ function AppRoot() {
           <AppToasts />
           {/* First interactive frame for Observe's startup TTI. */}
           <ObserveInteractiveMarker />
+          {!stalled && <LaunchScreen />}
         </NavThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
