@@ -1,0 +1,36 @@
+<h2 class="sr-only">Proposed Buds Profile, Edit profile, Settings and Appearance screens in the softer dark colors.</h2>
+<style>
+.ph{background:#121213;color:#F0F0F0;border-radius:24px;padding:18px 14px;font-family:var(--font-sans);line-height:1.35;font-size:13px;min-height:560px}
+.cd{background:#212123;border-radius:15px;padding:0 12px;margin-top:10px}
+.rw{display:flex;align-items:center;gap:10px;min-height:46px}
+.rw+.rw{border-top:1px solid #363639}
+.rw b,.ph b{font-weight:500}
+.rw i{font-size:18px}
+.d{color:#ABABAB}
+.sf{font-family:var(--font-voice)}
+.fc{border-radius:50%;background:#2F2F32;display:flex;align-items:center;justify-content:center}
+.lab{font-size:12px;color:#ABABAB;margin:16px 2px 0}
+</style>
+<div id="g" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:1rem 0"></div>
+<script>
+const face=(s,c,ic="user")=>`<div class="fc" style="width:${s}px;height:${s}px;border:3px solid ${c};flex:none"><i class="ti ti-${ic}" style="font-size:${Math.min(24,Math.round(s*.42))}px" aria-hidden="true"></i></div>`;
+const row=(ic,t,v="",end="chevron")=>`<div class="rw"><i class="ti ti-${ic}" aria-hidden="true"></i><b style="flex:1">${t}</b><span class="d">${v}</span>${end=="chevron"?'<i class="ti ti-chevron-right d" style="font-size:16px" aria-hidden="true"></i>':end}</div>`;
+const sw=`<span style="width:34px;height:20px;border-radius:10px;background:#46A758;display:inline-flex;justify-content:flex-end;align-items:center;padding:2px;box-sizing:border-box"><span style="width:16px;height:16px;border-radius:50%;background:#fff"></span></span>`;
+const seg=`<span style="background:#2F2F32;border-radius:12px;padding:3px;display:inline-flex;font-size:12px"><span style="background:#fff;color:#000;border-radius:9px;padding:3px 10px">km</span><span class="d" style="padding:3px 10px">mi</span></span>`;
+const nav=t=>`<div style="display:flex;align-items:center;margin-bottom:6px"><i class="ti ti-arrow-left" style="font-size:20px" aria-hidden="true"></i><b style="flex:1;text-align:center;font-size:15px;margin-right:20px">${t}</b></div>`;
+const buds=[["Priya","#F9C74F"],["Arjun","#43AA8B"],["Meera","#F15BB5"],["Dev","#00BBF9"]];
+const mini=(bg,card,tx,on)=>`<div style="flex:1;text-align:center"><div style="border:2px solid ${on?"#F0F0F0":"transparent"};border-radius:14px;padding:3px"><div style="background:${bg};border-radius:10px;height:92px;padding:9px;box-sizing:border-box"><div style="width:60%;height:6px;border-radius:3px;background:${tx}"></div><div style="background:${card};border-radius:6px;height:22px;margin-top:9px"></div><div style="background:${card};border-radius:6px;height:22px;margin-top:5px"></div></div></div>`;
+const P=[
+["Profile",`<div style="display:flex;justify-content:flex-end"><div class="fc" style="width:34px;height:34px"><i class="ti ti-settings" style="font-size:18px" aria-hidden="true"></i></div></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:8px">${face(92,"#F94144")}<div class="sf" style="font-size:26px">Tester</div><div class="d">14 trips with 5 buds</div><div style="background:#2F2F32;border-radius:999px;padding:7px 16px;font-weight:500">Edit profile</div></div>
+<div class="sf" style="font-size:18px;margin-top:20px">Your buds</div><div style="display:flex;gap:12px;margin-top:9px">${buds.map(b=>`<div style="text-align:center;font-size:12px">${face(46,b[1])}${b[0]}</div>`).join("")}</div>
+<div class="sf" style="font-size:18px;margin-top:20px">Saved places</div><div class="cd">${row("home","Home","Gateway of India")}${row("briefcase","Work","Add")}</div>`],
+["Edit profile",`${nav("Edit profile")}<div style="display:flex;flex-direction:column;align-items:center;gap:8px;background:#141619;border-radius:16px;padding:18px">${face(80,"#F94144")}<div style="background:#212123;border-radius:999px;padding:4px 12px;font-weight:500">Tester</div><div class="d" style="font-size:12px">How buds see you on the map</div></div>
+<div class="lab">Name</div><div style="background:#212123;border-radius:12px;padding:12px;margin-top:6px;font-size:15px">Tester</div>
+<div class="lab">Face</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px;justify-items:center">${["user","mood-smile","user-circle","mood-happy","mood-wink","mood-boy","letter-t","wand"].map((k,i)=>face(46,i==0?"#F0F0F0":"transparent",k)).join("")}</div>`],
+["Settings",`${nav("Settings")}<div class="cd">${row("palette","Appearance","Dark")}${row("bell","Notifications","All on")}</div><div class="lab">Map</div><div class="cd" style="margin-top:6px">${row("ruler-2","Distance","",seg)}${row("route","Show my route in Focus","",sw)}</div><div class="lab">You and your data</div><div class="cd" style="margin-top:6px">${row("shield-lock","Privacy and data")}${row("help-circle","Help")}</div><div class="lab">Buds</div><div class="cd" style="margin-top:6px">${row("message-circle","Send feedback")}${row("share","Tell a friend")}</div><div style="display:flex;justify-content:center;gap:5px;margin-top:22px"><span style="width:20px;height:20px;border-radius:50%;background:#378ADD"></span><span style="width:18px;height:18px;border-radius:50%;background:#1D9E75;align-self:flex-end"></span></div><div class="d" style="text-align:center;font-size:12px;margin-top:6px">Buds 0.3.0</div>`],
+["Appearance",`${nav("Appearance")}<div class="lab" style="margin-top:4px">Theme</div><div style="display:flex;gap:6px;margin-top:8px">${mini("linear-gradient(90deg,#fff 50%,#121213 50%)","#77777755","#888",0)}<div style="margin-top:5px">System</div></div>${mini("#fff","#EAEAEA","#000",0)}<div style="margin-top:5px">Light</div></div>${mini("#19191b","#2F2F32","#F0F0F0",1)}<div style="margin-top:5px">Dark</div></div></div>
+<div class="lab">App icon</div><div style="display:flex;gap:14px;margin-top:8px">${["buds","b","b"].map((t,i)=>`<div class="sf" style="width:60px;height:60px;border-radius:15px;background:#000;display:flex;align-items:center;justify-content:center;font-size:${i?30:18}px;font-weight:${i==2?500:400};box-shadow:0 0 0 ${i?0:2}px #F0F0F0">${t}</div>`).join("")}</div>
+<div class="lab">Extras</div><div class="cd" style="margin-top:6px"><div class="rw" style="min-height:58px"><span style="width:22px;height:22px;border-radius:50%;background:#378ADD"></span><span style="width:19px;height:19px;border-radius:50%;background:#1D9E75;margin-left:-6px"></span><div style="flex:1"><b>The Pair</b><div class="d" style="font-size:12px">Two little buds while you wait</div></div>${sw}</div></div>`]];
+document.getElementById("g").innerHTML=P.map(p=>`<div><p style="font-size:14px;font-weight:500;margin:0 0 8px">${p[0]}</p><div class="ph">${p[1]}</div></div>`).join("");
+</script>
