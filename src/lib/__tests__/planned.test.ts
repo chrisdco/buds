@@ -66,6 +66,9 @@ describe("slot day labels", () => {
     const now = new Date("2026-10-01T10:00:00").getTime();
     const tomorrow = new Date("2026-10-02T08:00:00").getTime();
     expect(countdownLabel(tomorrow, now)).toMatch(/^Tomorrow /);
+    // Past tomorrow it needs the date: "9:00 AM" alone reads as today.
+    const nextWeek = new Date("2026-10-07T09:00:00").getTime();
+    expect(countdownLabel(nextWeek, now)).toMatch(/Oct/);
   });
 });
 

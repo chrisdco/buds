@@ -5,6 +5,7 @@ import {
   getPlannedTrips,
   plannedTripId,
   removePlannedTrip,
+  soonestFirst,
   type PlannedPlace,
   type PlannedTrip,
 } from "@/lib/planned";
@@ -20,13 +21,15 @@ import { useUiStore } from "@/stores/uiStore";
 // once via a scheduled local notification. Trips save even when reminders
 // are denied — the Home countdown still works, the row just says so.
 interface PlannedState {
-  /** null = not loaded yet. */
+  /** Soonest first; null = not loaded yet. */
   planned: PlannedTrip[] | null;
   refresh: () => Promise<void>;
   /** Schedules + saves; double-prompt primes notifications at intent. */
   plan: (place: PlannedPlace, atMs: number) => Promise<PlannedTrip | null>;
   /** New fire time, same trip; the reminder moves with it. */
   reschedule: (id: string, atMs: number) => Promise<void>;
+  /** Turns on a reminder that was off; says why when it can't. */
+  remind: (id: string) => Promise<"on" | "blocked" | "failed">;
   cancel: (id: string) => Promise<void>;
 }
 
@@ -34,7 +37,7 @@ export const usePlannedStore = create<PlannedState>()((set) => ({
   planned: null,
 
   refresh: async () => {
-    set({ planned: await getPlannedTrips() });
+    set({ planned: soonestFirst(await getPlannedTrips()) });
   },
 
   plan: async (place, atMs) => {
@@ -71,7 +74,7 @@ export const usePlannedStore = create<PlannedState>()((set) => ({
     for (const t of evicted) {
       if (t.notifId) await cancelPlannedReminder(t.notifId);
     }
-    set({ planned: trips });
+    set({ planned: soonestFirst(trips) });
     return trip;
   },
 
@@ -90,13 +93,31 @@ export const usePlannedStore = create<PlannedState>()((set) => ({
           })
         : null;
     const { trips } = await addPlannedTrip({ ...trip, atMs, notifId });
-    set({ planned: trips });
+    set({ planned: soonestFirst(trips) });
+  },
+
+  remind: async (id) => {
+    const trip = (await getPlannedTrips()).find((t) => t.id === id);
+    if (!trip) return "failed";
+    if (trip.notifId) return "on";
+    useSessionStore.getState().setPrimed("notifications");
+    if (!(await ensureNotificationPermission())) return "blocked";
+    const notifId = await schedulePlannedReminder({
+      plannedId: id,
+      title: `Time to head to ${trip.place.name}?`,
+      body: "Tap to create the room — your destination is prefilled.",
+      atMs: trip.atMs,
+    });
+    if (!notifId) return "failed";
+    const { trips } = await addPlannedTrip({ ...trip, notifId });
+    set({ planned: soonestFirst(trips) });
+    return "on";
   },
 
   cancel: async (id) => {
     const current = await getPlannedTrips();
     const trip = current.find((t) => t.id === id);
     if (trip?.notifId) await cancelPlannedReminder(trip.notifId);
-    set({ planned: await removePlannedTrip(id) });
+    set({ planned: soonestFirst(await removePlannedTrip(id)) });
   },
 }));

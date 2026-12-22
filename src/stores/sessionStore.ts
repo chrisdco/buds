@@ -267,8 +267,13 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   resetIdentity: async () => {
     await supabase.auth.signOut();
     const { data, error } = await supabase.auth.signInAnonymously();
-    if (error) throw error;
-    set({ userId: data.session?.user.id ?? null });
+    if (error) {
+      // Signed out with nobody signed in: drop the old id so init() runs
+      // again (Home's "Not connected" row) instead of calling itself ready.
+      set({ userId: null, error: sessionErrorMessage(error) });
+      throw error;
+    }
+    set({ userId: data.session?.user.id ?? null, error: null });
   },
 
   wipeAllData: async (leaveRooms) => {
@@ -298,7 +303,10 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       RECENTS_KEY,
     ]);
     const { data, error } = await supabase.auth.signInAnonymously();
-    if (error) throw error;
+    if (error) {
+      set({ userId: null, error: sessionErrorMessage(error) });
+      throw error;
+    }
     set({
       userId: data.session?.user.id ?? null,
       displayName: "",
