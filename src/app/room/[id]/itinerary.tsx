@@ -157,7 +157,7 @@ export default function ItineraryScreen() {
 }
 
 const useStyles = makeStyles((colors, ts) => ({
-  remove: { ...ts.meta, color: colors.danger, padding: 4 },
+  remove: { ...ts.meta, color: colors.dangerText, padding: 4 },
   actions: { gap: space.sm, marginTop: space.md },
   hint: { textAlign: "center", color: colors.textDim },
 }));

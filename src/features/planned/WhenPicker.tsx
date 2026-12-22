@@ -196,5 +196,5 @@ const useStyles = makeStyles((colors) => ({
   pillText: { color: colors.text, fontFamily: fontFamily.semiBold, fontSize: 14 },
   pillTextOn: { color: colors.onPrimary },
   summary: { marginTop: space.sm, color: colors.text },
-  error: { marginTop: space.sm, color: colors.danger },
+  error: { marginTop: space.sm, color: colors.dangerText },
 }));

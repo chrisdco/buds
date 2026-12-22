@@ -487,7 +487,7 @@ function SavedChip({
     >
       {/* Uber's Home/Work tiles are the one place blue reads as identity. */}
       <View style={styles.savedIcon}>
-        <AppSymbol name={icon} fallback={icon.fallback} size={16} tintColor={colors.accent} />
+        <AppSymbol name={icon} fallback={icon.fallback} size={16} tintColor={colors.accentText} />
       </View>
       <Text style={styles.savedText} numberOfLines={1}>
         {label}

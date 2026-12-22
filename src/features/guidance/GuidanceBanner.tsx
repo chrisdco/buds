@@ -184,7 +184,7 @@ const useStyles = makeStyles((colors) => ({
     elevation: 6,
   },
   stripText: { flex: 1, flexDirection: "row", alignItems: "baseline", gap: 8 },
-  time: { color: colors.success, fontFamily: fontFamily.bold, fontSize: 17 },
+  time: { color: colors.successText, fontFamily: fontFamily.bold, fontSize: 17 },
   meta: { color: colors.textDim, fontFamily: fontFamily.medium, fontSize: 13, flexShrink: 1 },
   pill: {
     flexDirection: "row",

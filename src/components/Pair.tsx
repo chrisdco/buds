@@ -14,6 +14,7 @@ import Animated, {
   type WithTimingConfig,
 } from "react-native-reanimated";
 
+import { pair as pairColors } from "@/constants/theme";
 import { useSessionStore } from "@/stores/sessionStore";
 
 // The Pair: two buds who wait, travel and arrive together (docs/design.md
@@ -38,10 +39,6 @@ export type PairPose =
   /** Leaning on each other, eyes shut: the trip's over. */
   | "over";
 
-/** Fixed in both themes, like the app icon. Neither is a member hue. */
-const BLUE = "#378ADD";
-const TEAL = "#1D9E75";
-const FACE = "#FFFFFF";
 
 const OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const UP = Easing.out(Easing.quad);
@@ -279,8 +276,8 @@ function Buds({ pose, size, onPress }: { pose: PairPose; size: number; onPress?:
   const d = size * 0.74;
   const art = (
     <View style={[styles.stage, { width: size * 1.75, height: size }]}>
-      <BudView bud={b} d={d * 0.88} unit={d} color={TEAL} />
-      <BudView bud={a} d={d} unit={d} color={BLUE} />
+      <BudView bud={b} d={d * 0.88} unit={d} color={pairColors.teal} />
+      <BudView bud={a} d={d} unit={d} color={pairColors.blue} />
     </View>
   );
   if (!onPress) {
@@ -327,10 +324,10 @@ function BudView({ bud, d, unit, color }: { bud: Bud; d: number; unit: number; c
   const arc = e * 1.7;
   const eye = (side: number) => (
     <View key={side} style={[styles.eye, { left: d / 2 + side * d * 0.18 - arc / 2, width: arc, height: arc }]}>
-      <Animated.View style={[{ width: e, height: e, borderRadius: e / 2, backgroundColor: FACE }, dot]} />
+      <Animated.View style={[{ width: e, height: e, borderRadius: e / 2, backgroundColor: pairColors.face }, dot]} />
       {/* The top half of a ring: clipped, since uneven borders draw badly. */}
       <Animated.View style={[styles.smile, { width: arc, height: arc / 2, top: arc * 0.2 }, smile]}>
-        <View style={{ width: arc, height: arc, borderRadius: arc / 2, borderWidth: Math.max(1, d * 0.07), borderColor: FACE }} />
+        <View style={{ width: arc, height: arc, borderRadius: arc / 2, borderWidth: Math.max(1, d * 0.07), borderColor: pairColors.face }} />
       </Animated.View>
     </View>
   );
