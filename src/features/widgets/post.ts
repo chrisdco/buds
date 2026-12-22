@@ -3,6 +3,8 @@ import { AppState, Platform } from "react-native";
 
 import { stopTime } from "@/features/event/itinerary";
 import { getActiveRoom } from "@/lib/activeRoom";
+import { reportError } from "@/lib/monitoring";
+import { loadSafely, withoutNulls } from "@/lib/nativeWidgets";
 import { usePlannedStore } from "@/stores/plannedStore";
 import { useRecentsStore } from "@/stores/recentsStore";
 import { buildRestViews, type TripView, type TripWidgetProps } from "./build";
@@ -26,16 +28,18 @@ const postNative: PostWidgets = (props) => {
   try {
     // Lazy: an APK from before the widgets (or a test) must not crash here.
     /* eslint-disable @typescript-eslint/no-require-imports */
-    const trip = (require("@/widgets/trip") as typeof import("@/widgets/trip")).default;
-    const pair = (require("@/widgets/pair") as typeof import("@/widgets/pair")).default;
+    const trip = loadSafely(() => (require("@/widgets/trip") as typeof import("@/widgets/trip")).default);
+    const pair = loadSafely(() => (require("@/widgets/pair") as typeof import("@/widgets/pair")).default);
     // Loading it is what stores the newest layout.
-    if (!ready) require("@/widgets/start");
+    if (!ready) loadSafely(() => require("@/widgets/start"));
     /* eslint-enable @typescript-eslint/no-require-imports */
-    trip.updateSnapshot(props);
-    pair.updateSnapshot(props);
+    const plain = withoutNulls(props);
+    trip.updateSnapshot(plain);
+    pair.updateSnapshot(plain);
     ready = true;
-  } catch {
+  } catch (e) {
     ready = false;
+    reportError(e, { where: "widgets" });
   }
 };
 
