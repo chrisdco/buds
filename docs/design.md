@@ -478,3 +478,21 @@ Mockup: `docs/refs/mockups/trip-photos.html`.
   lie flat and without a map, so it doesn't say where. Tap photos to swap.
 - **Trip photos widget**: a print with its name under it. Month and year
   only, so the words stay true. A new photo each day, decided by the date.
+
+## Hold to talk (22 Dec 2026)
+
+- **One button with the map buttons**, for travelers, once someone else is
+  in the room. Finger down records, finger up sends. A buzz says the
+  microphone is open; the ring around the button is the 15 seconds.
+- **Slide left to throw it away.** The button turns red and becomes a bin
+  before you let go, so the result is never a surprise.
+- **One bar beside the buttons** for everything else: your level while you
+  speak, who is about to talk, whose voice this is (tap to stop), what you
+  missed, and "Play again" for six seconds.
+- **The first press asks for the microphone on letting go**, with the reason
+  first. Nothing is recorded until it's allowed.
+- **One voice at a time.** Messages queue, wait for spoken alerts and for
+  your own recording. An SOS goes over everything.
+- **Not kept.** A message that can't be sent now is dropped and says so:
+  "turn left here" is no use in five minutes.
+- **Screen readers can't hold**: activate starts, activate again sends.

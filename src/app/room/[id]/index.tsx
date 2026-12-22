@@ -56,6 +56,7 @@ import { useRoomSos } from "@/features/room/useRoomSos";
 import { useTripKeepAwake } from "@/features/room/keepAwake";
 import { useRoomStatus } from "@/features/room/useRoomStatus";
 import { StatusSheet } from "@/features/room/StatusSheet";
+import { TalkBar } from "@/features/talk/TalkBar";
 import { isHelpKind, statusLabel } from "@/features/room/statuses";
 import { useWatchAsks } from "@/features/room/useWatchAsks";
 import {
@@ -844,6 +845,10 @@ export default function RoomScreen() {
 
   const visibleSheet = sheetVisibleHeight(detent, H, peekH);
   const fabBottom = visibleSheet + 12;
+  const showTalk = isTraveler && members.length > 1 && getAppConfig().talk.on;
+  const controlsBottom = chipsShown ? fabBottom + LENS_CHIPS_H : fabBottom;
+  // Re-center, talk, status and SOS, with room for one banner above them.
+  const fabsTight = showTalk && H - controlsBottom - 4 * 60 < insets.top + 68 + 48;
 
   return (
     <View style={styles.container}>
@@ -965,13 +970,16 @@ export default function RoomScreen() {
 
       {detent !== "full" && (
         <RoomFabs
-          bottom={chipsShown ? fabBottom + LENS_CHIPS_H : fabBottom}
+          bottom={controlsBottom}
           autoCamera={cameraMode === "auto"}
           onRecenter={recenter}
           sos={isTraveler ? { active: sos.mySosActive, onPress: sos.mySosActive ? sos.cancel : sos.send } : null}
           status={isTraveler ? { label: quick.mine ? statusLabel(quick.mine) : null, onPress: () => setStatusOpen(true) } : null}
+          talk={showTalk}
+          tight={fabsTight}
         />
       )}
+      {detent !== "full" && <TalkBar bottom={controlsBottom} />}
 
       {chipsShown && (
         <LensChips

@@ -104,7 +104,20 @@
         "expo-image-picker",
         {
           "photosPermission": "Buds adds the photos you pick to your trip's shared album.",
-          "cameraPermission": "Buds uses the camera to scan room invite QR codes."
+          "cameraPermission": "Buds uses the camera to scan room invite QR codes.",
+          "microphonePermission": "Buds uses the microphone only while you hold the talk button, to send your voice to the people on your trip."
+        }
+      ],
+      [
+        // Hold to talk. No background playback service: a message plays while
+        // the trip's own location service keeps Buds running, and a media
+        // service would need its own Play declaration.
+        "expo-audio",
+        {
+          "microphonePermission": "Buds uses the microphone only while you hold the talk button, to send your voice to the people on your trip.",
+          "recordAudioAndroid": true,
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ],
       [

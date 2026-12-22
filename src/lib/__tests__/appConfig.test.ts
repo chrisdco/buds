@@ -7,7 +7,7 @@ jest.mock("@/lib/supabaseClient", () => ({ supabase: {}, supabaseConfigured: fal
 
 describe("app config", () => {
   it("defaults when nothing is set", () => {
-    expect(parseAppConfig(undefined)).toEqual({ routing: { proxy: true }, routeView: { lenses: true }, photos: { on: false } });
+    expect(parseAppConfig(undefined)).toEqual({ routing: { proxy: true }, routeView: { lenses: true }, photos: { on: false }, talk: { on: true } });
   });
 
   it("reads valid values", () => {
@@ -21,11 +21,13 @@ describe("app config", () => {
       routing: { proxy: true },
       routeView: { lenses: true },
       photos: { on: false },
+      talk: { on: true },
     });
     expect(parseAppConfig({ routing: 42, routeView: "x" })).toEqual({
       routing: { proxy: true },
       routeView: { lenses: true },
       photos: { on: false },
+      talk: { on: true },
     });
   });
 

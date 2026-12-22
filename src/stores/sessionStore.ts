@@ -29,8 +29,10 @@ export interface TripPrefs {
   voice: boolean;
   /** "Low battery" sets itself below 15%. */
   lowBattery: boolean;
+  /** Hold to talk messages play by themselves. */
+  talk: boolean;
 }
-export const DEFAULT_TRIP_PREFS: TripPrefs = { keepAwake: true, voice: false, lowBattery: false };
+export const DEFAULT_TRIP_PREFS: TripPrefs = { keepAwake: true, voice: false, lowBattery: false, talk: true };
 
 export const ALL_NOTIFY_CATEGORIES: Exclude<NotifyCategory, "other">[] = [
   "arrivals",
