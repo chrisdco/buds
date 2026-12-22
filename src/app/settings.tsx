@@ -129,7 +129,7 @@ export default function SettingsScreen() {
               showPair ? <Pair pose={PAIR_TOUR[pairStep]} size={34} onPress={() => setPairStep((n) => (n + 1) % PAIR_TOUR.length)} /> : undefined
             }
             title="The Pair"
-            sub="Two little buds while you wait and arrive"
+            sub={showPair ? "Tap them to see their moods" : "Two little buds while you wait"}
             trailing={
               <Switch
                 value={showPair}

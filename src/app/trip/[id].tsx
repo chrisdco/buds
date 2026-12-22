@@ -188,7 +188,7 @@ export default function TripDetailScreen() {
 const useStyles = makeStyles(() => ({
   scroll: { paddingBottom: space.xl },
   hero: { gap: space.sm, marginTop: space.md, marginBottom: space.lg },
-  ended: { flexDirection: "row", alignItems: "center", gap: space.md, marginTop: space.md },
+  ended: { flexDirection: "row", alignItems: "center", gap: space.md, marginVertical: space.md },
   endedText: { flex: 1, gap: space.xs },
   tiles: { marginTop: space.sm },
   share: { marginTop: space.sm, marginBottom: space.md },
