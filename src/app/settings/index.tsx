@@ -11,6 +11,7 @@ import { space } from "@/constants/theme";
 import { notifySummary } from "@/events/notifyPrefs";
 import { useNotificationAccess } from "@/features/settings/useNotificationAccess";
 import type { DistanceUnit } from "@/lib/geo";
+import { speakSample, stopSpeaking } from "@/services/voice";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useThemeStore } from "@/stores/themeStore";
 import { makeStyles, useColors, useTypeScale } from "@/theme";
@@ -28,6 +29,8 @@ export default function SettingsScreen() {
   const focusShowsMe = useSessionStore((s) => s.focusShowsMe);
   const notifyPrefs = useSessionStore((s) => s.notifyPrefs);
   const allowed = useNotificationAccess();
+  const tripPrefs = useSessionStore((s) => s.tripPrefs);
+  const { setTripPref } = useSessionStore.getState();
   const version = Constants.expoConfig?.version ?? "dev";
 
   return (
@@ -80,6 +83,37 @@ export default function SettingsScreen() {
             value={focusShowsMe}
             onChange={(on) => useSessionStore.getState().setFocusShowsMe(on)}
             testID="profile-focus-me"
+          />
+        </GroupedCard>
+
+        <GroupLabel title="On a trip" />
+        <GroupedCard>
+          <ToggleRow
+            title="Keep the screen on"
+            sub="While the trip map is open, until you arrive"
+            divider
+            value={tripPrefs.keepAwake}
+            onChange={(on) => setTripPref("keepAwake", on)}
+            testID="settings-keep-awake"
+          />
+          <ToggleRow
+            title="Speak alerts"
+            sub="“Asha is falling behind”, out loud"
+            divider
+            value={tripPrefs.voice}
+            onChange={(on) => {
+              setTripPref("voice", on);
+              if (on) speakSample();
+              else stopSpeaking();
+            }}
+            testID="settings-voice"
+          />
+          <ToggleRow
+            title="Share when my battery is low"
+            sub="Your buds see it below 15%"
+            value={tripPrefs.lowBattery}
+            onChange={(on) => setTripPref("lowBattery", on)}
+            testID="settings-low-battery"
           />
         </GroupedCard>
 

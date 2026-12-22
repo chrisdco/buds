@@ -53,6 +53,7 @@ import { Toasts } from "@/features/room/Toasts";
 import { useDestinationPicker } from "@/features/room/useDestinationPicker";
 import { useRoomCamera } from "@/features/room/useRoomCamera";
 import { useRoomSos } from "@/features/room/useRoomSos";
+import { useTripKeepAwake } from "@/features/room/keepAwake";
 import { useRoomStatus } from "@/features/room/useRoomStatus";
 import { StatusSheet } from "@/features/room/StatusSheet";
 import { isHelpKind, statusLabel } from "@/features/room/statuses";
@@ -414,6 +415,7 @@ export default function RoomScreen() {
   const sos = useRoomSos({ roomId: room?.id, myUserId, isTraveler, membersMap, nowMs });
   const quick = useRoomStatus({ roomId: room?.id, myUserId, isTraveler, membersMap, nowMs });
   const [statusOpen, setStatusOpen] = useState(false);
+  useTripKeepAwake(room != null && isTraveler && me?.arrivedAt == null);
   // Statuses on the map faces, keyed on their labels so a members tick that
   // doesn't change one doesn't rebuild every marker.
   const statusKey = Object.entries(quick.byUser)

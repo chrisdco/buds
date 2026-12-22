@@ -7,13 +7,14 @@ import { roomStop } from "@/modes/stop";
 import { handleWatchEvt } from "@/features/room/watchInbound";
 import { recordRoomChange } from "@/lib/activeRoom";
 import { serverOffsetMs } from "@/lib/time";
+import { announce } from "@/services/announce";
 import { notifyAlert } from "@/services/notifications";
+import { speakAlert } from "@/services/voice";
 import type { ControlEvent, PeerEvent } from "@/services/realtime/transport";
 import { useMembersStore } from "@/stores/membersStore";
 import { useRecentsStore } from "@/stores/recentsStore";
 import { useRoomStore } from "@/stores/roomStore";
 import { useSessionStore } from "@/stores/sessionStore";
-import { useUiStore } from "@/stores/uiStore";
 import type {
   DbChangePayload,
   DestRow,
@@ -75,18 +76,14 @@ function handleEvt(payload: unknown): void {
   if (evt.u === useSessionStore.getState().userId) return;
   const name = useMembersStore.getState().members[evt.u]?.name ?? "A bud";
   if (evt.k === "deviated") {
-    useUiStore.getState().pushAlerts([
-      {
-        id: `evt-dev-${evt.u}-${evt.t}`,
-        severity: "info",
-        title: `${name} took a detour`,
-        body: `${Math.round(evt.offM)} m off route`,
-      },
-    ]);
+    announce({
+      id: `evt-dev-${evt.u}-${evt.t}`,
+      severity: "info",
+      title: `${name} took a detour`,
+      body: `${Math.round(evt.offM)} m off route`,
+    });
   } else if (evt.k === "rejoined") {
-    useUiStore.getState().pushAlerts([
-      { id: `evt-rejoin-${evt.u}-${evt.t}`, severity: "info", title: `${name} reconnected` },
-    ]);
+    announce({ id: `evt-rejoin-${evt.u}-${evt.t}`, severity: "info", title: `${name} reconnected` });
   }
 }
 
@@ -109,37 +106,33 @@ function handleMemberChange(payload: DbChangePayload<MemberRow>): void {
   const fresh = status != null && Date.now() + serverOffsetMs() - status.atMs < 2 * 60_000;
   if (status && fresh && status.atMs !== prevStatusAt && record.user_id !== myUserId) {
     const who = record.display_name || "A bud";
-    const label = statusLabel(status);
-    const id = `status-${record.user_id}-${status.atMs}`;
-    if (AppState.currentState === "active") {
-      useUiStore.getState().pushAlerts([{ id, severity: "info", title: `${who}: ${label}` }]);
-    } else {
-      void notifyAlert({
-        id,
-        severity: "info",
-        title: `${who}: ${label}`,
-        body: isHelpKind(status.k) ? "Open Buds to see where they are." : "From your trip on Buds.",
-      });
-    }
+    const alert = {
+      id: `status-${record.user_id}-${status.atMs}`,
+      severity: "info" as const,
+      title: `${who}: ${statusLabel(status)}`,
+    };
+    announce(
+      { ...alert, body: isHelpKind(status.k) ? "Open Buds to see where they are." : "From your trip on Buds." },
+      alert,
+    );
   }
   const nextSos = useMembersStore.getState().sosByUser[record.user_id];
   // A newly raised (or re-raised) SOS from someone else. The sender id is
   // the row's user_id, written by set_sos() as auth.uid() — not peer-supplied.
-  if (
-    nextSos != null &&
-    nextSos !== prevSos &&
-    record.user_id !== myUserId &&
-    AppState.currentState !== "active"
-  ) {
+  if (nextSos != null && nextSos !== prevSos && record.user_id !== myUserId) {
     // Safety overrides preference gating: a backgrounded member must get the
     // OS notification, like "other" (internal errors) in the engine path.
     // Foreground members see the persistent banner instead.
-    void notifyAlert({
+    // The server pushes the same SOS under the same id (migration 0022), so
+    // a phone that gets both shows one.
+    const alert = {
       id: `sos-${record.user_id}-${nextSos}`,
-      severity: "warn",
+      severity: "warn" as const,
       title: `SOS — ${record.display_name || "A bud"} needs help`,
       body: "Tap to open Buds and see their live location.",
-    });
+    };
+    speakAlert(alert);
+    if (AppState.currentState !== "active") void notifyAlert(alert);
   }
 }
 
@@ -201,11 +194,7 @@ function announceStop(
   } else {
     return;
   }
-  if (AppState.currentState === "active") {
-    useUiStore.getState().pushAlerts([{ id, severity: "info", title }]);
-  } else {
-    void notifyAlert({ id, severity: "info", title, body });
-  }
+  announce({ id, severity: "info", title, body }, { id, severity: "info", title });
 }
 
 /** An event moved on to its next stop: everyone hears where to now. */
@@ -218,20 +207,17 @@ function announceNextLeg(prev: RoomRow | null, room: RoomRow): void {
   const resumed = resumeAfterLeg(room.id, after.idx);
   const id = `event-leg-${room.id}-${after.idx}`;
   const title = `Next stop: ${after.current.label}`;
-  if (AppState.currentState === "active") {
-    useUiStore.getState().pushAlerts([
-      { id, severity: "info", title: resumed ? `${title}. Sharing is back on` : title },
-    ]);
-  } else {
-    void notifyAlert({
+  announce(
+    {
       id,
       severity: "info",
       title,
       body: resumed
         ? "Sharing is back on. Open Buds to head there."
         : "Your route has moved on. Open Buds to head there.",
-    });
-  }
+    },
+    { id, severity: "info", title: resumed ? `${title}. Sharing is back on` : title },
+  );
 }
 
 export function dispatchPresence(state: Record<string, PresenceMeta[]>): void {

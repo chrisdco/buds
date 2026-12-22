@@ -19,6 +19,18 @@ const NOTIFY_PREFS_KEY = "buds.notifyPrefs";
 const AVATAR_KEY = "buds.avatar";
 const FOCUS_SHOWS_ME_KEY = "buds.focusShowsMe";
 const SHOW_PAIR_KEY = "buds.showPair";
+const TRIP_PREFS_KEY = "buds.tripPrefs";
+
+/** Settings -> On a trip. */
+export interface TripPrefs {
+  /** Screen stays on while the trip map is open. */
+  keepAwake: boolean;
+  /** Alerts are spoken too. */
+  voice: boolean;
+  /** "Low battery" sets itself below 15%. */
+  lowBattery: boolean;
+}
+export const DEFAULT_TRIP_PREFS: TripPrefs = { keepAwake: true, voice: false, lowBattery: false };
 
 export const ALL_NOTIFY_CATEGORIES: Exclude<NotifyCategory, "other">[] = [
   "arrivals",
@@ -44,6 +56,7 @@ interface SessionState {
   showPair: boolean;
   /** Background OS notifications per alert category (foreground toasts always show). */
   notifyPrefs: Record<Exclude<NotifyCategory, "other">, boolean>;
+  tripPrefs: TripPrefs;
   /**
    * Self avatar choice (profile only — member cards stay hash-deterministic
    * so every viewer sees the same face without backend support): a peep face
@@ -61,6 +74,7 @@ interface SessionState {
   setFocusShowsMe: (on: boolean) => void;
   setShowPair: (on: boolean) => void;
   setNotifyPref: (category: NotifyCategory, enabled: boolean) => void;
+  setTripPref: (key: keyof TripPrefs, on: boolean) => void;
   /** Fresh anonymous identity, keeps name + prefs. */
   resetIdentity: () => Promise<void>;
   /** Leave all known rooms, wipe local data, fresh identity. */
@@ -87,6 +101,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   focusShowsMe: true,
   showPair: true,
   notifyPrefs: { arrivals: true, separation: true, detours: true, reconnections: true },
+  tripPrefs: DEFAULT_TRIP_PREFS,
   avatar: null,
   ready: false,
   error: null,
@@ -96,7 +111,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     initPromise ??= (async () => {
       set({ error: null });
       try {
-      const [storedName, storedDevice, storedBg, primedLoc, primedNotif, primedBg, units, prefs, storedAvatar, focusMe, pairOn] =
+      const [storedName, storedDevice, storedBg, primedLoc, primedNotif, primedBg, units, prefs, storedAvatar, focusMe, pairOn, storedTrip] =
         await Promise.all([
           AsyncStorage.getItem(NAME_KEY),
           AsyncStorage.getItem(DEVICE_KEY),
@@ -109,6 +124,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
           AsyncStorage.getItem(AVATAR_KEY),
           AsyncStorage.getItem(FOCUS_SHOWS_ME_KEY),
           AsyncStorage.getItem(SHOW_PAIR_KEY),
+          AsyncStorage.getItem(TRIP_PREFS_KEY),
         ]);
 
       let deviceId = storedDevice;
@@ -141,6 +157,16 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         // Corrupt prefs fall back to all-on.
       }
 
+      const tripPrefs = { ...DEFAULT_TRIP_PREFS };
+      try {
+        const parsed = storedTrip ? (JSON.parse(storedTrip) as Partial<TripPrefs>) : null;
+        for (const k of Object.keys(tripPrefs) as (keyof TripPrefs)[]) {
+          if (typeof parsed?.[k] === "boolean") tripPrefs[k] = parsed[k];
+        }
+      } catch {
+        // Corrupt prefs fall back to the defaults.
+      }
+
       // Avatar: "initial" or a peep face index; anything else = auto hash.
       // Clamp out-of-range indices (older builds could persist any number):
       // without this the picker would show no selection.
@@ -164,6 +190,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         focusShowsMe: focusMe !== "0",
         showPair: pairOn !== "0",
         notifyPrefs,
+        tripPrefs,
         avatar,
         ready: true,
         error: session ? null : sessionErrorMessage(null),
@@ -231,6 +258,12 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     void AsyncStorage.setItem(NOTIFY_PREFS_KEY, JSON.stringify(notifyPrefs));
   },
 
+  setTripPref: (key, on) => {
+    const tripPrefs = { ...get().tripPrefs, [key]: on };
+    set({ tripPrefs });
+    void AsyncStorage.setItem(TRIP_PREFS_KEY, JSON.stringify(tripPrefs));
+  },
+
   resetIdentity: async () => {
     await supabase.auth.signOut();
     const { data, error } = await supabase.auth.signInAnonymously();
@@ -259,6 +292,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       NOTIFY_PREFS_KEY,
       AVATAR_KEY,
       SHOW_PAIR_KEY,
+      TRIP_PREFS_KEY,
       FOCUS_SHOWS_ME_KEY,
       ACTIVE_ROOM_KEY,
       RECENTS_KEY,
@@ -275,6 +309,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       primedBackground: false,
       units: "km",
       notifyPrefs: { arrivals: true, separation: true, detours: true, reconnections: true },
+      tripPrefs: DEFAULT_TRIP_PREFS,
       avatar: null,
       showPair: true,
       focusShowsMe: true,
