@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!-- Shorter Trips tab + All trips, the trip icon picker, and three mascot
+     ideas (Dec 2026). All three were chosen, with Pair as the mascot; Pin
+     and Dot are kept as shapes the Pair can turn into. See docs/design.md
+     "The Pair". Open in a browser. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buds: trips, trip icon and mascot options</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+<style>
+:root{--bg-neutral:#f1f0ec;--surface-2:#fff;--border:#dcdad3;--text-secondary:#66645e;--border-accent:#378add;--bg-accent:#e6f1fb;--text-accent:#185fa5;--font-voice:Georgia,serif}
+body{margin:0;padding:24px;font:14px Inter,system-ui,sans-serif;color:#111;background:#fff}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{font:inherit;border:1px solid var(--border);background:#fff}
+</style>
+</head>
+<body>
+<h2 class="sr-only">Mockups: a shorter Trips tab with a See all page, an emoji picker for trips, and three small mascot ideas in four moods.</h2>
+<style>
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;padding:1rem 0}
+.p{background:var(--bg-neutral);border-radius:16px;padding:14px;min-width:0}
+.c{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:0 10px}
+.r{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:.5px solid var(--border);font-size:13px}
+.r:last-child{border:0}.r div{flex:1;min-width:0}.r small{display:block;color:var(--text-secondary);font-size:11px}
+.i{width:32px;height:32px;border-radius:8px;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.h{font-family:var(--font-voice);font-size:20px;margin:0 0 10px}.s{font-size:12px;color:var(--text-secondary);margin:12px 0 6px}
+.l{font-size:13px;color:var(--text-secondary);margin:0 0 8px}
+.e{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.e button{padding:0;height:32px;font-size:17px;border-radius:8px}
+.e button[aria-pressed=true]{border:2px solid var(--border-accent);background:var(--bg-accent)}
+.m{display:grid;grid-template-columns:110px repeat(4,1fr);align-items:center;gap:8px;font-size:12px;text-align:center;padding:10px 0;border-bottom:.5px solid var(--border)}
+.m b{font-weight:500;text-align:left;font-size:13px}.m svg{width:48px;height:36px;margin:auto;display:block}
+</style>
+<div class="g">
+<div><p class="l">Trips tab</p><div class="p"><p class="h">Trips</p>
+<p class="s">Upcoming</p><div class="c"><div class="r"><span class="i"><i class="ti ti-calendar" aria-hidden="true"></i></span><div>Juhu Beach<small>Tomorrow, 6 PM</small></div></div></div>
+<p class="s">Recent</p><div class="c">
+<div class="r"><span class="i">💍</span><div>Priya's wedding<small>Today · Bandra</small></div></div>
+<div class="r"><span class="i">🎬</span><div>Movie night<small>8 Dec · Meet up</small></div></div>
+<div class="r"><span class="i">☕</span><div>Coffee run<small>8 Dec · Meet up</small></div></div>
+<div class="r"><span class="i"><i class="ti ti-map" aria-hidden="true"></i></span><div>Asha's ride<small>8 Dec · Own way</small></div></div>
+<div class="r"><div style="text-align:center;color:var(--text-accent)">See all 34 trips</div></div></div></div></div>
+<div><p class="l">See all page</p><div class="p"><p class="h">All trips</p>
+<div class="c" style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-secondary);padding:9px 10px"><i class="ti ti-search" aria-hidden="true"></i>Place, trip or bud</div>
+<p class="s">December · 9</p><div class="c">
+<div class="r"><span class="i">💍</span><div>Priya's wedding<small>21 Dec · Bandra</small></div></div>
+<div class="r"><span class="i">🍜</span><div>Dinner at Colaba<small>8 Dec · Colaba</small></div></div></div>
+<p class="s">November · 12</p><div class="c">
+<div class="r"><span class="i">🏖️</span><div>Alibaug weekend<small>22 Nov · Convoy</small></div></div>
+<div class="r"><span class="i"><i class="ti ti-flag" aria-hidden="true"></i></span><div>Gateway of India<small>14 Nov · Meet up</small></div></div></div></div></div>
+<div><p class="l">Trip icon, optional (tap one)</p><div class="p"><p class="h">Trip icon</p>
+<div class="c" style="margin-bottom:12px"><div class="r"><span class="i" id="pv">🍜</span><div>Dinner at Bandra<small>Everyone in the trip sees this</small></div></div></div>
+<div class="e" id="em"></div>
+<p style="font-size:12px;color:var(--text-secondary);margin:12px 0 0">First tile is the default for the trip type.</p></div></div>
+</div>
+<p class="l" style="margin-top:12px">Mascot ideas</p>
+<div class="p"><div id="ms" style="max-width:560px"></div></div>
+<script>
+const em=document.getElementById('em'),pv=document.getElementById('pv');
+['','🍜','☕','🎬','🎉','💍','🏖️','⛰️','🚗','🏍️','✈️','⚽','🏏','🎵','🛍️','🏠','🎓','❤️'].forEach((x,n)=>{const b=document.createElement('button');b.innerHTML=x||'<i class="ti ti-flag" aria-hidden="true"></i>';b.setAttribute('aria-label',x?'Use '+x:'Use default icon');b.setAttribute('aria-pressed',n==1);b.onclick=()=>{em.querySelectorAll('button').forEach(k=>k.setAttribute('aria-pressed',k==b));pv.innerHTML=b.innerHTML};em.appendChild(b)});
+const B='#378ADD',T='#1D9E75',W='#fff';
+const eye=(x,y,m)=>m=='sleep'?`<path d="M${x-4.5} ${y}h3M${x+1.5} ${y}h3" stroke="${W}" stroke-width="1.6" stroke-linecap="round"/>`:m=='happy'?`<path d="M${x-5} ${y+1}q2-3 4 0M${x+1} ${y+1}q2-3 4 0" stroke="${W}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`:`<circle cx="${x-3+(m=='look'?2:0)}" cy="${y}" r="1.6" fill="${W}"/><circle cx="${x+3+(m=='look'?2:0)}" cy="${y}" r="1.6" fill="${W}"/>`;
+const dot=(x,y,c,m)=>`<circle cx="${x}" cy="${y}" r="9" fill="${c}"/>`+eye(x,y,m);
+const art={
+'Pair (my pick)':m=>m=='happy'?dot(16,18,B,m)+dot(33,18,T,m):m=='look'?dot(11,18,B,m)+dot(38,18,T,'idle'):m=='sleep'?dot(15,20,B,m)+dot(33,20,T,m):dot(13,18,B,m)+dot(35,18,T,m),
+'Pin':m=>`<path d="M24 34C18 27 13 22 13 15a11 11 0 0 1 22 0c0 7-5 12-11 19z" fill="${B}"/>`+eye(24,15,m),
+'Dot':m=>`<circle cx="24" cy="18" r="13" fill="${B}" opacity=".25"/>`+dot(24,18,B,m)};
+const moods=[['idle','Waiting'],['look','On the way'],['happy','All here'],['sleep','Trip over']];
+let h='<div class="m"><b></b>'+moods.map(m=>`<span>${m[1]}</span>`).join('')+'</div>';
+for(const k in art)h+=`<div class="m"><b>${k}</b>`+moods.map(m=>`<svg viewBox="0 0 48 36" role="img" aria-label="${k}, ${m[1]}">${art[k](m[0])}</svg>`).join('')+'</div>';
+document.getElementById('ms').innerHTML=h;
+</script>
+</body>
+</html>
