@@ -139,20 +139,35 @@ export async function schedulePlannedReminder(args: {
   }
 }
 
-/** A one-off local reminder at `atMs` (event legs). Returns its id, or null. */
-export async function scheduleLocalReminder(args: { title: string; body: string; atMs: number }): Promise<string | null> {
-  if (args.atMs <= Date.now()) return null;
-  if (!(await hasNotificationPermission())) return null;
-  try {
-    return await Notifications.scheduleNotificationAsync({
-      content: { title: args.title, body: args.body },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(args.atMs) },
-    });
-  } catch {
-    return null;
-  }
-}
+let reminderQueue: Promise<void> = Promise.resolve();
 
+/**
+ * The one reminder kept under a fixed `id` (event legs): setting it again
+ * replaces it, even one a previous run of the app left behind; null clears
+ * it. A random id per call left a copy behind each time the app was killed.
+ */
+export function setLocalReminder(
+  id: string,
+  reminder: { title: string; body: string; atMs: number } | null,
+): Promise<void> {
+  // In order: a clear must never land after the set that followed it.
+  reminderQueue = reminderQueue.then(async () => {
+    try {
+      if (!reminder || reminder.atMs <= Date.now() || !(await hasNotificationPermission())) {
+        await Notifications.cancelScheduledNotificationAsync(id);
+        return;
+      }
+      await Notifications.scheduleNotificationAsync({
+        identifier: id,
+        content: { title: reminder.title, body: reminder.body },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(reminder.atMs) },
+      });
+    } catch {
+      // Reminders are non-critical.
+    }
+  });
+  return reminderQueue;
+}
 export async function cancelPlannedReminder(notifId: string): Promise<void> {
   try {
     await Notifications.cancelScheduledNotificationAsync(notifId);
