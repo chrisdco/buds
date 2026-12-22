@@ -153,6 +153,16 @@ describe("createTripWidgets", () => {
     expect(post).toHaveBeenCalledTimes(2);
   });
 
+  it("posts at the next look once the home screen is in sight", () => {
+    const post = jest.fn();
+    const w = createTripWidgets(post);
+    w.live(view(), 0);
+    w.glance();
+    expect(w.due(1_000)).toBe(true);
+    w.live(view({ headline: "b" }), 1_000);
+    expect(post).toHaveBeenCalledTimes(2);
+  });
+
   it("doesn't let the lists talk over a running trip", () => {
     const post = jest.fn();
     const w = createTripWidgets(post);

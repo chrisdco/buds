@@ -64,7 +64,7 @@ function check(n: ReactElement<Record<string, unknown>>, path = "root"): string[
   return [...out, ...children.flatMap((c, i) => check(c, `${path}>${String(c.type)}${i}`))];
 }
 
-const SIZES = { trip: [[250, 96], [320, 130], [364, 176], [412, 220]], pair: [[110, 110], [160, 160], [178, 200], [364, 176]], start: [[250, 48], [320, 72], [364, 88], [412, 104]] };
+const SIZES = { trip: [[250, 96], [320, 130], [364, 176], [360, 236], [412, 220]], pair: [[110, 110], [160, 160], [178, 200], [364, 176]], start: [[250, 48], [320, 72], [364, 88], [412, 104]] };
 
 describe.each(["light", "dark"])("in %s", (colorScheme) => {
   it.each(Object.keys(VIEWS))("draws %s within the renderer's limits at every size", (name) => {
@@ -86,6 +86,14 @@ it.each(["light", "dark"])("draws Trip photos at every size, with and without a 
     expect(check(memory.layout(memory.initial, { colorScheme, width, height }))).toEqual([]);
   }
   expect(JSON.stringify(memory.layout({ views: [v] }, { colorScheme }))).toContain("file:///p.jpg");
+});
+
+it("sits the Pair on a road nobody is on, where there's height for it", () => {
+  const at = (v: TripView, height: number) => JSON.stringify(trip.layout({ views: [v] }, { width: 360, height }));
+  expect(at(VIEWS.idle, 236)).toContain("buds_widget_pair_asleep");
+  expect(at(VIEWS.next, 236)).toContain("buds_widget_pair_waiting");
+  expect(at(VIEWS.idle, 160)).not.toContain("buds_widget_pair");
+  expect(at(base, 236)).not.toContain("buds_widget_pair");
 });
 
 it("moves on to the next view when time runs out", () => {
@@ -152,7 +160,7 @@ const target = process.env.WIDGET_PREVIEW;
     const at = (l: Layout, props: object, [width, height]: number[]) => tile(width, height, html(l(props, { colorScheme, width, height }), art));
     return `<section style="background:${colorScheme === "dark" ? "#2b3a49" : "#c9d6df"}">${Object.values(VIEWS)
       .map((v) => `<div>${at(trip.layout, { views: [v] }, SIZES.trip[2])}${at(pair.layout, { views: [v] }, SIZES.pair[1])}</div>`)
-      .join("")}<div>${at(trip.layout, { views: [base] }, SIZES.trip[0])}${at(trip.layout, { views: [base] }, SIZES.trip[1])}</div><div>${at(start.layout, {}, SIZES.start[2])}${at(pair.layout, { views: [VIEWS.there] }, SIZES.pair[0])}</div></section>`;
+      .join("")}<div>${at(trip.layout, { views: [base] }, SIZES.trip[0])}${at(trip.layout, { views: [base] }, SIZES.trip[1])}</div><div>${at(trip.layout, { views: [VIEWS.idle] }, SIZES.trip[3])}${at(trip.layout, { views: [VIEWS.next] }, SIZES.trip[3])}</div><div>${at(start.layout, {}, SIZES.start[2])}${at(pair.layout, { views: [VIEWS.there] }, SIZES.pair[0])}</div></section>`;
   };
   writeFileSync(target!, `<!doctype html><meta charset="utf-8"><style>body{margin:0;display:flex;font-family:Roboto,Arial,sans-serif}section{padding:20px;display:grid;gap:14px}section>div{display:flex;gap:14px}</style>${side("dark")}${side("light")}`);
 });
