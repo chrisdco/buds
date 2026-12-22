@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Widget picker preview with sample data. Keep in step with src/widgets. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
-  android:orientation="vertical" android:gravity="center_vertical" android:padding="16dp" android:background="@drawable/buds_widget_bg_card">
-  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Juhu Beach" android:textSize="13sp" android:textColor="@color/buds_widget_dim" android:maxLines="1" />
+  android:orientation="vertical" android:padding="16dp" android:background="@drawable/buds_widget_bg_card">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Juhu Beach" android:textSize="13sp" android:textColor="@color/buds_widget_dim" android:maxLines="1" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 of 3 there" android:textSize="13sp" android:textColor="@color/buds_widget_dim" android:maxLines="1" />
+  </LinearLayout>
   <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="You arrive 6:12 PM" android:textSize="21sp" android:textColor="@color/buds_widget_text" android:maxLines="1" android:textStyle="bold" />
-  <FrameLayout android:layout_width="match_parent" android:layout_height="28dp" android:layout_marginTop="12dp">
+  <TextView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+  <FrameLayout android:layout_width="match_parent" android:layout_height="28dp">
     <TextView android:layout_width="match_parent" android:layout_height="6dp" android:layout_gravity="center_vertical" android:background="@drawable/buds_widget_bg_track" />
     <TextView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="24dp" android:layout_gravity="center_vertical" android:gravity="center" android:background="@drawable/buds_widget_bg_dot_blue" android:text="K" android:textSize="12sp" android:textStyle="bold" android:textColor="#000000" />
     <TextView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="92dp" android:layout_gravity="center_vertical" android:gravity="center" android:background="@drawable/buds_widget_bg_dot_green" android:text="You" android:textSize="9sp" android:textStyle="bold" android:textColor="#000000" />
     <TextView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="168dp" android:layout_gravity="center_vertical" android:gravity="center" android:background="@drawable/buds_widget_bg_dot_amber" android:text="R" android:textSize="12sp" android:textStyle="bold" android:textColor="#000000" />
     <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="end|center_vertical" android:padding="5dp" android:background="@drawable/buds_widget_bg_pill" android:src="@drawable/buds_widget_flag" android:tint="@color/buds_widget_card" android:contentDescription="@null" />
   </FrameLayout>
+  <TextView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="36dp" android:orientation="horizontal" android:gravity="center_vertical">
+    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Kabir is last, 6:20 PM" android:textSize="14sp" android:textColor="@color/buds_widget_dim" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:paddingStart="18dp" android:paddingEnd="18dp" android:background="@drawable/buds_widget_bg_pill" android:text="Open map" android:textSize="14sp" android:textStyle="bold" android:textColor="@color/buds_widget_card" android:maxLines="1" />
+  </LinearLayout>
 </LinearLayout>

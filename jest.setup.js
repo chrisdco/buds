@@ -77,3 +77,12 @@ jest.mock("@sentry/react-native", () => ({
   reactNavigationIntegration: () => ({ registerNavigationContainer: () => {} }),
   reactNativeTracingIntegration: () => ({}),
 }));
+// The microphone and speaker are native, and expo-audio reaches for them on
+// import. Tests of hold to talk mock features/talk/audio itself.
+jest.mock("expo-audio", () => ({
+  AudioModule: { AudioRecorder: class {} },
+  createAudioPlayer: () => ({ addListener: () => ({ remove: () => {} }), play: () => {}, remove: () => {} }),
+  getRecordingPermissionsAsync: async () => ({ granted: false, canAskAgain: true }),
+  requestRecordingPermissionsAsync: async () => ({ granted: false, canAskAgain: true }),
+  setAudioModeAsync: async () => {},
+}));

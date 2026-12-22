@@ -5,6 +5,7 @@ import { announce } from "@/services/announce";
 import { notifyAlert } from "@/services/notifications";
 import { speakAlert, spokenText } from "@/services/voice";
 import { DEFAULT_TRIP_PREFS, useSessionStore } from "@/stores/sessionStore";
+import { useTalkStore } from "@/stores/talkStore";
 import { useUiStore } from "@/stores/uiStore";
 
 jest.mock("expo-speech", () => ({ speak: jest.fn(), stop: jest.fn(async () => {}) }));
@@ -57,4 +58,16 @@ it("an SOS cuts in; symbols aren't read out", () => {
   expect(Speech.stop).toHaveBeenCalled();
   expect(speak).toHaveBeenCalledWith("SOS. Asha needs help");
   expect(spokenText({ title: "Rohan: Running late · 20 min 🚗" })).toBe("Rohan: Running late, 20 min");
+});
+
+it("waits for a bud's voice or your own recording, but an SOS doesn't", () => {
+  useTalkStore.setState({ me: { phase: "recording", startedAtMs: 1 } });
+  announce(detour);
+  expect(speak).not.toHaveBeenCalled();
+  speakAlert({ id: "sos-u1-1", severity: "warn", title: "SOS" });
+  expect(speak).toHaveBeenCalledTimes(1);
+  useTalkStore.setState({ me: { phase: "idle" } });
+  expect(speak).toHaveBeenLastCalledWith("Asha took a detour");
+  useTalkStore.setState({ talking: { u: 1 } });
+  expect(speak).toHaveBeenCalledTimes(2);
 });

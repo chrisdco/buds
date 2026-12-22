@@ -5,7 +5,9 @@ import { AppSymbol, icons } from "@/components/Symbol";
 import { Button } from "@/components/ui";
 
 import { useRoomScreenStyles } from "@/features/room/roomScreenStyles";
+import { TalkButton } from "@/features/talk/TalkButton";
 import type { AdjustDraft } from "@/features/room/useDestinationPicker";
+import { useTalkStore } from "@/stores/talkStore";
 import { useColors } from "@/theme";
 
 // Map chrome, kept to Uber's minimum: a back circle top-left, the adjust-pin
@@ -96,26 +98,40 @@ export function RoomFabs(props: {
   sos: { active: boolean; onPress: () => void } | null;
   /** Quick status (travelers): label of my active one, or null for none. */
   status?: { label: string | null; onPress: () => void } | null;
+  /** Hold to talk: only with someone there to hear it. */
+  talk?: boolean;
+  /**
+   * How many buttons fit. Status and SOS always stay; re-center goes first,
+   * then talk, but never in mid-sentence.
+   */
+  slots?: number;
 }) {
   const styles = useRoomScreenStyles();
   const colors = useColors();
+  const speaking = useTalkStore((s) => s.me.phase !== "idle");
+  const spare = (props.slots ?? 4) - (props.status ? 1 : 0) - (props.sos ? 1 : 0);
+  const talk = props.talk === true && (speaking || spare >= 1);
+  const recenter = spare >= (talk ? 2 : 1);
   return (
     <View style={[styles.fabColumn, { bottom: props.bottom }]} pointerEvents="box-none">
-      <PressScale
-        style={styles.fab}
-        accessibilityRole="button"
-        accessibilityLabel="Re-center map on the group"
-        accessibilityState={{ selected: props.autoCamera }}
-        testID="room-recenter"
-        onPress={props.onRecenter}
-      >
-        <AppSymbol
-          name={icons.recenter}
-          fallback={icons.recenter.fallback}
-          size={22}
-          tintColor={props.autoCamera ? colors.accentText : colors.text}
-        />
-      </PressScale>
+      {recenter && (
+        <PressScale
+          style={styles.fab}
+          accessibilityRole="button"
+          accessibilityLabel="Re-center map on the group"
+          accessibilityState={{ selected: props.autoCamera }}
+          testID="room-recenter"
+          onPress={props.onRecenter}
+        >
+          <AppSymbol
+            name={icons.recenter}
+            fallback={icons.recenter.fallback}
+            size={22}
+            tintColor={props.autoCamera ? colors.accentText : colors.text}
+          />
+        </PressScale>
+      )}
+      {talk && <TalkButton />}
       {/* Quick status: calm, beside SOS but never confused with it. */}
       {props.status && (
         <PressScale

@@ -442,10 +442,12 @@ trip, the layout doesn't. Mockup: [widgets](refs/mockups/widgets.html).
 - **Never stale.** Views are a queue, each with an end time. After an hour
   without news a trip turns into "Still on this trip?", then what's next.
   Trip and Pair redraw hourly by themselves for this.
-- **Quiet.** Dots move in 5% steps, at most once a minute; arriving shows at
-  once. No timers of their own (`features/widgets/post.ts`).
+- **Quiet.** Dots move in 5% steps, at most once a minute; arriving, and
+  leaving the app for the home screen, show at once. No timers of their own (`features/widgets/post.ts`).
 - **One color that matters.** Greys from the theme, the road in the accent,
   people in their own hue. Black or white button, never a colored one.
+- **Light or dark like Buds**: the theme picked in the app, else the phone's.
+- **Nobody on the road** (between trips): the Pair sits on it, given height.
 - **Fits what it gets.** Launchers give 4x2 anything from 96 to 220 dp: the
   button row goes first, then the road.
 - Only bold and regular exist, at most 10 children per row, column or box,
@@ -478,3 +480,21 @@ Mockup: `docs/refs/mockups/trip-photos.html`.
   lie flat and without a map, so it doesn't say where. Tap photos to swap.
 - **Trip photos widget**: a print with its name under it. Month and year
   only, so the words stay true. A new photo each day, decided by the date.
+
+## Hold to talk (22 Dec 2026)
+
+- **One button with the map buttons**, for travelers, once someone else is
+  in the room. Finger down records, finger up sends. A buzz says the
+  microphone is open; the ring around the button is the 15 seconds.
+- **Slide left to throw it away.** The button turns red and becomes a bin
+  before you let go, so the result is never a surprise.
+- **One bar beside the buttons** for everything else: your level while you
+  speak, who is about to talk, whose voice this is (tap to stop), what you
+  missed, and "Play again" for six seconds.
+- **The first press asks for the microphone on letting go**, with the reason
+  first. Nothing is recorded until it's allowed.
+- **One voice at a time.** Messages queue, wait for spoken alerts and for
+  your own recording. An SOS goes over everything.
+- **Not kept.** A message that can't be sent now is dropped and says so:
+  "turn left here" is no use in five minutes.
+- **Screen readers can't hold**: activate starts, activate again sends.

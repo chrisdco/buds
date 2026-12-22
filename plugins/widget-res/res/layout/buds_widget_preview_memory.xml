@@ -2,7 +2,7 @@
 <!-- Widget picker preview with sample data. Keep in step with src/widgets. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
   android:orientation="vertical" android:padding="8dp" android:background="@drawable/buds_widget_bg_card">
-  <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="centerCrop" android:src="@drawable/buds_widget_photo" android:contentDescription="@null" />
+  <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="centerCrop" android:background="@drawable/buds_widget_bg_photo" android:clipToOutline="true" android:src="@drawable/buds_widget_photo" android:contentDescription="@null" />
   <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_marginTop="5dp" android:text="Alibaug weekend" android:textSize="15sp" android:textColor="@color/buds_widget_text" android:maxLines="1" android:textStyle="bold" />
   <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_marginBottom="4dp" android:text="December 2026" android:textSize="12sp" android:textColor="@color/buds_widget_dim" android:maxLines="1" />
 </LinearLayout>
