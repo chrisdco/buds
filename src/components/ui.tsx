@@ -208,28 +208,31 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  compact,
   testID,
 }: {
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  /** Sits inside a row of a card, instead of filling the page. */
+  compact?: boolean;
   /** Each option gets `${testID}-${value}`. */
   testID?: string;
 }) {
   const styles = useStyles();
   return (
-    <View style={styles.segTrack} accessibilityRole="radiogroup">
+    <View style={[styles.segTrack, compact && styles.segTrackCompact]} accessibilityRole="radiogroup">
       {options.map((o) => {
         const on = o.value === value;
         return (
           <Pressable
             key={o.value}
-            style={({ pressed }) => [styles.seg, on && styles.segOn, pressed && !on && styles.btnPressed]}
+            style={({ pressed }) => [styles.seg, compact && styles.segCompact, on && styles.segOn, pressed && !on && styles.btnPressed]}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             accessibilityLabel={o.label}
             testID={testID ? `${testID}-${o.value}` : undefined}
-            hitSlop={4}
+            hitSlop={compact ? 8 : 4}
             onPress={() => onChange(o.value)}
           >
             <Text style={[styles.segText, on && styles.segTextOn]} numberOfLines={1}>
@@ -367,6 +370,8 @@ const useStyles = makeStyles((colors, ts) => ({
     justifyContent: "center",
     paddingHorizontal: space.sm,
   },
+  segTrackCompact: { backgroundColor: colors.surfaceAlt, padding: 3, gap: 0 },
+  segCompact: { flex: 0, minHeight: 32, minWidth: 48 },
   segOn: { backgroundColor: colors.primary },
   segText: { color: colors.textDim, fontSize: 14, fontFamily: fontFamily.semiBold },
   segTextOn: { color: colors.onPrimary },

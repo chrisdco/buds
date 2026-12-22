@@ -2,47 +2,12 @@ import { ScrollView, Text, View } from "react-native";
 
 import { PressScale } from "@/components/PressScale";
 import { PeepAvatar } from "@/components/PeepAvatar";
-import { AppSymbol, type AppSymbolName } from "@/components/Symbol";
-import { colorForUser, radius, space } from "@/constants/theme";
+import { colorForUser, space } from "@/constants/theme";
 
 import type { Bud } from "@/lib/tripHistory";
-import { makeStyles, useColors, useTypeScale } from "@/theme";
+import { makeStyles, useTypeScale } from "@/theme";
 
 const GUTTER = 20; // Screen's horizontal padding
-
-export interface QuickTile {
-  key: string;
-  label: string;
-  icon: AppSymbolName & { fallback: string };
-  testID: string;
-  onPress: () => void;
-}
-
-/** Uber Account's three square shortcuts under the name (Help / Wallet / Activity). */
-export function QuickTiles({ tiles }: { tiles: QuickTile[] }) {
-  const styles = useStyles();
-  const colors = useColors();
-  const ts = useTypeScale();
-  return (
-    <View style={styles.tiles}>
-      {tiles.map((t) => (
-        <PressScale
-          key={t.key}
-          style={styles.tile}
-          accessibilityRole="button"
-          accessibilityLabel={t.label}
-          testID={t.testID}
-          onPress={t.onPress}
-        >
-          <AppSymbol name={t.icon} fallback={t.icon.fallback} size={24} tintColor={colors.text} />
-          <Text style={[ts.meta, styles.tileLabel]} numberOfLines={1}>
-            {t.label}
-          </Text>
-        </PressScale>
-      ))}
-    </View>
-  );
-}
 
 /**
  * People you've shared rooms with, most trips first. Faces ringed in the
@@ -83,17 +48,6 @@ export function BudsRow({ buds, onSelect }: { buds: Bud[]; onSelect: (bud: Bud) 
 }
 
 const useStyles = makeStyles((colors) => ({
-  tiles: { flexDirection: "row", gap: space.sm, marginTop: space.lg },
-  tile: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.sm,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    paddingVertical: space.md,
-  },
-  tileLabel: { color: colors.text },
   bleed: { marginHorizontal: -GUTTER },
   budsRow: { paddingHorizontal: GUTTER, gap: space.md },
   bud: { width: 72, alignItems: "center" },
