@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import * as ImagePicker from "expo-image-picker";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { captureRef } from "react-native-view-shot";
 
 import AlbumScreen from "@/app/album/[id]";
 import CardScreen from "@/app/card/[id]";
@@ -138,4 +139,18 @@ it("puts the first three on the card, and swaps the ones you tap", async () => {
   expect(on()).toEqual([1, 2, 3]);
   await act(async () => fireEvent.press(screen.getByTestId("card-pick-1")));
   expect(on()).toEqual([2, 3]);
+});
+
+it("shares the card only once its photos are drawn", async () => {
+  const album: Album = { untilMs: null, open: true, host: false, mineMax: 20, photos: ["1", "2"].map((id) => ({ id, userId: "b", by: "Ben", w: 4, h: 3, atMs: 1 })) };
+  usePhotosStore.setState({ albums: { r: album }, thumbs: { "1": "file:///1.jpg", "2": "file:///2.jpg" } });
+  // Failing here is enough: the wait before it is what counts.
+  jest.mocked(captureRef).mockRejectedValue(new Error("no screen"));
+  await render(<CardScreen />);
+  await waitFor(() => expect(screen.getAllByTestId("card-photo").map((i) => i.props.source.uri)).toEqual(["file:///full-1.jpg", "file:///full-2.jpg"]));
+  await act(async () => void fireEvent.press(screen.getByTestId("card-share")));
+  await act(async () => new Promise((r) => setTimeout(r, 200)));
+  expect(captureRef).not.toHaveBeenCalled();
+  for (const image of screen.getAllByTestId("card-photo")) await fireEvent(image, "load");
+  await waitFor(() => expect(captureRef).toHaveBeenCalledTimes(1));
 });
