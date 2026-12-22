@@ -181,6 +181,14 @@ export type RpcError =
   | "not_bud"
   | "already_member"
   | "rate_limited"
+  // Trip photos (0023).
+  | "photos_off"
+  | "album_closed"
+  | "album_full"
+  | "too_many_mine"
+  | "not_found"
+  | "not_uploaded"
+  | "invalid"
   // Regroup and event rooms (0018, 0019).
   | "bad_stop"
   | "not_allowed"
