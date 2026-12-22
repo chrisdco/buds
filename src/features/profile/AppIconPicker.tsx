@@ -98,5 +98,5 @@ const useStyles = makeStyles((colors) => ({
   ringSelected: { borderColor: colors.text },
   icon: { width: ICON, height: ICON, borderRadius: radius.lg },
   labelSelected: { color: colors.text },
-  error: { color: colors.danger, marginTop: space.sm },
+  error: { color: colors.dangerText, marginTop: space.sm },
 }));

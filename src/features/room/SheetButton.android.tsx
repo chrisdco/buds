@@ -12,7 +12,13 @@ export function SheetButton({ label, onPress, variant = "primary", tone = "defau
   const colors = useColors();
   const modifiers = [fillMaxWidth(), height(variant === "primary" ? 52 : 48), ...(testID ? [testTag(testID)] : [])];
   const textColor =
-    variant === "primary" ? colors.onPrimary : tone === "danger" ? colors.danger : colors.text;
+    variant === "primary"
+      ? tone === "danger"
+        ? colors.onStatus
+        : colors.onPrimary
+      : tone === "danger"
+        ? colors.dangerText
+        : colors.text;
   const content = (
     <Text
       color={textColor}

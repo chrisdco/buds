@@ -110,7 +110,7 @@ export default function DeepLinkJoinScreen() {
 const useStyles = makeStyles((colors) => ({
   center: { flex: 1, justifyContent: "center" },
   error: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontSize: 15,
     fontFamily: fontFamily.regular,
     marginTop: 8,

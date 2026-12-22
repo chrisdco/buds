@@ -520,7 +520,7 @@ const useStyles = makeStyles((colors, ts) => ({
   destCard: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: space.md },
   destActions: { flexDirection: "row", alignItems: "center" },
   textBtn: { minHeight: 44, justifyContent: "center", paddingHorizontal: space.sm },
-  textBtnLabel: { ...ts.rowTitle, color: colors.accent },
+  textBtnLabel: { ...ts.rowTitle, color: colors.accentText },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   searchBox: {
     flexDirection: "row",
