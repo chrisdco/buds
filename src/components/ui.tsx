@@ -287,7 +287,7 @@ const useStyles = makeStyles((colors, ts) => ({
     marginBottom: space.sm,
   },
   error: {
-    color: colors.danger,
+    color: colors.dangerText,
     fontSize: 14,
     fontFamily: fontFamily.regular,
     marginTop: 10,

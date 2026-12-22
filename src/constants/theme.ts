@@ -16,15 +16,23 @@ export interface Palette {
   /** Primary CTA surface (Uber polarity: white on dark, black on light). */
   primary: string;
   onPrimary: string;
+  /**
+   * Status colors come in two: the plain one is a fill or a mark (button,
+   * badge, route line), the *Text one is for words and icons on our greys.
+   * A red dark enough under white text is too dark to read as text.
+   */
   accent: string;
+  accentText: string;
   danger: string;
+  dangerText: string;
   success: string;
+  successText: string;
   warning: string;
   /** Dark text on the amber warning surface (banners, countdowns). */
   onWarning: string;
   /** Text and icons on solid danger / accent / success fills. */
   onStatus: string;
-  /** Map chrome pills/labels floating over tiles. */
+  /** Notices: over the map and over any screen, so a step above cards. */
   scrim: string;
   /** Selected wash on glass (a solid fill would punch a hole). */
   wash: string;
@@ -39,31 +47,36 @@ export const palettes: Record<Scheme, Palette> = {
   // Uber duet adapted to our dark product: ink black canvas, white primary
   // CTAs, neutral grays. Blue survives ONLY as information color (live
   // codes, ETAs, links), never decoration. Member hues are wayfinding.
-  // Canvas sits just off pure black so surfaces can step up from it; each
-  // step is fill, not outline (critique 1.1). Borders are hairline
-  // dividers only, and 2px text color means "selected".
+  // Soft, not black: like Uber's Base (#161616, #292929, #383838) the
+  // canvas is a dark grey and text an off-white, so cards separate by fill
+  // alone and nothing glares. Each step is fill, not outline. Borders are
+  // hairline dividers only, and 2px text color means "selected". The steps
+  // and every color on them are held by __tests__/theme.test.ts.
   dark: {
-    bg: "#0B0B0C",
-    surface: "#18181A",
-    surfaceAlt: "#232326",
-    raised: "#2E2E32",
-    floating: "#18181A",
-    border: "#2C2C2F",
-    text: "#FFFFFF",
-    textDim: "#A8A8A8",
+    bg: "#121213",
+    surface: "#212123",
+    surfaceAlt: "#2F2F32",
+    raised: "#3C3C40",
+    floating: "#212123",
+    border: "#363639",
+    text: "#F0F0F0",
+    textDim: "#ABABAB",
     primary: "#FFFFFF",
     onPrimary: "#000000",
     accent: "#4F8EF7",
-    danger: "#E5484D",
+    accentText: "#6BA1F8",
+    danger: "#D92D33",
+    dangerText: "#F47A7D",
     success: "#46A758",
+    successText: "#53B866",
     warning: "#F5A623",
     onWarning: "#1A1300",
     onStatus: "#FFFFFF",
-    scrim: "rgba(0,0,0,0.85)",
+    scrim: "rgba(47,47,50,0.97)",
     wash: "rgba(255,255,255,0.14)",
     accentWash: "rgba(79,142,247,0.2)",
-    artInk: "#FFFFFF",
-    artPaper: "#1A1A1A",
+    artInk: "#F0F0F0",
+    artPaper: "#212123",
   },
   // The same language on paper: white canvas, light-gray fills stepping
   // down, black primary CTAs, white pills floating over the map.
@@ -79,8 +92,11 @@ export const palettes: Record<Scheme, Palette> = {
     primary: "#000000",
     onPrimary: "#FFFFFF",
     accent: "#276EF1",
+    accentText: "#1F5FD6",
     danger: "#D92D33",
+    dangerText: "#C9252B",
     success: "#0E8345",
+    successText: "#0B7A3F",
     warning: "#F5A623",
     onWarning: "#1A1300",
     onStatus: "#FFFFFF",
@@ -123,14 +139,21 @@ export const cardTints: Record<Scheme, Record<CardTint, string>> = {
  */
 export const onHue = { label: "#000000", glyph: "#FFFFFF" } as const;
 
-const memberPalette = [
+/**
+ * The Pair (components/Pair): fixed in both schemes, like the app icon.
+ * Neither body is a member hue, so they never read as a person.
+ */
+export const pair = { blue: "#378ADD", teal: "#1D9E75", face: "#FFFFFF" } as const;
+
+/** One per person: ring, route line and ETA chip (onHue.label sits on it). */
+export const memberPalette = [
   "#F94144",
   "#F3722C",
   "#F8961E",
   "#F9C74F",
   "#90BE6D",
   "#43AA8B",
-  "#577590",
+  "#6285A3",
   "#9B5DE5",
   "#F15BB5",
   "#00BBF9",

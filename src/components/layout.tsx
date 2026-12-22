@@ -347,7 +347,7 @@ const useStyles = makeStyles((colors, ts) => ({
   },
   rowTextInner: { flex: 1, flexShrink: 1, gap: 2 },
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  destructive: { color: colors.danger },
+  destructive: { color: colors.dangerText },
   group: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,

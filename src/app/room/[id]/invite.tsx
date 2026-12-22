@@ -162,7 +162,7 @@ const useStyles = makeStyles((colors, ts) => ({
     marginTop: 8,
   },
   watch: {
-    color: colors.accent,
+    color: colors.accentText,
     fontSize: 14,
     fontFamily: fontFamily.semiBold,
     textAlign: "center",

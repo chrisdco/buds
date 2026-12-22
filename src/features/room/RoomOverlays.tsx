@@ -113,7 +113,7 @@ export function RoomFabs(props: {
           name={icons.recenter}
           fallback={icons.recenter.fallback}
           size={22}
-          tintColor={props.autoCamera ? colors.accent : colors.text}
+          tintColor={props.autoCamera ? colors.accentText : colors.text}
         />
       </PressScale>
       {/* Quick status: calm, beside SOS but never confused with it. */}
@@ -151,7 +151,7 @@ export function RoomFabs(props: {
             name={icons.warning}
             fallback={icons.warning.fallback}
             size={22}
-            tintColor={props.sos.active ? colors.onStatus : colors.danger}
+            tintColor={props.sos.active ? colors.onStatus : colors.dangerText}
           />
         </PressScale>
       )}

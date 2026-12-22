@@ -272,6 +272,29 @@ moment is wanted.
   `react-native-screen-transitions` via `withLayoutContext` — same
   dev-client cost. Revisit when motion, not stability, is the constraint.
 
+## Color (Dec 2026)
+
+Reference: Uber's Base greys (`#161616`, `#292929`, `#383838`, text
+`#DEDEDE`). We sit between those and our old near-black set, so the page
+stays deep and the white button still stands out. All values live in
+`constants/theme.ts`; the map's in `services/map/basemap.ts`.
+
+- **Soft, never pure, in the dark.** Page `#121213`, text `#F0F0F0`.
+- **Separate by fill.** page, card (`surface`), control or tile on a card
+  (`surfaceAlt`), pressed or track (`raised`). One step at a time; no
+  outlines to rescue a weak step.
+- **The dark map is lower than the cards**, so the room panel keeps an edge.
+- **Two versions of each status color.** `accent`, `danger`, `success` are
+  fills and marks. `accentText`, `dangerText`, `successText` are for words
+  and icons on our greys. White labels go on `danger`, never on `dangerText`.
+- **People's colors** are for rings, route lines and ETA chips, with black
+  labels. Never for text on a grey.
+- **The Pair** has fixed colors in both themes and is never a person's color.
+- **No hex in screens or components.**
+
+`constants/__tests__/theme.test.ts` enforces these: 4.5:1 for words, 3:1 for
+marks, even grey steps, the map edge, and no stray hex.
+
 ## Trip context (Dec 2026)
 
 Regroup stops and event legs used to float as stacked banners over the map,

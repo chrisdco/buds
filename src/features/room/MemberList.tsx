@@ -274,6 +274,6 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.accent,
   },
   statusText: { color: colors.text, fontSize: 13, fontFamily: fontFamily.semiBold },
-  sosText: { color: colors.danger, fontFamily: fontFamily.semiBold },
+  sosText: { color: colors.dangerText, fontFamily: fontFamily.semiBold },
   value: { marginLeft: space.sm },
 }));
