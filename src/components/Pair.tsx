@@ -313,9 +313,15 @@ function BudView({ bud, d, unit, color }: { bud: Bud; d: number; unit: number; c
     transform: [{ translateX: bud.gx.get() * d * 0.1 }, { translateY: bud.gy.get() * d * 0.1 }],
   }));
   const e = d * 0.17;
+  const stroke = Math.max(1, d * 0.07);
+  // Squashing the dot all the way leaves a pointed sliver: near shut, a round
+  // bar takes over.
   const dot = useAnimatedStyle(() => ({
-    opacity: 1 - bud.happy.get(),
-    transform: [{ scaleX: 1 + bud.lid.get() * 0.7 }, { scaleY: 1 - bud.lid.get() * 0.72 }],
+    opacity: (1 - bud.happy.get()) * (bud.lid.get() < 0.7 ? 1 : 0),
+    transform: [{ scaleX: 1 + bud.lid.get() * 0.2 }, { scaleY: 1 - bud.lid.get() * 0.72 }],
+  }));
+  const shut = useAnimatedStyle(() => ({
+    opacity: (1 - bud.happy.get()) * (bud.lid.get() < 0.7 ? 0 : 1),
   }));
   const smile = useAnimatedStyle(() => ({
     opacity: bud.happy.get(),
@@ -325,9 +331,17 @@ function BudView({ bud, d, unit, color }: { bud: Bud; d: number; unit: number; c
   const eye = (side: number) => (
     <View key={side} style={[styles.eye, { left: d / 2 + side * d * 0.18 - arc / 2, width: arc, height: arc }]}>
       <Animated.View style={[{ width: e, height: e, borderRadius: e / 2, backgroundColor: pairColors.face }, dot]} />
-      {/* The top half of a ring: clipped, since uneven borders draw badly. */}
+      <Animated.View
+        style={[styles.shut, { width: arc * 0.84, height: stroke, borderRadius: stroke / 2, left: arc * 0.08, top: (arc - stroke) / 2 }, shut]}
+      />
+      {/* The top half of a ring: clipped, since uneven borders draw badly. Two
+          dots round off its ends. */}
       <Animated.View style={[styles.smile, { width: arc, height: arc / 2, top: arc * 0.2 }, smile]}>
-        <View style={{ width: arc, height: arc, borderRadius: arc / 2, borderWidth: Math.max(1, d * 0.07), borderColor: pairColors.face }} />
+        <View style={[styles.ring, { height: arc / 2 }]}>
+          <View style={{ width: arc, height: arc, borderRadius: arc / 2, borderWidth: stroke, borderColor: pairColors.face }} />
+        </View>
+        <View style={[styles.cap, { left: 0, bottom: -stroke / 2, width: stroke, height: stroke, borderRadius: stroke / 2 }]} />
+        <View style={[styles.cap, { right: 0, bottom: -stroke / 2, width: stroke, height: stroke, borderRadius: stroke / 2 }]} />
       </Animated.View>
     </View>
   );
@@ -350,5 +364,8 @@ const styles = StyleSheet.create({
   body: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, transform: [{ rotate: "45deg" }] },
   face: { position: "absolute", left: 0, right: 0 },
   eye: { position: "absolute", top: 0, alignItems: "center", justifyContent: "center" },
-  smile: { position: "absolute", left: 0, overflow: "hidden" },
+  shut: { position: "absolute", backgroundColor: pairColors.face },
+  smile: { position: "absolute", left: 0 },
+  ring: { overflow: "hidden" },
+  cap: { position: "absolute", backgroundColor: pairColors.face },
 });
