@@ -99,6 +99,9 @@ jobs:
         # smoke.sql wraps in BEGIN/ROLLBACK so nothing persists. Container name
         # comes from project_id="buds" in supabase/config.toml.
         run: docker exec -i supabase_db_buds psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < supabase/tests/smoke.sql
+      - name: Run trip photo tests
+        # supabase_admin: the test builds a stand-in for the storage schema.
+        run: docker exec -i supabase_db_buds psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -f - < supabase/tests/photos.sql
       - name: Generated types drift check
         # The checked-in client contract (src/types/supabase.ts) must match the
         # migrated schema: regenerate against the reset stack and fail on any

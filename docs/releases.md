@@ -81,6 +81,10 @@ The manual `npm run update:preview` still works for one-off updates.
   The server half is migration 0022 and `supabase/functions/push`. It is
   switched on by the `push` row in `app_config`; delete the row to stop
   all pushes at once.
+- Trip photos are off until their cleanup runs: apply migration 0023,
+  deploy `supabase/functions/photo-cleanup` (verify_jwt off), then add the
+  `photos` row to `app_config` with its address. Delete the row to close all
+  albums at once; the files still go on time only while it is there.
 - Optional: `SENTRY_AUTH_TOKEN` (secret) in the `preview` environment for
   readable stack traces. The update job uploads source maps when it's
   there.
