@@ -22,6 +22,7 @@ on:
     # Only what ends up in the app bundle or the native project.
     paths:
       - 'src/**'
+      - 'modules/**'
       - 'assets/**'
       - 'patches/**'
       - 'app.json'
