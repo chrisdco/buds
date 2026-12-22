@@ -377,3 +377,61 @@ Regroup at Shell, NH48 · Rohan: Need fuel
 - **Android only**, and not in an APK older than 0.3.0.
 - The `expo-widgets` config plugin isn't used: it's only for home-screen
   widgets, and it would add an iOS widget target.
+
+## Proposed: widgets, trip photos, hold to talk (22 Dec 2026)
+
+Proposals, mocked in chat, nothing built. The user wants widgets and trip
+photos looked at first and hold to talk later.
+
+### Widgets (Android)
+
+`expo-widgets` is already in the app for the trip notification. New names,
+sizes and picker previews need an APK; layouts after that ship as updates.
+
+| Widget | Size | Shows |
+|---|---|---|
+| Trip | 4x2 | The road: everyone's dot between start and flag. Next trip, or "Where to next?", when there's none on |
+| Pair | 2x2 | The Pair's pose follows the trip, with the count in words |
+| Start | 4x1 | Meet up, Convoy, Share live, Scan |
+| Memory | 2x2 | One photo from a past trip. Comes with trip photos |
+
+- Widgets can't run code by themselves. The room session posts, like the
+  trip notification: only on a visible change, at most once a minute.
+- Arrival **times**, not "12 min": a time stays true if the phone stops
+  Buds and the widget can't redraw. For the same reason, weekdays, never
+  "tomorrow".
+- The Pair is one picture per pose. Widgets don't animate it.
+- Only bold and regular of the system font. No serif, no Inter.
+- `openURL` (58.0.33) opens a screen from a tap, so Incline's `open:` patch
+  isn't needed. Its picker previews and midnight refresh are.
+- Reuse `features/notice/build.ts` for the words, as pure data with tests.
+
+### Trip photos
+
+- **Temporary.** A private album per trip, deleted 7 days after it ends.
+  Small copies stay on each phone, so the recap keeps its pictures.
+- System photo picker (no gallery permission). The phone shrinks each photo
+  to 1600 px plus a 400 px thumbnail and drops the location data.
+- Private Supabase bucket. `is_room_member` only covers people still in the
+  room, so reading needs a "was on this trip" check. Kicked: no access.
+- Files must be deleted through the Storage API, not SQL (SQL leaves the
+  file behind), so the hourly job calls an edge function.
+- Free plan: 1 GB stored, 5 GB downloaded a month, no server resizing. At an
+  assumed 325 KB a photo and 40 photos among 5 people: 13 MB stored, about
+  52 MB downloaded. Room for about 75 albums at once and 95 a month. Limits:
+  20 photos a person, 100 a trip.
+- Also needed: remove your own, host removes any, report a photo, Delete my
+  data, privacy policy and Play form (photos are now collected).
+- **Recap card**: photos, route and distance as one picture made on the
+  phone. No server, works without the album.
+
+### Hold to talk
+
+- Record while held (up to 15 s), then send the clip over the room channel.
+  At 24 kbps, 15 s is about 60 KB as text, under the 256 KB message limit.
+  No storage and no new server.
+- Not live: it arrives a second or two after you let go. Live audio needs a
+  media server and keeps the microphone and radio on.
+- Unknown until tried on phones: playing with the screen off, talking over
+  music, Bluetooth car audio, and dropped clips on weak signal (channel
+  messages aren't sent again).
