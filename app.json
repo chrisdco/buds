@@ -178,6 +178,7 @@
                 "minWidth": 250,
                 "minHeight": 48,
                 "resizeMode": "horizontal",
+                "updatePeriodMillis": 3600000,
                 "initialLayout": "./src/widgets/start.tsx",
                 "previewLayout": "buds_widget_preview_start"
               }

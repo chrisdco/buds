@@ -1,5 +1,5 @@
 import { isRunningInExpoGo } from "expo";
-import { AppState, Platform } from "react-native";
+import { Appearance, AppState, Platform } from "react-native";
 
 import { stopTime } from "@/features/event/itinerary";
 import { getActiveRoom } from "@/lib/activeRoom";
@@ -73,6 +73,11 @@ export function createTripWidgets(post: PostWidgets = postNative) {
       if (views[0].kind === kind && nowMs - postedAt < LIVE_GAP_MS) return;
       send(views, nowMs);
     },
+    /** The home screen is about to be looked at: what it says can't wait. */
+    glance(): void {
+      lookedAt = -Infinity;
+      postedAt = -Infinity;
+    },
     endLive(): void {
       live = null;
       lookedAt = -Infinity;
@@ -98,6 +103,24 @@ export async function refreshRestWidgets(): Promise<void> {
   tripWidgets.rest(buildRestViews({ active, planned, recents, nowMs, formatTime: stopTime }), nowMs);
 }
 
+/** Draws all four again as they are, in the theme's new colors. */
+function redrawAll(): void {
+  if (!ready) return;
+  try {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    for (const w of [
+      loadSafely(() => (require("@/widgets/trip") as typeof import("@/widgets/trip")).default),
+      loadSafely(() => (require("@/widgets/pair") as typeof import("@/widgets/pair")).default),
+      loadSafely(() => (require("@/widgets/start") as typeof import("@/widgets/start")).default),
+      loadSafely(() => (require("@/widgets/memory") as typeof import("@/widgets/memory")).default),
+    ])
+      w.reload();
+    /* eslint-enable @typescript-eslint/no-require-imports */
+  } catch (e) {
+    reportError(e, { where: "widget theme" });
+  }
+}
+
 /** Keeps the widgets in step between trips. Returns its stop function. */
 export function startWidgets(): () => void {
   if (Platform.OS !== "android") return () => {};
@@ -105,9 +128,18 @@ export function startWidgets(): () => void {
   const unsubs = [usePlannedStore.subscribe(refresh), useRecentsStore.subscribe(refresh)];
   const app = AppState.addEventListener("change", (s) => {
     if (s === "active") refresh();
+    else if (s === "background") tripWidgets.glance();
+  });
+  // Android remembers the new theme a moment after we do.
+  let repaint: ReturnType<typeof setTimeout> | null = null;
+  const theme = Appearance.addChangeListener(() => {
+    if (repaint) clearTimeout(repaint);
+    repaint = setTimeout(redrawAll, 500);
   });
   refresh();
   return () => {
+    if (repaint) clearTimeout(repaint);
+    theme.remove();
     for (const u of unsubs) u();
     app.remove();
   };
