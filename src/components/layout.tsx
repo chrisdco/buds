@@ -93,11 +93,11 @@ export function SectionHeader({
 }
 
 /** Quiet label over a group of settings: the rows lead, not the heading. */
-export function GroupLabel({ title }: { title: string }) {
+export function GroupLabel({ title, first }: { title: string; /** Top of the page: no gap above. */ first?: boolean }) {
   const styles = useStyles();
   const ts = useTypeScale();
   return (
-    <Text style={[ts.meta, styles.groupLabel]} accessibilityRole="header">
+    <Text style={[ts.meta, styles.groupLabel, first && styles.groupLabelFirst]} accessibilityRole="header">
       {title}
     </Text>
   );
@@ -399,6 +399,7 @@ const useStyles = makeStyles((colors, ts) => ({
     justifyContent: "center",
   },
   groupLabel: { marginTop: space.lg, marginBottom: space.sm, marginLeft: space.xs },
+  groupLabelFirst: { marginTop: space.sm },
   quietValue: { color: colors.textDim },
   tile: {
     width: 40,

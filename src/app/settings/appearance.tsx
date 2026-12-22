@@ -21,7 +21,7 @@ export default function AppearanceScreen() {
     <Screen>
       <NavHeader title="Appearance" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <GroupLabel title="Theme" />
+        <GroupLabel title="Theme" first />
         <ThemePicker />
         {supportsAlternateIcons && (
           <>

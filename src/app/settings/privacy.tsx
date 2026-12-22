@@ -7,6 +7,7 @@ import { AppSymbol, icons } from "@/components/Symbol";
 import { ErrorText, Screen } from "@/components/ui";
 import { space } from "@/constants/theme";
 
+import { wipePhone } from "@/lib/wipePhone";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useBudsStore } from "@/stores/budsStore";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -63,7 +64,7 @@ export default function PrivacyScreen() {
         const res = await roomsRpc.deleteMyData();
         if (!res.ok) throw new Error(res.error);
         // Rooms were already left server-side; the local wipe just clears this phone.
-        await useSessionStore.getState().wipeAllData(async () => {});
+        await wipePhone();
         useBudsStore.getState().reset();
         router.replace("/");
       } catch {
@@ -118,7 +119,7 @@ export default function PrivacyScreen() {
 
 const FACTS = [
   { icon: icons.group, title: "Only your room sees you", body: "And only while you share. Leave, and it stops." },
-  { icon: icons.profile, title: "No account", body: "No email or phone number. You're anonymous to this phone." },
+  { icon: icons.profile, title: "No account", body: "No email or phone number. This phone just gets an anonymous ID." },
   { icon: icons.trips, title: "Your trip routes stay here", body: "The path you drove is kept on this phone only." },
 ] as const;
 

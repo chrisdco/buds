@@ -88,6 +88,15 @@ export async function flushTracks(): Promise<void> {
   }
 }
 
+/** Drops every path, in memory too, so a pending save can't write them back. */
+export async function forgetTracks(): Promise<void> {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  cache = {};
+  loading = null;
+  await AsyncStorage.removeItem(KEY);
+}
+
 /** Records one accepted fix of mine for this room. Fire-and-forget. */
 export function recordTrackFix(roomId: string, lat: number, lng: number, atMs: number): void {
   void load().then((tracks) => {
