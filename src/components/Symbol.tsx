@@ -78,6 +78,10 @@ export const icons = {
   trash: { ios: "trash", android: "delete", fallback: "⌫" },
   help: { ios: "questionmark.circle", android: "help", fallback: "?" },
   feedback: { ios: "bubble.left", android: "chat_bubble", fallback: "✉︎" },
+  appearance: { ios: "paintpalette.fill", android: "palette", fallback: "◐" },
+  distance: { ios: "ruler.fill", android: "straighten", fallback: "↔" },
+  shield: { ios: "lock.shield.fill", android: "shield", fallback: "◇" },
+  source: { ios: "chevron.left.forwardslash.chevron.right", android: "code", fallback: "‹›" },
   link: { ios: "link", android: "link", fallback: "↗" },
 } as const;
 
