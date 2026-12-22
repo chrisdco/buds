@@ -4,8 +4,9 @@ import type { MemberRole, RoomMode, SnapshotPayload } from "@/types/contracts";
 
 const KEY = "buds.activeRoom";
 const RECENTS_KEY = "buds.recentRooms";
-// Enough for Trips to read as a history, small enough to stay one read.
-const MAX_RECENTS = 20;
+// Years of trips for most people, small enough to stay one read (about
+// 200 KB at the very most).
+export const MAX_RECENTS = 200;
 const MAX_BUDS = 10;
 
 export { KEY as ACTIVE_ROOM_KEY, RECENTS_KEY };

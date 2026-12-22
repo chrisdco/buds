@@ -1,5 +1,5 @@
 import { mergeVisit, type ActiveRoomRef } from "@/lib/activeRoom";
-import { budsLabel, frequentBuds, goAgainParams, groupByRecency, tripStats, tripsWith } from "@/lib/tripHistory";
+import { budsLabel, frequentBuds, goAgainParams, groupByMonth, searchTrips, tripStats, tripsWith } from "@/lib/tripHistory";
 import type { SnapshotPayload } from "@/types/contracts";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -70,12 +70,24 @@ describe("trip history", () => {
     ]);
   });
 
-  it("buckets by recency, undated rooms last", () => {
-    expect(groupByRecency(rooms, NOW).map((s) => [s.title, s.rooms.map((r) => r.id)])).toEqual([
-      ["This week", ["a"]],
-      ["This month", ["b"]],
+  it("groups by month, newest first, naming the year once it differs", () => {
+    const more = [...rooms, ref("d", { lastAtMs: Date.UTC(2025, 10, 9) })];
+    expect(groupByMonth(more, NOW).map((s) => [s.title, s.rooms.map((r) => r.id)])).toEqual([
+      ["November", ["a"]],
+      ["October", ["b"]],
+      ["November 2025", ["d"]],
       ["Earlier", ["c"]],
     ]);
+  });
+
+  it("finds trips by name, place or bud; every word has to match", () => {
+    const ids = (q: string) => searchTrips([...rooms, ref("d", { destLabel: "Café José" })], q).map((r) => r.id);
+    expect(ids("baga")).toEqual(["a", "b"]);
+    expect(ids("BEN beach")).toEqual(["b"]);
+    expect(ids("cafe jose")).toEqual(["d"]);
+    expect(ids("room ben")).toEqual(["b"]);
+    expect(ids("  ")).toHaveLength(4);
+    expect(ids("nowhere")).toEqual([]);
   });
 
   it("labels companions compactly", () => {

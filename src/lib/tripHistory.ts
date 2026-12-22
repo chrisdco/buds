@@ -53,27 +53,39 @@ export interface TripSection {
   rooms: ActiveRoomRef[];
 }
 
-const DAY_MS = 86_400_000;
-
 /**
- * Uber Activity buckets: This week, This month, Earlier. Rooms saved by
- * older builds have no timestamp and land in Earlier. Empty buckets drop.
+ * By month, newest first: "December", then "November 2025" once the year
+ * differs. Rooms saved by older builds have no timestamp: "Earlier".
  */
-export function groupByRecency(rooms: ActiveRoomRef[], nowMs: number): TripSection[] {
-  const week: ActiveRoomRef[] = [];
-  const month: ActiveRoomRef[] = [];
-  const earlier: ActiveRoomRef[] = [];
-  for (const r of rooms) {
-    const age = r.lastAtMs == null ? Infinity : nowMs - r.lastAtMs;
-    if (age < 7 * DAY_MS) week.push(r);
-    else if (age < 30 * DAY_MS) month.push(r);
-    else earlier.push(r);
+export function groupByMonth(rooms: ActiveRoomRef[], nowMs: number): TripSection[] {
+  const year = new Date(nowMs).getFullYear();
+  const byMonth = new Map<string, TripSection>();
+  const undated = rooms.filter((r) => r.lastAtMs == null);
+  const dated = rooms.filter((r) => r.lastAtMs != null);
+  for (const r of dated.sort((a, b) => (b.lastAtMs ?? 0) - (a.lastAtMs ?? 0))) {
+    const d = new Date(r.lastAtMs ?? 0);
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    const section = byMonth.get(key);
+    if (section) section.rooms.push(r);
+    else {
+      const title = d.toLocaleDateString(undefined, d.getFullYear() === year ? { month: "long" } : { month: "long", year: "numeric" });
+      byMonth.set(key, { title, rooms: [r] });
+    }
   }
-  return [
-    { title: "This week", rooms: week },
-    { title: "This month", rooms: month },
-    { title: "Earlier", rooms: earlier },
-  ].filter((s) => s.rooms.length > 0);
+  return [...byMonth.values(), ...(undated.length > 0 ? [{ title: "Earlier", rooms: undated }] : [])];
+}
+
+/** Lowercase, accents off, so "jose" finds "José". */
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Trips whose name, place or people contain every word typed. */
+export function searchTrips(rooms: ActiveRoomRef[], query: string): ActiveRoomRef[] {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return rooms;
+  return rooms.filter((r) => {
+    const text = plain([r.name, r.destLabel ?? "", ...(r.buds ?? []).map((b) => b.name)].join(" "));
+    return words.every((w) => text.includes(w));
+  });
 }
 
 /** "Tue 3 Nov" (this year) or "3 Nov 2025"; null without a timestamp. */

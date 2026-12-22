@@ -14,17 +14,19 @@ import { useRecentsStore } from "@/stores/recentsStore";
 import { useUiStore } from "@/stores/uiStore";
 import { TabScrollView } from "@/features/nav/TabScrollView";
 import { SwipeToDelete } from "@/features/trips/SwipeToDelete";
-import { AvatarStack } from "@/features/trips/AvatarStack";
 import { StatTiles } from "@/features/trips/StatTiles";
-import { budsLabel, groupByRecency, shortDate, tripStats } from "@/lib/tripHistory";
-import { MODE_OPTIONS } from "@/modes/modeOptions";
+import { TripRow } from "@/features/trips/TripRow";
+import { tripStats } from "@/lib/tripHistory";
 import { makeStyles, useTypeScale } from "@/theme";
 
 // Trips tab (Uber Activity): counts at a glance, upcoming planned trips,
-// then every room this device created or joined, bucketed by recency, each
-// row saying where it went, with whom and when.
+// then the latest few rooms this device created or joined. The rest live on
+// All trips (search, by month), so this stays a glance however long the
+// history gets.
 // A row opens the trip's detail (where, who, rejoin or go again). Swipe a
 // row left (or long-press it) to remove it.
+const RECENT_SHOWN = 4;
+
 export default function TripsScreen() {
   const styles = useStyles();
   const typeScale = useTypeScale();
@@ -44,17 +46,6 @@ export default function TripsScreen() {
     }, []),
   );
 
-  const removeTrip = (id: string, name: string) => {
-    void (async () => {
-      const ok = await useUiStore.getState().requestConfirm({
-        title: `Remove ${name}?`,
-        body: "It leaves your trip history on this device. Your buds aren't affected.",
-        confirmLabel: "Remove",
-        destructive: true,
-      });
-      if (ok) await useRecentsStore.getState().remove(id);
-    })();
-  };
   const cancelPlan = (id: string, name: string) => {
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm({
@@ -71,7 +62,8 @@ export default function TripsScreen() {
   const upcoming = planned ?? [];
   const past = recents ?? [];
   const stats = tripStats(past);
-  const sections = groupByRecency(past, nowMs);
+  const shown = Math.min(past.length, RECENT_SHOWN);
+  const more = past.length > shown;
 
   return (
     <Screen>
@@ -155,41 +147,23 @@ export default function TripsScreen() {
             </View>
           </>
         ) : (
-          sections.map((section) => (
-            <View key={section.title}>
-              <SectionHeader title={section.title} />
-              <GroupedCard style={styles.clip}>
-                {section.rooms.map((r, i) => {
-                  const mode = MODE_OPTIONS.find((m) => m.id === r.mode);
-                  const when = shortDate(r.lastAtMs, nowMs);
-                  const where = r.destLabel ? `to ${r.destLabel}` : (mode?.label ?? null);
-                  const who = budsLabel(r.buds);
-                  return (
-                    <SwipeToDelete
-                      key={r.id}
-                      label="Remove"
-                      testID={`trips-remove-${r.code}`}
-                      onDelete={() => void useRecentsStore.getState().remove(r.id)}
-                    >
-                      <ListRow
-                        icon={mode?.icon ?? icons.group}
-                        title={r.name}
-                        sub={[when, where].filter(Boolean).join(" · ") || null}
-                        divider={i < section.rooms.length - 1}
-                        chevron
-                        a11yLabel={`${r.name}${who ? `, ${who}` : ""}`}
-                        a11yHint="Opens trip details"
-                        testID={`trips-open-${r.code}`}
-                        onPress={() => router.push(`/trip/${r.id}`)}
-                        trailing={<AvatarStack buds={r.buds ?? []} size={24} />}
-                        onLongPress={() => removeTrip(r.id, r.name)}
-                      />
-                    </SwipeToDelete>
-                  );
-                })}
-              </GroupedCard>
-            </View>
-          ))
+          <>
+            <SectionHeader title="Recent" />
+            <GroupedCard style={styles.clip}>
+              {past.slice(0, RECENT_SHOWN).map((r, i) => (
+                <TripRow key={r.id} trip={r} nowMs={nowMs} divider={i < shown - 1 || more} />
+              ))}
+              {more && (
+                <ListRow
+                  icon={icons.history}
+                  title={`See all ${past.length} trips`}
+                  chevron
+                  testID="trips-see-all"
+                  onPress={() => router.push("/all-trips")}
+                />
+              )}
+            </GroupedCard>
+          </>
         )}
 
         <TabBarClearance />

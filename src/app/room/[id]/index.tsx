@@ -590,7 +590,7 @@ export default function RoomScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [event, isTraveler, myArrived, myEtaS, minute],
   );
-  useLegReminder(plan, minute * 60_000);
+  useLegReminder(room?.id, plan, minute * 60_000);
   const offerPause =
     event != null &&
     room != null &&

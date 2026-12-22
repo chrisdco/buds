@@ -20,6 +20,8 @@ import { makeStyles, useTypeScale } from "@/theme";
 // one. "Add as bud" saves them on the server (no contacts, no accounts:
 // you've shared a room), and then you can invite them straight into the
 // room you're in; the invite shows on their Home.
+const SHOWN = 5;
+
 export default function BudScreen() {
   const styles = useStyles();
   const ts = useTypeScale();
@@ -105,7 +107,7 @@ export default function BudScreen() {
 
         <SectionHeader title="Trips together" />
         <GroupedCard>
-          {trips.map((r, i) => {
+          {trips.slice(0, SHOWN).map((r, i) => {
             const mode = MODE_OPTIONS.find((m) => m.id === r.mode);
             const where = r.destLabel ? `to ${r.destLabel}` : (mode?.label ?? null);
             return (
@@ -115,12 +117,21 @@ export default function BudScreen() {
                 title={r.name}
                 sub={[shortDate(r.lastAtMs, nowMs), where].filter(Boolean).join(" · ") || null}
                 chevron
-                divider={i < trips.length - 1}
+                divider={i < Math.min(trips.length, SHOWN) - 1 || trips.length > SHOWN}
                 testID={`bud-trip-${r.code}`}
                 onPress={() => router.push(`/trip/${r.id}`)}
               />
             );
           })}
+          {trips.length > SHOWN && (
+            <ListRow
+              icon={icons.history}
+              title={`See all ${trips.length} trips`}
+              chevron
+              testID="bud-see-all"
+              onPress={() => router.push({ pathname: "/all-trips", params: { bud: id } })}
+            />
+          )}
         </GroupedCard>
 
         {added ? (
