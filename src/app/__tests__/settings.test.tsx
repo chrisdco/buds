@@ -16,7 +16,7 @@ import { notifySummary } from "@/events/notifyPrefs";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useThemeStore } from "@/stores/themeStore";
 
-jest.mock("expo-notifications", () => ({ getPermissionsAsync: jest.fn() }));
+jest.mock("expo-notifications", () => ({ getPermissionsAsync: jest.fn(), setNotificationHandler: () => {} }));
 jest.mock("expo-alternate-app-icons", () => ({ supportsAlternateIcons: false }));
 
 const routes = {
@@ -32,7 +32,9 @@ const routes = {
 const ALL_ON = { arrivals: true, separation: true, detours: true, reconnections: true };
 
 async function open(href: Parameters<typeof router.push>[0]) {
-  const result = await renderRouter(routes, { initialUrl: "/" });
+  // RNTL 14: getPathname sits on the promise, not on what it resolves to.
+  const result = renderRouter(routes, { initialUrl: "/" });
+  await result;
   await act(async () => router.push(href));
   return () => result.getPathname();
 }

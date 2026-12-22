@@ -64,7 +64,7 @@ const FAQ = [
   { q: "How does it work?", a: "Create a room, share the code, and see each other move on one live map. Leave anytime." },
   { q: "Who sees my location?", a: "Only members of rooms you join, only while you share." },
   { q: "Does it drain battery?", a: "Sharing with the app open uses little. Sharing with the screen off uses more, and you can turn it off per trip." },
-  { q: "Do I need an account?", a: "No. Your identity is anonymous to this phone." },
+  { q: "Do I need an account?", a: "No. This phone just gets an anonymous ID." },
 ];
 
 const useStyles = makeStyles((colors) => ({
