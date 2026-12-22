@@ -32,11 +32,8 @@ const routes = {
 const ALL_ON = { arrivals: true, separation: true, detours: true, reconnections: true };
 
 async function open(href: Parameters<typeof router.push>[0]) {
-  // RNTL 14: getPathname sits on the promise, not on what it resolves to.
-  const result = renderRouter(routes, { initialUrl: "/" });
-  await result;
+  await renderRouter(routes, { initialUrl: "/" });
   await act(async () => router.push(href));
-  return () => result.getPathname();
 }
 
 function allow(granted: boolean) {
@@ -51,10 +48,16 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks());
 
-it.each(["appearance", "notifications", "privacy", "help"] as const)("opens %s from Settings", async (page) => {
-  const pathname = await open("/settings");
+it.each([
+  ["appearance", "profile-theme-dark"],
+  ["notifications", "app-settings-notify-arrivals"],
+  ["privacy", "profile-wipe"],
+  ["help", "help-0"],
+])("opens %s from Settings", async (page, landmark) => {
+  await open("/settings");
+  expect(screen.queryByTestId(landmark)).toBeNull();
   await act(async () => fireEvent.press(screen.getByTestId(`settings-${page}`)));
-  expect(pathname()).toBe(`/settings/${page}`);
+  expect(screen.getByTestId(landmark)).toBeTruthy();
 });
 
 it("changes units and Focus on the page itself", async () => {
