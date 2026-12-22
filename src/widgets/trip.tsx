@@ -119,12 +119,9 @@ const Trip = createWidget<TripWidgetProps>(
   {
     views: [
       {
-        untilMs: null,
         kind: "idle",
         eyebrow: "No trips planned",
         headline: "Where to next?",
-        side: null,
-        foot: null,
         cta: "Start a trip",
         url: "buds://create",
         dots: [],

@@ -1,6 +1,8 @@
 import { isRunningInExpoGo } from "expo";
 import { Platform } from "react-native";
 
+import { reportError } from "@/lib/monitoring";
+import { loadSafely, withoutNulls } from "@/lib/nativeWidgets";
 import type { TripNoticeProps } from "./build";
 
 // Posts the trip summary into the location service's notification, at most
@@ -23,9 +25,10 @@ function getFactory(): Factory | null {
   try {
     // Lazy: an APK without the widgets module (or a test) must not crash here.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    factory = (require("@/widgets/trip-notification") as typeof import("@/widgets/trip-notification")).default;
-  } catch {
+    factory = loadSafely(() => (require("@/widgets/trip-notification") as typeof import("@/widgets/trip-notification")).default);
+  } catch (e) {
     factory = null;
+    reportError(e, { where: "trip notification" });
   }
   return factory;
 }
@@ -35,7 +38,7 @@ export type PostNotice = (props: TripNoticeProps, roomId: string) => Promise<voi
 const postNative: PostNotice = async (props, roomId) => {
   const f = getFactory();
   if (!f) return;
-  await f.post(props, {
+  await f.post(withoutNulls(props), {
     id: NOTICE_ID,
     ongoing: true,
     autoCancel: false,

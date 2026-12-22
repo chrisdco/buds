@@ -3,6 +3,8 @@ import { Platform } from "react-native";
 
 import type { Album } from "@/features/photos/album";
 import type { ActiveRoomRef } from "@/lib/activeRoom";
+import { reportError } from "@/lib/monitoring";
+import { loadSafely, withoutNulls } from "@/lib/nativeWidgets";
 import { usePhotosStore } from "@/stores/photosStore";
 import { useRecentsStore } from "@/stores/recentsStore";
 
@@ -12,9 +14,9 @@ import { useRecentsStore } from "@/stores/recentsStore";
 
 export interface MemoryView {
   /** Shown until this time (epoch ms); null for good. */
-  untilMs: number | null;
+  untilMs?: number | null;
   /** A file on this phone; null draws the Pair instead. */
-  uri: string | null;
+  uri?: string | null;
   title: string;
   /** Month and year: still true whenever it's looked at. */
   when: string;
@@ -77,10 +79,12 @@ function post(views: MemoryView[]): void {
   try {
     // Lazy, like post.ts: an APK without this widget must not crash here.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    (require("@/widgets/memory") as typeof import("@/widgets/memory")).default.updateSnapshot({ views });
+    const memory = loadSafely(() => (require("@/widgets/memory") as typeof import("@/widgets/memory")).default);
+    memory.updateSnapshot(withoutNulls({ views }));
     shown = next;
-  } catch {
+  } catch (e) {
     broken = true;
+    reportError(e, { where: "memory widget" });
   }
 }
 

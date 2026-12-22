@@ -26,14 +26,14 @@ export interface RoadDot {
 
 export interface TripView {
   /** Shown until this time (epoch ms); null for good. */
-  untilMs: number | null;
+  untilMs?: number | null;
   /** What's going on, for deciding what can't wait. Not shown. */
   kind: "live" | "close" | "there" | "paused" | "next" | "idle";
   eyebrow: string;
   headline: string;
   /** Top right: "1 of 5 there". */
-  side: string | null;
-  foot: string | null;
+  side?: string | null;
+  foot?: string | null;
   cta: string;
   url: string;
   /** Furthest along last, so the front drawn on top; empty = a quiet road. */

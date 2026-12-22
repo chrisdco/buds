@@ -53,7 +53,7 @@ const Memory = createWidget<MemoryWidgetProps>(
       </Column>
     );
   },
-  { views: [{ untilMs: null, uri: null, title: "Trip photos", when: "They'll show up here", url: "buds://" }] },
+  { views: [{ title: "Trip photos", when: "They'll show up here", url: "buds://" }] },
 );
 
 export default Memory;

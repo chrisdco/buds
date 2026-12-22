@@ -21,6 +21,8 @@ for (const m of ["background", "cornerRadius", "fillMaxSize", "height", "openURL
 const load = (m: { default: unknown }) => {
   const w = m.default as { layout: string; initial: object };
   expect(typeof w.layout).toBe("string");
+  // The bridge throws on a null inside these (lib/nativeWidgets.ts).
+  expect(JSON.stringify(w.initial)).not.toContain("null");
   return { initial: w.initial, layout: new Function(...Object.keys(scope), `return (${w.layout})`)(...Object.values(scope)) as Layout };
 };
 /* eslint-disable @typescript-eslint/no-require-imports */
