@@ -12,8 +12,15 @@ What an invite link opens: `https://buds-join.vercel.app/join/CODE`.
   `.well-known/assetlinks.json` lists the app's signing certificate (EAS
   keystore; add the Play signing one when Buds is on Play).
 - "Get Buds for Android" goes to the newest preview build's install page.
-  **After each new APK, update `APK_URL` in `api/join.js`** (or set
+  **After each new APK, update the link in `lib/apk.js`** (or set
   `BUDS_APK_URL` in the Vercel project) and redeploy.
+
+## Home page
+
+`index.html` is static, with its images and fonts in `site/`. Colors and type
+are the app's (`src/constants/theme.ts`). Its buttons go to `/get`
+(`api/get.js`), which always redirects to the link in `lib/apk.js`. Preview:
+`python -m http.server 4179 --directory web/invite`.
 
 ## Watch page (web viewer)
 

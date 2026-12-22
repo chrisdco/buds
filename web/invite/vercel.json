@@ -4,6 +4,6 @@
   "rewrites": [
     { "source": "/join/:code", "destination": "/api/join?code=:code" },
     { "source": "/watch/:code", "destination": "/api/watch?code=:code" },
-    { "source": "/", "destination": "/api/join" }
+    { "source": "/get", "destination": "/api/get" }
   ]
 }
