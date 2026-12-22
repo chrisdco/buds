@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, Switch, Text, View, type ViewStyle } from "react-native";
 
 import { PressScale } from "@/components/PressScale";
 import { AppSymbol, icons, type AppSymbolName } from "@/components/Symbol";
@@ -92,6 +92,17 @@ export function SectionHeader({
   );
 }
 
+/** Quiet label over a group of settings: the rows lead, not the heading. */
+export function GroupLabel({ title, first }: { title: string; /** Top of the page: no gap above. */ first?: boolean }) {
+  const styles = useStyles();
+  const ts = useTypeScale();
+  return (
+    <Text style={[ts.meta, styles.groupLabel, first && styles.groupLabelFirst]} accessibilityRole="header">
+      {title}
+    </Text>
+  );
+}
+
 /** Filled rounded icon tile (Uber's clock / home / work squares). */
 export function IconTile({
   icon,
@@ -125,6 +136,7 @@ export function ListRow({
   title,
   sub,
   icon,
+  plainIcon,
   leading,
   trailing,
   value,
@@ -140,6 +152,8 @@ export function ListRow({
   title: string;
   sub?: string | null;
   icon?: SymbolDef;
+  /** Bare icon, no tile: settings lists, where the tiles would outweigh the words. */
+  plainIcon?: boolean;
   leading?: ReactNode;
   trailing?: ReactNode;
   value?: string | null;
@@ -157,7 +171,14 @@ export function ListRow({
   const ts = useTypeScale();
   const body = (
     <>
-      {leading ?? (icon ? <IconTile icon={icon} /> : null)}
+      {leading ??
+        (icon ? (
+          plainIcon ? (
+            <AppSymbol name={icon} fallback={icon.fallback} size={24} tintColor={destructive ? colors.dangerText : colors.text} />
+          ) : (
+            <IconTile icon={icon} />
+          )
+        ) : null)}
       <View style={[styles.rowText, divider && styles.rowDivider]}>
         <View style={styles.rowTextInner}>
           <Text
@@ -172,7 +193,7 @@ export function ListRow({
             </Text>
           ) : null}
         </View>
-        {value ? <Text style={ts.value}>{value}</Text> : null}
+        {value ? <Text style={plainIcon ? [ts.body, styles.quietValue] : ts.value}>{value}</Text> : null}
         {trailing}
         {chevron && (
           <AppSymbol
@@ -203,6 +224,57 @@ export function ListRow({
       onLongPress={onLongPress}
     >
       {body}
+    </Pressable>
+  );
+}
+
+/** A setting you turn on or off. The whole row is the switch, not just the knob. */
+export function ToggleRow({
+  title,
+  sub,
+  leading,
+  value,
+  onChange,
+  divider,
+  a11yLabel,
+  testID,
+}: {
+  title: string;
+  sub?: string;
+  leading?: ReactNode;
+  value: boolean;
+  onChange: (on: boolean) => void;
+  divider?: boolean;
+  a11yLabel?: string;
+  testID?: string;
+}) {
+  const styles = useStyles();
+  const colors = useColors();
+  const ts = useTypeScale();
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={a11yLabel ?? (sub ? `${title}, ${sub}` : title)}
+      testID={testID}
+      onPress={() => onChange(!value)}
+    >
+      {leading}
+      <View style={[styles.rowText, divider && styles.rowDivider]}>
+        <View style={styles.rowTextInner}>
+          <Text style={ts.rowTitle}>{title}</Text>
+          {sub ? <Text style={ts.rowSub}>{sub}</Text> : null}
+        </View>
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <Switch
+            value={value}
+            onValueChange={onChange}
+            trackColor={{ true: colors.success, false: colors.raised }}
+            thumbColor={colors.onStatus}
+          />
+        </View>
+      </View>
     </Pressable>
   );
 }
@@ -326,6 +398,9 @@ const useStyles = makeStyles((colors, ts) => ({
     alignItems: "center",
     justifyContent: "center",
   },
+  groupLabel: { marginTop: space.lg, marginBottom: space.sm, marginLeft: space.xs },
+  groupLabelFirst: { marginTop: space.sm },
+  quietValue: { color: colors.textDim },
   tile: {
     width: 40,
     height: 40,

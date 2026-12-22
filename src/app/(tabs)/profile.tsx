@@ -1,154 +1,85 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { GroupedCard, ListRow, SectionHeader, TabBarClearance } from "@/components/layout";
-import { PeepAvatar, PEEP_COUNT, peepIndexFor } from "@/components/PeepAvatar";
-import { icons } from "@/components/Symbol";
-import { Screen, TextField } from "@/components/ui";
-import { space } from "@/constants/theme";
-import { fontFamily } from "@/constants/fonts";
+import { Pair } from "@/components/Pair";
+import { PressScale } from "@/components/PressScale";
+import { AppSymbol, icons } from "@/components/Symbol";
+import { Screen } from "@/components/ui";
+import { radius, space } from "@/constants/theme";
 
-import { useSessionStore } from "@/stores/sessionStore";
+import { TabScrollView } from "@/features/nav/TabScrollView";
+import { BudsRow } from "@/features/profile/ProfileSections";
+import { SelfFace } from "@/features/profile/SelfFace";
+import { frequentBuds, tripStats } from "@/lib/tripHistory";
 import { usePlacesStore } from "@/stores/placesStore";
 import { useRecentsStore } from "@/stores/recentsStore";
-import { TabScrollView } from "@/features/nav/TabScrollView";
-import { BudsRow, QuickTiles } from "@/features/profile/ProfileSections";
-import { frequentBuds } from "@/lib/tripHistory";
-import { makeStyles, useTypeScale } from "@/theme";
+import { useSessionStore } from "@/stores/sessionStore";
+import { makeStyles, useColors, useTypeScale } from "@/theme";
 
-// Profile tab in Uber Account grammar: big name + avatar header, three
-// square shortcuts, your buds, your name and saved places. Only what is
-// "you" lives here; every preference (look, units, alerts, data) is in
-// Settings, one tap away on the Settings tile.
+// Profile tab: you, your buds, your places. Laid out like a bud's page
+// (bud/[id]) so you and they read as the same kind of thing. Nothing is
+// edited here: name and face are on Edit profile, preferences behind the
+// gear.
 export default function ProfileScreen() {
   const styles = useStyles();
-  const typeScale = useTypeScale();
+  const colors = useColors();
+  const ts = useTypeScale();
   const router = useRouter();
-  const displayName = useSessionStore((s) => s.displayName);
-  const deviceId = useSessionStore((s) => s.deviceId);
-  const avatar = useSessionStore((s) => s.avatar);
-  const setAvatar = useSessionStore((s) => s.setAvatar);
-  const [picking, setPicking] = useState(false);
+  const name = useSessionStore((s) => s.displayName).trim();
   const saved = usePlacesStore((s) => s.saved);
   const recents = useRecentsStore((s) => s.recents);
   const buds = frequentBuds(recents ?? []);
-  const initial = (displayName.trim().slice(0, 1) || "?").toUpperCase();
-  const effectiveFace = avatar === "initial" ? -1 : (avatar ?? peepIndexFor(deviceId || "you"));
-
-  const face = (size: number) =>
-    avatar === "initial" ? (
-      <View style={[styles.initial, { width: size, height: size, borderRadius: size / 2 }]}>
-        <Text style={[styles.initialText, { fontSize: size * 0.4 }]}>{initial}</Text>
-      </View>
-    ) : (
-      <PeepAvatar seed={deviceId || "you"} face={avatar ?? undefined} size={size} testID="profile-avatar" />
-    );
+  const stats = tripStats(recents ?? []);
+  const edit = () => router.push("/edit-profile");
 
   return (
     <Screen>
-      <TabScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <Text style={[typeScale.display, styles.name]} numberOfLines={2} accessibilityRole="header">
-            {displayName.trim() || "Your profile"}
-          </Text>
-          <Pressable
-            style={({ pressed }) => [pressed && styles.pressed]}
+      <TabScrollView showsVerticalScrollIndicator={false}>
+        <View style={styles.bar}>
+          <PressScale
+            style={styles.gear}
             accessibilityRole="button"
-            accessibilityLabel="Change avatar"
-            accessibilityState={{ expanded: picking }}
-            testID="profile-avatar-edit"
+            accessibilityLabel="Settings"
+            testID="profile-settings"
             hitSlop={6}
-            onPress={() => setPicking((p) => !p)}
+            onPress={() => router.push("/settings")}
           >
-            {face(64)}
-          </Pressable>
+            <AppSymbol name={icons.settings} fallback={icons.settings.fallback} size={22} tintColor={colors.text} />
+          </PressScale>
         </View>
-        <Text style={typeScale.rowSub}>Anonymous · no account, just this device</Text>
 
-        {picking && (
-          <View style={styles.picker}>
-            <Text style={typeScale.rowSub}>Your face on this device</Text>
-            <View style={styles.avatarRow}>
-              <AvatarPick
-                selected={avatar === null}
-                label="Use automatic avatar"
-                testID="profile-avatar-auto"
-                onPress={() => setAvatar(null)}
-              >
-                <View style={[styles.initial, styles.pickSize]}>
-                  <Text style={styles.autoText}>Auto</Text>
-                </View>
-              </AvatarPick>
-              {Array.from({ length: PEEP_COUNT }, (_, i) => (
-                <AvatarPick
-                  key={i}
-                  selected={effectiveFace === i && avatar !== null}
-                  label={`Use avatar ${i + 1}`}
-                  testID={`profile-avatar-pick-${i}`}
-                  onPress={() => setAvatar(i)}
-                >
-                  <PeepAvatar seed="pick" face={i} size={44} />
-                </AvatarPick>
-              ))}
-              <AvatarPick
-                selected={avatar === "initial"}
-                label="Use name initial"
-                testID="profile-avatar-initial"
-                onPress={() => setAvatar("initial")}
-              >
-                <View style={[styles.initial, styles.pickSize]}>
-                  <Text style={styles.initialText}>{initial}</Text>
-                </View>
-              </AvatarPick>
-            </View>
+        <View style={styles.hero}>
+          {/* The button below says the same thing; one stop for screen readers. */}
+          <Pressable onPress={edit} accessible={false} testID="profile-avatar">
+            <SelfFace size={96} />
+          </Pressable>
+          <Text style={[ts.display, styles.name]} numberOfLines={2} accessibilityRole="header">
+            {name || "Your profile"}
+          </Text>
+          {/* Blank, not "no trips", until the history has loaded. */}
+          <Text style={ts.rowSub}>{recents == null ? " " : summary(stats.trips, stats.buds)}</Text>
+          <PressScale
+            style={styles.edit}
+            accessibilityRole="button"
+            accessibilityLabel={name ? "Edit profile" : "Add your name"}
+            testID="profile-edit"
+            hitSlop={6}
+            onPress={edit}
+          >
+            <Text style={ts.rowTitle}>{name ? "Edit profile" : "Add your name"}</Text>
+          </PressScale>
+        </View>
+
+        <SectionHeader title="Your buds" />
+        {buds.length > 0 ? (
+          <BudsRow buds={buds} onSelect={(b) => router.push(`/bud/${b.userId}`)} />
+        ) : recents == null ? null : (
+          <View style={styles.empty}>
+            <Pair pose="waiting" size={34} />
+            <Text style={[ts.rowSub, styles.emptyText]}>People you travel with show up here after a trip.</Text>
           </View>
         )}
-
-        <QuickTiles
-          tiles={[
-            {
-              key: "trips",
-              label: "Trips",
-              icon: icons.trips,
-              testID: "profile-tile-trips",
-              onPress: () => router.navigate("/trips"),
-            },
-            {
-              key: "places",
-              label: "Places",
-              icon: icons.pin,
-              testID: "profile-tile-places",
-              onPress: () => router.push("/search"),
-            },
-            {
-              key: "settings",
-              label: "Settings",
-              icon: icons.settings,
-              testID: "profile-tile-settings",
-              onPress: () => router.push("/settings"),
-            },
-          ]}
-        />
-
-        {buds.length > 0 && (
-          <>
-            <SectionHeader title="Your buds" />
-            <BudsRow buds={buds} onSelect={(b) => router.push(`/bud/${b.userId}`)} />
-          </>
-        )}
-
-        <SectionHeader title="Your name" />
-        <TextField
-          value={displayName}
-          onChangeText={(t) => useSessionStore.getState().setDisplayName(t)}
-          placeholder="e.g. Chris"
-          maxLength={24}
-          autoCapitalize="words"
-          accessibilityLabel="Your name"
-          testID="profile-name"
-        />
-        <Text style={[typeScale.meta, styles.hint]}>Shown to your buds. No account needed.</Text>
 
         <SectionHeader title="Saved places" />
         <GroupedCard>
@@ -177,54 +108,40 @@ export default function ProfileScreen() {
   );
 }
 
-function AvatarPick({
-  selected,
-  label,
-  testID,
-  onPress,
-  children,
-}: {
-  selected: boolean;
-  label: string;
-  testID: string;
-  onPress: () => void;
-  children: React.ReactNode;
-}) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      // Border always present (transparent when idle) so selection never
-      // re-lays-out the row.
-      style={({ pressed }) => [styles.pick, selected && styles.pickSelected, pressed && styles.pressed]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      testID={testID}
-      hitSlop={4}
-      onPress={onPress}
-    >
-      {children}
-    </Pressable>
-  );
+function summary(trips: number, buds: number): string {
+  if (trips === 0) return "No trips yet";
+  const t = `${trips} ${trips === 1 ? "trip" : "trips"}`;
+  return buds === 0 ? t : `${t} with ${buds} ${buds === 1 ? "bud" : "buds"}`;
 }
 
 const useStyles = makeStyles((colors) => ({
-  pressed: { opacity: 0.75 },
-  header: {
+  bar: { flexDirection: "row", justifyContent: "flex-end", marginTop: space.sm },
+  gear: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  hero: { alignItems: "center", gap: space.xs },
+  name: { marginTop: space.sm, textAlign: "center" },
+  edit: {
+    marginTop: space.md,
+    minHeight: 44,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.full,
+    backgroundColor: colors.surfaceAlt,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  empty: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: space.md,
-    marginTop: space.lg,
+    padding: space.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
   },
-  name: { flex: 1, flexShrink: 1 },
-  initial: { backgroundColor: colors.surfaceAlt, alignItems: "center", justifyContent: "center" },
-  initialText: { color: colors.text, fontFamily: fontFamily.bold, fontSize: 18 },
-  autoText: { color: colors.textDim, fontFamily: fontFamily.semiBold, fontSize: 12 },
-  pickSize: { width: 44, height: 44, borderRadius: 22 },
-  picker: { marginTop: space.md, gap: space.sm },
-  avatarRow: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  pick: { padding: 2, borderRadius: 26, borderWidth: 2, borderColor: "transparent" },
-  pickSelected: { borderColor: colors.text },
-  hint: { marginTop: space.sm },
+  emptyText: { flex: 1 },
 }));

@@ -17,3 +17,10 @@ export const NOTIFY_CATEGORY_LABELS: Record<Exclude<NotifyCategory, "other">, st
   detours: "Detours",
   reconnections: "Reconnects",
 };
+
+/** The Settings row's value: "On", "Off", or how many of them. */
+export function notifySummary(prefs: Record<Exclude<NotifyCategory, "other">, boolean>): string {
+  const all = Object.values(prefs);
+  const on = all.filter(Boolean).length;
+  return on === all.length ? "On" : on === 0 ? "Off" : `${on} of ${all.length}`;
+}

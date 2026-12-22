@@ -91,8 +91,8 @@ export function AppIconPicker() {
 const ICON = 64;
 
 const useStyles = makeStyles((colors) => ({
-  row: { flexDirection: "row", gap: space.lg },
-  option: { alignItems: "center", gap: space.sm },
+  row: { flexDirection: "row", gap: space.sm },
+  option: { flex: 1, alignItems: "center", gap: space.sm },
   // Always 2px so selection never shifts the row.
   ring: { padding: 3, borderRadius: radius.lg + 3, borderWidth: 2, borderColor: "transparent" },
   ringSelected: { borderColor: colors.text },
