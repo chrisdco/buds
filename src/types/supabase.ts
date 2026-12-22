@@ -121,6 +121,45 @@ export type Database = {
           },
         ]
       }
+      push_outbox: {
+        Row: {
+          created_at: string
+          id: string
+          message: Json
+          to_ids: string[]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: Json
+          to_ids: string[]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: Json
+          to_ids?: string[]
+        }
+        Relationships: []
+      }
+      push_tokens: {
+        Row: {
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       room_invites: {
         Row: {
           created_at: string
@@ -399,6 +438,7 @@ export type Database = {
         Args: { p_idx: number; p_room_id: string }
         Returns: Json
       }
+      save_push_token: { Args: { p_token: string }; Returns: Json }
       set_cohost: {
         Args: { p_on: boolean; p_room_id: string; p_user_id: string }
         Returns: Json

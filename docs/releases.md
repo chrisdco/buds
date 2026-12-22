@@ -65,6 +65,22 @@ The manual `npm run update:preview` still works for one-off updates.
 - `EXPO_PUBLIC_SENTRY_DSN` in the `preview` and `production` EAS
   environments (see `docs/observability.md`). Updates bundle it, so the
   0.2.0 APK starts reporting with the next OTA. No new build needed.
+- Push (invites and SOS when Buds is closed). Needs Firebase, which only
+  the owner can set up; until then the app builds and runs without push.
+  The first two must be done **before** the APK that should have push:
+  1. console.firebase.google.com → create a project → add an Android app
+     with the package `com.buds.app` → download `google-services.json`
+     into the repo folder (gitignored).
+  2. `npx eas-cli env:create --name GOOGLE_SERVICES_JSON --type file
+     --value ./google-services.json --environment preview --visibility
+     sensitive` (and again for `production` when that starts).
+  3. Firebase → Project settings → Service accounts → Generate new
+     private key. Upload that file at expo.dev → project → Credentials →
+     Android → `com.buds.app` → FCM V1 service account key. Then delete it
+     from the computer: it can send as Buds.
+  The server half is migration 0022 and `supabase/functions/push`. It is
+  switched on by the `push` row in `app_config`; delete the row to stop
+  all pushes at once.
 - Optional: `SENTRY_AUTH_TOKEN` (secret) in the `preview` environment for
   readable stack traces. The update job uploads source maps when it's
   there.

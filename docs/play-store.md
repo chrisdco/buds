@@ -42,6 +42,7 @@ contact email or simple web form on the privacy policy page is enough.
 | Precise location | Yes | Yes, with the other members of the user's trip room only | App functionality | No (core feature); the user can pause sharing or watch as a spectator |
 | Name (display name, up to 24 characters) | Yes | Room members | App functionality | Required to join a room |
 | User IDs (anonymous account ID) | Yes | No | App functionality | No |
+| Device or other IDs (push address) | Yes, if notifications are allowed | No | App functionality (invites, SOS) | Yes |
 | Crash logs | Yes, once Sentry is on | No | Analytics (diagnostics) | No |
 | Diagnostics (app performance) | Yes, once EAS Observe is on | No | Analytics | No |
 
@@ -51,7 +52,8 @@ contact email or simple web form on the privacy policy page is enough.
   Play's sense): Supabase (database and realtime), OpenFreeMap (map tiles),
   OSRM / openrouteservice / routing.openstreetmap.de (routes: start and end
   coordinates), Mapbox and Photon (place search: the query and the
-  approximate area), Sentry and Expo (diagnostics, no location).
+  approximate area), Sentry and Expo (diagnostics, no location), Expo and
+  Google (push delivery, no location).
 
 ## 3. Store listing — **You**
 

@@ -48,3 +48,8 @@ example
 # Supabase CLI scratch (linked project, version check) and e2e package results
 supabase/.temp/
 .e2e/
+
+# Firebase (push): app.config.js, docs/releases.md
+google-services.json
+*service-account*.json
+*firebase-adminsdk*.json

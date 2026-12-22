@@ -2,27 +2,32 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 import type { LocalAlert } from "@/events/alertEngine";
+import { showWhileOpen } from "@/services/push";
 
 // Local (on-device) notifications for alerts that fire while the app is
 // backgrounded. The alert engine already dedupes per episode; the gate below
 // is belt-and-suspenders against the same id firing twice in quick succession
 // (e.g. a foreground toast immediately followed by a backgrounded re-eval).
 
-const CHANNEL_ID = "buds-alerts";
+// Android settings list these by name, so each can be silenced alone. The
+// push function (supabase/functions/push) names the last two.
+const CHANNELS = {
+  alerts: "buds-alerts",
+  sos: "buds-sos",
+  invites: "buds-invites",
+} as const;
 const DEDUP_WINDOW_MS = 30_000;
 
 // Module-scope handler: present every notification that reaches the OS.
 // Foreground suppression happens upstream — alert/SOS paths only call
 // notifyAlert() while backgrounded (toasts/banners cover the foreground) —
 // so the only foreground arrivals are planned-trip reminders, which should
-// show.
+// show, and pushes (services/push.ts decides).
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    const show = showWhileOpen(notification.request.content.data);
+    return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: false, shouldSetBadge: false };
+  },
 });
 
 // Tri-state cache: null = not checked yet this process. Lets alerts reach
@@ -43,11 +48,24 @@ async function hasNotificationPermission(): Promise<boolean> {
 export async function setupNotifications(): Promise<void> {
   if (Platform.OS === "android") {
     try {
-      await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-        name: "Trip alerts",
-        importance: Notifications.AndroidImportance.DEFAULT,
-        vibrationPattern: [0, 200, 150, 200],
-      });
+      await Promise.all([
+        Notifications.setNotificationChannelAsync(CHANNELS.alerts, {
+          name: "Trip alerts",
+          importance: Notifications.AndroidImportance.DEFAULT,
+          vibrationPattern: [0, 200, 150, 200],
+        }),
+        Notifications.setNotificationChannelAsync(CHANNELS.sos, {
+          name: "SOS",
+          description: "Someone on your trip needs help",
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 400, 200, 400, 200, 400],
+        }),
+        Notifications.setNotificationChannelAsync(CHANNELS.invites, {
+          name: "Invites",
+          description: "A bud invited you to a trip",
+          importance: Notifications.AndroidImportance.HIGH,
+        }),
+      ]);
     } catch {
       // channel setup is best-effort
     }
@@ -102,8 +120,12 @@ export async function notifyAlert(alert: LocalAlert): Promise<void> {
   firedAt = decision.fired;
   try {
     await Notifications.scheduleNotificationAsync({
+      // The id is also what replaces: the server's push of the same SOS.
+      identifier: alert.id,
       content: { title: alert.title, body: alert.body },
-      trigger: null, // present immediately
+      // Now, on its own channel. Without one Android files it under
+      // "Miscellaneous", with a different sound and no name.
+      trigger: Platform.OS === "android" ? { channelId: alert.id.startsWith("sos-") ? CHANNELS.sos : CHANNELS.alerts } : null,
     });
   } catch {
     // notifications are non-critical

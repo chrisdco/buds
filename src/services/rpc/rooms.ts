@@ -128,6 +128,11 @@ export const roomsRpc = {
     return call("dismiss_invite", { p_invite_id: inviteId });
   },
 
+  /** This phone's push address (services/push.ts). */
+  savePushToken(token: string) {
+    return call("save_push_token", { p_token: token });
+  },
+
   deleteMyData() {
     return call("delete_my_data", undefined as never);
   },

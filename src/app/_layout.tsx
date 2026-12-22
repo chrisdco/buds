@@ -9,7 +9,7 @@ import { Asset } from "expo-asset";
 import { ObserveInteractiveMarker, ObserveRoot } from "expo-observe";
 import type { ErrorBoundaryProps } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { AppState, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -30,6 +30,7 @@ import { supabaseConfigured } from "@/lib/supabaseClient";
 import { destCreateParams } from "@/lib/tripPresets";
 import { getPlannedTrips } from "@/lib/planned";
 import { setupNotifications } from "@/services/notifications";
+import { pushHref, registerForPush } from "@/services/push";
 import { useRecentsStore } from "@/stores/recentsStore";
 import { usePlacesStore } from "@/stores/placesStore";
 import { usePlannedStore } from "@/stores/plannedStore";
@@ -171,6 +172,20 @@ function AppRoot() {
     return () => clearTimeout(watchdog);
   }, [appReady]);
 
+  // Push: tell the server where this phone is. Again when the app comes back,
+  // since notifications may have been allowed meanwhile; it's a no-op after
+  // the first success.
+  const userId = useSessionStore((s) => s.userId);
+  useEffect(() => {
+    if (!appReady || !userId) return;
+    void registerForPush(userId);
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void registerForPush(userId);
+    });
+    return () => sub.remove();
+  }, [appReady, userId]);
+
+  // Taps on a push (an invite, an SOS) go straight there.
   // Planned-trip reminder taps ("Later"): cold or warm, they land on
   // create with the destination prefilled — the room flow takes it over.
   // Gated on readiness: the Stack (and so the router) only mounts once
@@ -178,11 +193,16 @@ function AppRoot() {
   // live listener misses the tap that cold-launched the app, so the last
   // response is replayed once; the identifier ref dedupes the two paths.
   const handledResponse = useRef<string | null>(null);
-  const openPlannedFromResponse = useCallback(
+  const openFromResponse = useCallback(
     (response: Notifications.NotificationResponse) => {
       const responseId = response.notification.request.identifier;
       if (handledResponse.current === responseId) return;
       handledResponse.current = responseId;
+      const href = pushHref(response.notification.request.content.data);
+      if (href) {
+        router.push(href);
+        return;
+      }
       const plannedId = response.notification.request.content.data?.plannedId;
       if (typeof plannedId !== "string") return;
       void (async () => {
@@ -210,12 +230,12 @@ function AppRoot() {
     if (!appReady) return;
     const last = Notifications.getLastNotificationResponse();
     if (last) {
-      openPlannedFromResponse(last);
+      openFromResponse(last);
       Notifications.clearLastNotificationResponse();
     }
-    const sub = Notifications.addNotificationResponseReceivedListener(openPlannedFromResponse);
+    const sub = Notifications.addNotificationResponseReceivedListener(openFromResponse);
     return () => sub.remove();
-  }, [appReady, openPlannedFromResponse]);
+  }, [appReady, openFromResponse]);
 
   return (
     <View style={styles.root}>

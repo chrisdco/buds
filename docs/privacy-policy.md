@@ -20,6 +20,9 @@ explains what Buds collects, why, and what you control.
 - **Your display name**, shown to members of rooms you join.
 - **An anonymous account ID** created on first launch. Buds has no email,
   phone number or password sign-up.
+- **A push address for your phone**, if you allow notifications, so an
+  invite or an SOS reaches you while Buds is closed. The message holds the
+  sender's name and the trip's name, never a location.
 - **Crash reports and app performance data** (for example, which screen
   crashed or how long startup took). These never include your location,
   your name or what you searched for.
@@ -31,7 +34,8 @@ explains what Buds collects, why, and what you control.
 - **Service providers** process data only to run the app: Supabase
   (database and realtime), OpenFreeMap (map tiles), OpenStreetMap-based
   routing services (start and end points of a route), Mapbox and Photon
-  (place search), Sentry and Expo (crash and performance reports).
+  (place search), Sentry and Expo (crash and performance reports), Expo
+  and Google (delivering push notifications).
 - We do not sell your data, show ads or use your data for advertising.
 
 ## Your choices
