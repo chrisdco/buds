@@ -10,6 +10,8 @@ import { colorForUser, space } from "@/constants/theme";
 
 import { extendedExpiryIso } from "@/lib/expiry";
 import { watchMessage } from "@/lib/invite";
+import { TripIcon, TripIconPicker } from "@/features/trips/TripIcon";
+import { roomEmoji } from "@/lib/tripEmoji";
 import { MODE_OPTIONS } from "@/modes/modeOptions";
 import { requestBatteryOptimizationExemption } from "@/services/location/battery";
 import { stopBackgroundUpdates } from "@/services/location/backgroundTask";
@@ -61,9 +63,11 @@ export default function RoomSettingsScreen() {
   const myUserId = useSessionStore((s) => s.userId);
   const backgroundSharing = useSessionStore((s) => s.backgroundSharing);
   const [error, setError] = useState<string | null>(null);
+  const [pickingIcon, setPickingIcon] = useState(false);
 
   if (!room) return null;
   const isHost = room.host_id === myUserId;
+  const emoji = roomEmoji(room.settings);
   const webView = room.settings?.web_view === true;
   const me = myUserId ? membersMap[myUserId] : undefined;
   const members = Object.values(membersMap);
@@ -136,6 +140,11 @@ export default function RoomSettingsScreen() {
     void guard(() => roomsRpc.setMode(room.id, mode));
   };
 
+  const setEmoji = (next: string | null) => {
+    setPickingIcon(false);
+    if (next !== emoji) void guard(() => roomsRpc.setMode(room.id, room.mode, { emoji: next }));
+  };
+
   const kick = (userId: string, name: string) => {
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm({
@@ -174,6 +183,24 @@ export default function RoomSettingsScreen() {
           {room.name} · code {room.code}
           {isHost ? "" : " · host controls are read-only"}
         </Text>
+
+        {isHost && (
+          <GroupedCard style={styles.iconCard}>
+            <ListRow
+              leading={<TripIcon emoji={emoji} mode={room.mode} />}
+              title="Trip icon"
+              sub="Everyone in the trip sees this"
+              value={pickingIcon ? "Done" : "Change"}
+              testID="settings-icon"
+              onPress={() => setPickingIcon((p) => !p)}
+            />
+            {pickingIcon && (
+              <View style={styles.iconPicker}>
+                <TripIconPicker value={emoji} mode={room.mode} onChange={setEmoji} />
+              </View>
+            )}
+          </GroupedCard>
+        )}
 
         <SectionHeader title={isHost ? "Mode" : "Mode (host only)"} />
         <View accessibilityRole="radiogroup">
@@ -443,6 +470,8 @@ export default function RoomSettingsScreen() {
 
 const useStyles = makeStyles((colors, ts) => ({
   chips: { flexDirection: "row", flexWrap: "wrap" },
+  iconCard: { marginTop: space.md },
+  iconPicker: { paddingBottom: space.md },
   note: { marginTop: space.sm },
   expiry: { marginBottom: space.sm },
   // Member hue as a ring: wayfinding color ties the row to the map marker.

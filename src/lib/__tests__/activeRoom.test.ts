@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { MAX_RECENTS, RECENTS_KEY, getRecentRooms, pushRecentRoom } from "@/lib/activeRoom";
+import { MAX_RECENTS, RECENTS_KEY, getRecentRooms, pushRecentRoom, recordRoomChange } from "@/lib/activeRoom";
+import type { RoomRow } from "@/types/contracts";
 
 describe("pushRecentRoom", () => {
   beforeEach(async () => {
@@ -43,6 +44,19 @@ describe("pushRecentRoom", () => {
     expect(ids).toHaveLength(MAX_RECENTS);
     expect(ids[0]).toBe("new");
     expect(ids).not.toContain(`o${MAX_RECENTS - 1}`);
+  });
+
+  it("follows the host's mid-trip changes, but not a room that ended", async () => {
+    await pushRecentRoom({ id: "r1", code: "ABC", name: "Trip", role: "traveler" });
+    const room = { id: "r1", name: "Trip", mode: "leader", status: "active", settings: { emoji: "🚗" } } as unknown as RoomRow;
+    expect(await recordRoomChange(room)).toBe(true);
+    expect((await getRecentRooms())[0]).toMatchObject({ mode: "leader", emoji: "🚗", role: "traveler" });
+    // Same again: nothing to write.
+    expect(await recordRoomChange(room)).toBe(false);
+    expect(await recordRoomChange({ ...room, name: "Late", status: "ended" })).toBe(false);
+    // Back to the default icon.
+    expect(await recordRoomChange({ ...room, settings: { emoji: null } })).toBe(true);
+    expect((await getRecentRooms())[0].emoji).toBeUndefined();
   });
 
   it("stamps a first visit so the Trips row has a date", async () => {

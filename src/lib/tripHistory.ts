@@ -113,6 +113,7 @@ export function budsLabel(buds: { name: string }[] | undefined): string | null {
 export function goAgainParams(ref: ActiveRoomRef): Record<string, string> {
   const params: Record<string, string> = { name: ref.name.slice(0, 60) };
   if (ref.mode) params.mode = ref.mode;
+  if (ref.emoji) params.emoji = ref.emoji;
   if (ref.destLabel && ref.destLat != null && ref.destLng != null) {
     params.destLat = String(ref.destLat);
     params.destLng = String(ref.destLng);

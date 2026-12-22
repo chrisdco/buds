@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
+import { roomEmoji } from "@/lib/tripEmoji";
 import type { MemberRole, RoomMode, SnapshotPayload } from "@/types/contracts";
 
 const KEY = "buds.activeRoom";
@@ -21,6 +22,8 @@ export interface ActiveRoomRef {
   // Trip details, filled from the room snapshot each time it loads (see
   // recordRoomVisit). Optional: refs saved by older builds lack them.
   mode?: RoomMode;
+  /** Trip icon the host picked. */
+  emoji?: string;
   destLabel?: string | null;
   /** Room destination coordinates, so "Go again" can reuse the place. */
   destLat?: number | null;
@@ -74,6 +77,7 @@ export function mergeVisit(
     ...ref,
     name: snap.room.name,
     mode: snap.room.mode,
+    emoji: roomEmoji(snap.room.settings) ?? undefined,
     // Hosting can move (auto-promote, transfer): the snapshot is current.
     host: myUserId ? snap.room.host_id === myUserId : ref.host,
     destLabel: roomDest?.label ?? null,
@@ -176,6 +180,29 @@ export async function recordRoomVisit(snap: SnapshotPayload, myUserId: string | 
     await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
   } catch {
     // History is convenience only.
+  }
+}
+
+/**
+ * The host changed the name, type or icon mid-trip: keep the saved trip in
+ * step without waiting for the next snapshot. Writes only on a real change,
+ * and never for a room that ended (finishTrip saves that one).
+ */
+export async function recordRoomChange(room: SnapshotPayload["room"]): Promise<boolean> {
+  try {
+    if (room.status === "ended") return false;
+    const recents = await getRecentRooms();
+    const i = recents.findIndex((r) => r.id === room.id);
+    if (i < 0) return false;
+    const emoji = roomEmoji(room.settings) ?? undefined;
+    const ref = recents[i];
+    if (ref.name === room.name && ref.mode === room.mode && ref.emoji === emoji) return false;
+    recents[i] = { ...ref, name: room.name, mode: room.mode, emoji };
+    await AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(recents));
+    return true;
+  } catch {
+    // History is convenience only.
+    return false;
   }
 }
 
