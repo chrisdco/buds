@@ -20,6 +20,10 @@ explains what Buds collects, why, and what you control.
 - **Your display name**, shown to members of rooms you join.
 - **An anonymous account ID** created on first launch. Buds has no email,
   phone number or password sign-up.
+- **Your voice, only while you hold the talk button.** Letting go sends the
+  recording (15 seconds at most) to the people connected to your trip at
+  that moment. It passes through our servers and is not stored there. Phones
+  that get it keep it only until they leave the trip.
 - **Photos you add to a trip.** Only the ones you pick, through your
   phone's own photo picker: Buds cannot see the rest of your gallery. They
   are made smaller and their location and camera details are removed on your

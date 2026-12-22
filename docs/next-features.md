@@ -430,6 +430,9 @@ sizes and picker previews need an APK; layouts after that ship as updates.
 
 ### Hold to talk
 
+- **Built (22 Dec 2026)**: `src/features/talk`. Off for everyone with
+  `app_config` row `talk` = `{"on": false}`. The unknowns below still need
+  two phones.
 - Record while held (up to 15 s), then send the clip over the room channel.
   At 24 kbps, 15 s is about 60 KB as text, under the 256 KB message limit.
   No storage and no new server.

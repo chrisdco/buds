@@ -129,6 +129,10 @@ export type RoomEvt = { v?: number } & (
   | { k: "watch_ask"; u: string; t: number; to: string; id: string; pk: WatchPlaceKind }
   | { k: "watch_ok"; u: string; t: number; to: string; id: string }
   | { k: "watch_no"; u: string; t: number; to: string; id: string }
+  // Hold to talk (features/talk): the whole recording in one message, m4a as
+  // base64, at most 15 s. "talking" only drives "Asha is talking…".
+  | { k: "talk"; u: string; t: number; id: string; ms: number; d: string }
+  | { k: "talking"; u: string; t: number; on: boolean }
   // SOS is NOT an evt: a peer-written sender id is forgeable. It travels as
   // room_members.sos_at via set_sos() + the member_change broadcast. Any
   // legacy { k: "sos" } broadcast is dropped as an unknown kind.

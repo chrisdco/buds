@@ -11,6 +11,7 @@ needs your Play Console account; the rest is already in the repo.
 | `FOREGROUND_SERVICE_LOCATION` | Kept | Needed for that service. Play asks you to declare it (below). |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Kept | Play restricts this to apps whose core feature breaks under Doze. Live trip sharing qualifies; say so if asked. Drop it if review pushes back: the foreground service mostly survives Doze on its own. |
 | `CAMERA` | Kept | QR invite scanning only. |
+| `RECORD_AUDIO` | Hold to talk | Asked the first time the button is held, after a screen that says why. Never recorded in the background. |
 | Photo and storage permissions | **None** (blocked in app.json) | Photos come from Android's own picker and are saved as new files. Keep it so: `READ_MEDIA_IMAGES` needs a Play declaration. (Android 10 and older ask for `WRITE_EXTERNAL_STORAGE` when saving.) |
 | `POST_NOTIFICATIONS` | Kept | Arrival and SOS alerts, and the sharing notification. |
 
@@ -43,6 +44,7 @@ contact email or simple web form on the privacy policy page is enough.
 | Precise location | Yes | Yes, with the other members of the user's trip room only | App functionality | No (core feature); the user can pause sharing or watch as a spectator |
 | Name (display name, up to 24 characters) | Yes | Room members | App functionality | Required to join a room |
 | User IDs (anonymous account ID) | Yes | No | App functionality | No |
+| Voice recordings (hold to talk) | Yes, if they use it; passed on, never stored | The people on that trip | App functionality (voice messages) | Yes |
 | Photos (only ones the user picks) | Yes, if they add any | The people on that trip | App functionality (shared trip album, deleted 7 days after the trip) | Yes |
 | Device or other IDs (push address) | Yes, if notifications are allowed | No | App functionality (invites, SOS) | Yes |
 | Crash logs | Yes, once Sentry is on | No | Analytics (diagnostics) | No |
