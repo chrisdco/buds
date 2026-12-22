@@ -14,6 +14,7 @@ import { space } from "@/constants/theme";
 
 import { NOTIFY_CATEGORY_LABELS } from "@/events/notifyPrefs";
 import { AppIconPicker } from "@/features/profile/AppIconPicker";
+import { wipePhone } from "@/lib/wipePhone";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useBudsStore } from "@/stores/budsStore";
 import { ALL_NOTIFY_CATEGORIES, useSessionStore } from "@/stores/sessionStore";
@@ -85,7 +86,7 @@ export default function SettingsScreen() {
         const res = await roomsRpc.deleteMyData();
         if (!res.ok) throw new Error(res.error);
         // Rooms were already left server-side; the local wipe just clears this phone.
-        await useSessionStore.getState().wipeAllData(async () => {});
+        await wipePhone();
         useBudsStore.getState().reset();
         router.replace("/");
       } catch {
