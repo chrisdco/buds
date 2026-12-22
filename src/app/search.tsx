@@ -41,7 +41,11 @@ export default function PlanTripScreen() {
   const router = useRouter();
   const rawParams = useLocalSearchParams();
   const whenParam = Array.isArray(rawParams.when) ? rawParams.when[0] : rawParams.when;
-  const [query, setQuery] = useState("");
+  // ?q= (a place shared from a maps app): start with that search.
+  const [query, setQuery] = useState(() => {
+    const q = Array.isArray(rawParams.q) ? rawParams.q[0] : rawParams.q;
+    return (q ?? "").slice(0, 80);
+  });
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
