@@ -259,6 +259,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       NOTIFY_PREFS_KEY,
       AVATAR_KEY,
       SHOW_PAIR_KEY,
+      FOCUS_SHOWS_ME_KEY,
       ACTIVE_ROOM_KEY,
       RECENTS_KEY,
     ]);
@@ -276,6 +277,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       notifyPrefs: { arrivals: true, separation: true, detours: true, reconnections: true },
       avatar: null,
       showPair: true,
+      focusShowsMe: true,
     });
     await AsyncStorage.setItem(DEVICE_KEY, get().deviceId);
   },
