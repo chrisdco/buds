@@ -2,6 +2,7 @@ import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
 import { AppState, Platform } from "react-native";
 
+import { tripNotice } from "@/features/notice/tripNotice";
 import { clearActiveRoom, getActiveRoom } from "@/lib/activeRoom";
 import { supabase } from "@/lib/supabaseClient";
 import { disposePublisher, getPublisher } from "@/services/location/publisher";
@@ -101,6 +102,8 @@ export async function startBackgroundUpdates(): Promise<boolean> {
       killServiceOnDestroy: false,
     },
   });
+  // The service starts with the plain text above; show the trip over it.
+  tripNotice.invalidate();
   return true;
 }
 
