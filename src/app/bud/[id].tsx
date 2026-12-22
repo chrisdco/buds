@@ -8,6 +8,7 @@ import { icons } from "@/components/Symbol";
 import { Button, ErrorText, Screen } from "@/components/ui";
 import { colorForUser, space } from "@/constants/theme";
 
+import { TripIcon } from "@/features/trips/TripIcon";
 import { getActiveRoom, type ActiveRoomRef } from "@/lib/activeRoom";
 import { shortDate, tripsWith } from "@/lib/tripHistory";
 import { MODE_OPTIONS } from "@/modes/modeOptions";
@@ -113,7 +114,7 @@ export default function BudScreen() {
             return (
               <ListRow
                 key={r.id}
-                icon={mode?.icon ?? icons.group}
+                leading={<TripIcon emoji={r.emoji} mode={r.mode} />}
                 title={r.name}
                 sub={[shortDate(r.lastAtMs, nowMs), where].filter(Boolean).join(" · ") || null}
                 chevron

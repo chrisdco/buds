@@ -19,6 +19,8 @@ export interface RoomSettings {
   stop_on_arrival?: boolean;
   /** Let people watch in a browser at /watch/CODE (0017). Off by default. */
   web_view?: boolean;
+  /** Trip icon the host picked (lib/tripEmoji); null or missing: the trip type's icon. */
+  emoji?: string | null;
 }
 
 export interface RoomRow {

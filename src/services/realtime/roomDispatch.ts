@@ -5,10 +5,12 @@ import { eventState } from "@/features/event/itinerary";
 import { resumeAfterLeg } from "@/features/event/legPause";
 import { roomStop } from "@/modes/stop";
 import { handleWatchEvt } from "@/features/room/watchInbound";
+import { recordRoomChange } from "@/lib/activeRoom";
 import { serverOffsetMs } from "@/lib/time";
 import { notifyAlert } from "@/services/notifications";
 import type { ControlEvent, PeerEvent } from "@/services/realtime/transport";
 import { useMembersStore } from "@/stores/membersStore";
+import { useRecentsStore } from "@/stores/recentsStore";
 import { useRoomStore } from "@/stores/roomStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -156,6 +158,9 @@ export function dispatchControl(event: ControlEvent, payload: unknown): void {
       const prevRoom = useRoomStore.getState().room;
       const before = roomStop(prevRoom);
       useRoomStore.getState().setRoom(record);
+      void recordRoomChange(record).then((changed) => {
+        if (changed) void useRecentsStore.getState().refresh();
+      });
       announceStop(before, roomStop(record), record);
       announceNextLeg(prevRoom, record);
     }

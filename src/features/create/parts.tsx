@@ -1,7 +1,7 @@
 import * as Location from "expo-location";
 import { useFocusEffect, useRouter } from "expo-router";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, Text, View } from "react-native";
 
 import { PressScale } from "@/components/PressScale";
 import { fitWidth } from "@/components/illustrations/scene";
@@ -9,6 +9,7 @@ import { ListRow, StickyFooter } from "@/components/layout";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { Button, Chip, ErrorText, Segmented, TextField } from "@/components/ui";
 import { radius, space } from "@/constants/theme";
+import { TripIcon, TripIconPicker } from "@/features/trips/TripIcon";
 import { usePlacesStore } from "@/stores/placesStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -96,6 +97,7 @@ export function Choice<T extends string>({
 export function NameFields({ form, namePlaceholder }: { form: CreateForm; namePlaceholder: string }) {
   const styles = useStyles();
   const ts = useTypeScale();
+  const [picking, setPicking] = useState(false);
   return (
     <>
       {form.askName && (
@@ -112,16 +114,47 @@ export function NameFields({ form, namePlaceholder }: { form: CreateForm; namePl
         </Question>
       )}
       <Question title="Trip name">
-        <TextField
-          value={form.name}
-          onChangeText={form.setName}
-          maxLength={60}
-          placeholder={namePlaceholder}
-          returnKeyType="done"
-          accessibilityLabel="Trip name"
-          testID="create-name"
-        />
-        <Text style={[ts.meta, styles.caption]}>Shown on the invite and at the top of the map.</Text>
+        <View style={styles.nameRow}>
+          <PressScale
+            accessibilityRole="button"
+            accessibilityLabel="Trip icon"
+            accessibilityHint="Pick an emoji for this trip"
+            accessibilityState={{ expanded: picking }}
+            testID="create-icon"
+            hitSlop={4}
+            onPress={() => {
+              Keyboard.dismiss();
+              setPicking((p) => !p);
+            }}
+          >
+            <TripIcon emoji={form.emoji} mode={form.mode} />
+          </PressScale>
+          <TextField
+            value={form.name}
+            onChangeText={form.setName}
+            maxLength={60}
+            placeholder={namePlaceholder}
+            returnKeyType="done"
+            accessibilityLabel="Trip name"
+            testID="create-name"
+            style={styles.nameField}
+          />
+        </View>
+        {picking && (
+          <View style={styles.picker}>
+            <TripIconPicker
+              value={form.emoji}
+              mode={form.mode}
+              onChange={(e) => {
+                form.setEmoji(e);
+                setPicking(false);
+              }}
+            />
+          </View>
+        )}
+        <Text style={[ts.meta, styles.caption]}>
+          {picking ? "Everyone in the trip sees this icon." : "On the invite and the map. Tap the icon to change it."}
+        </Text>
       </Question>
     </>
   );
@@ -479,6 +512,9 @@ const useStyles = makeStyles((colors, ts) => ({
   },
   heroText: { flex: 1, color: colors.textDim },
   question: { marginTop: space.lg },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: space.sm + 4 },
+  nameField: { flex: 1 },
+  picker: { marginTop: space.sm + 4 },
   questionTitle: { marginBottom: space.sm },
   caption: { marginTop: space.sm, color: colors.textDim },
   destCard: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: space.md },

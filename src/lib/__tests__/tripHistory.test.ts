@@ -45,6 +45,22 @@ describe("mergeVisit", () => {
   });
 });
 
+describe("trip icon", () => {
+  const snapWith = (emoji: unknown) =>
+    ({ room: { id: "r1", name: "n", mode: "converge", settings: { emoji } }, members: [], destinations: [] }) as unknown as SnapshotPayload;
+
+  it("keeps the host's pick with the trip, and repeats it on Go again", () => {
+    const trip = mergeVisit(ref("r1"), snapWith("💍"), null, NOW);
+    expect(trip.emoji).toBe("💍");
+    expect(goAgainParams(trip).emoji).toBe("💍");
+  });
+
+  it("clears it when the host goes back to the default, and ignores anything we don't offer", () => {
+    expect(mergeVisit(ref("r1", { emoji: "💍" }), snapWith(null), null, NOW).emoji).toBeUndefined();
+    expect(mergeVisit(ref("r1"), snapWith("a long unexpected text"), null, NOW).emoji).toBeUndefined();
+  });
+});
+
 describe("trip history", () => {
   const rooms = [
     ref("a", { lastAtMs: NOW - DAY, destLabel: "Baga Beach", buds: [{ userId: "u2", name: "Asha" }] }),

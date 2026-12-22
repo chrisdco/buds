@@ -2,15 +2,16 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, Share, Text, View } from "react-native";
 
-import { GroupedCard, IconTile, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
+import { GroupedCard, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
 import { PeepAvatar } from "@/components/PeepAvatar";
-import { AppSymbol, icons } from "@/components/Symbol";
+import { icons } from "@/components/Symbol";
 import { Button, ErrorText, Screen } from "@/components/ui";
 import { colorForUser, space } from "@/constants/theme";
 
 import { createHref } from "@/features/create/flows";
 import { RecapMap } from "@/features/trips/RecapMap";
 import { StatTiles } from "@/features/trips/StatTiles";
+import { TripIcon } from "@/features/trips/TripIcon";
 import { useRejoin } from "@/features/trips/useRejoin";
 import { formatDistanceM } from "@/lib/geo";
 import { formatDurationS } from "@/lib/time";
@@ -67,7 +68,6 @@ export default function TripDetailScreen() {
   }
 
   const mode = MODE_OPTIONS.find((m) => m.id === trip.mode);
-  const modeIcon = mode?.icon ?? icons.group;
   const when = shortDate(trip.lastAtMs, nowMs);
   const buds = arrivalOrder(trip.buds ?? [], trip.arrivals);
   const stats = recapStats(trip, track);
@@ -99,9 +99,7 @@ export default function TripDetailScreen() {
           </View>
         ) : null}
         <View style={styles.hero}>
-          <IconTile>
-            <AppSymbol name={modeIcon} fallback={modeIcon.fallback} size={22} tintColor={colors.text} />
-          </IconTile>
+          <TripIcon emoji={trip.emoji} mode={trip.mode} />
           <Text style={[ts.display, styles.title]} accessibilityRole="header" numberOfLines={2}>
             {trip.name}
           </Text>

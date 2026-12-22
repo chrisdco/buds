@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
 
 import { ListRow } from "@/components/layout";
-import { icons } from "@/components/Symbol";
 import { AvatarStack } from "@/features/trips/AvatarStack";
 import { SwipeToDelete } from "@/features/trips/SwipeToDelete";
+import { TripIcon } from "@/features/trips/TripIcon";
 import type { ActiveRoomRef } from "@/lib/activeRoom";
 import { budsLabel, shortDate } from "@/lib/tripHistory";
 import { MODE_OPTIONS } from "@/modes/modeOptions";
@@ -38,7 +38,7 @@ export function TripRow({ trip, nowMs, divider }: { trip: ActiveRoomRef; nowMs: 
       onDelete={() => void useRecentsStore.getState().remove(trip.id)}
     >
       <ListRow
-        icon={mode?.icon ?? icons.group}
+        leading={<TripIcon emoji={trip.emoji} mode={trip.mode} />}
         title={trip.name}
         sub={[shortDate(trip.lastAtMs, nowMs), where].filter(Boolean).join(" · ") || null}
         divider={divider}
