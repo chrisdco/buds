@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { SectionList, Text, View } from "react-native";
 
 import { NavHeader, SectionHeader } from "@/components/layout";
+import { Pair } from "@/components/Pair";
 import { Screen, TextField } from "@/components/ui";
 import { radius, space } from "@/constants/theme";
 import { TripRow } from "@/features/trips/TripRow";
@@ -67,8 +68,9 @@ export default function AllTripsScreen() {
           </View>
         )}
         ListEmptyComponent={
-          recents === null ? null : (
+          recents === null ? undefined : (
             <View style={styles.empty} testID="all-trips-empty">
+              <Pair pose={typed.trim() ? "searching" : "waiting"} size={40} />
               <Text style={ts.rowTitle}>{typed.trim() ? "No trips match" : "No trips yet"}</Text>
               <Text style={[ts.rowSub, styles.emptySub]}>
                 {typed.trim() ? "Try a place, a trip name or a bud." : "Rooms you create or join show up here."}

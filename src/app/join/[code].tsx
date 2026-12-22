@@ -57,8 +57,8 @@ export default function DeepLinkJoinScreen() {
   return (
     <Screen>
       <View style={styles.center}>
-        <Title>{shownError ? "Couldn't join" : `Joining ${code}…`}</Title>
-        {!shownError && <LoadingView />}
+        {!shownError && <LoadingView label={`Joining ${code}…`} />}
+        {shownError && <Title>{"Couldn't join"}</Title>}
         {shownError && (
           <>
             <Text style={styles.error}>{joinErrorMessage(shownError)}</Text>

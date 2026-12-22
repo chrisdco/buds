@@ -224,7 +224,7 @@ function AppRoot() {
   if (!appReady) {
     return (
       <View style={styles.loading}>
-        <LoadingView />
+        <LoadingView plain />
       </View>
     );
   }

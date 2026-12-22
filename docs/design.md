@@ -308,6 +308,48 @@ frames people clear of both. Options: `docs/refs/mockups/map-top.html`.
 Workflow from here: mock options first, pick one, build, then compare real
 emulator screenshots with the mockup before merging.
 
+## Trips, trip icon and the Pair (Dec 2026)
+
+Mockup: `docs/refs/mockups/trips-pair.html`.
+
+**Trips tab stays a glance.** Upcoming, the latest 4, then "See all N
+trips". The rest is a page of its own (`src/app/all-trips.tsx`): by month,
+with search once there are 8 or more, not endless scroll in a tab. A bud's page
+does the same after 5 (`/all-trips?bud=`). The phone keeps 200 trips (it
+used to drop the 21st silently); the path map is kept for the latest 20.
+
+**Trip icon.** Optional: the host picks one of a short list of emoji
+(`src/lib/tripEmoji.ts`) beside the trip name or in Room settings. It lives
+in `rooms.settings.emoji`, so everyone sees the same one; unknown values
+are ignored. No pick keeps the trip type's icon.
+
+### The Pair
+
+Two little buds, blue and teal, who wait, travel and arrive together
+(`src/components/Pair.tsx`). A cousin of Incline's Tilt with the same
+manners:
+
+- Small (34-44 px high), one per screen, never on the map itself: there it
+  would read as a person. Settings, "The Pair", turns it off, and each
+  place falls back to what it had before.
+- Decorative to screen readers. Reduced motion shows the final pose, still.
+- Motion says something: a pose starts from wherever the buds are, so
+  poses run into each other. At rest they only blink, glance or (rarely) nod,
+  and stop after a couple of minutes.
+
+| Pose | Means | Where |
+|---|---|---|
+| `waiting` | nobody else yet | member list when you're alone; empty All trips |
+| `moving` | on the way | loading a room, joining, invite |
+| `searching` | nothing found | place search, All trips search |
+| `together` | everyone's here: they bump and hop | arrival card |
+| `arrived` | you're there: the two become one pin | arrival card |
+| `over` | leaning, eyes shut | a trip that just ended |
+
+The **Dot** and **Pin** from the mockup stay as shapes, not extra
+characters: `arrived` already goes pair, dot, pin. More of those, and hidden
+extras (nods on a tap, like Tilt), are for later.
+
 ## Reference patterns adopted (Uber / Google Maps / Life360)
 
 Shared grammar, Buds brand. Learn the pattern, not the pixels.

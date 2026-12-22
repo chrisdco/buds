@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, Share, Text, View } from "react-native";
 
 import { GroupedCard, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
+import { Pair } from "@/components/Pair";
 import { PeepAvatar } from "@/components/PeepAvatar";
 import { icons } from "@/components/Symbol";
 import { Button, ErrorText, Screen } from "@/components/ui";
@@ -94,8 +95,11 @@ export default function TripDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         {endTitle ? (
           <View style={styles.ended} testID="trip-ended">
-            <Text style={ts.section}>{endTitle}</Text>
-            {endBody ? <Text style={ts.rowSub}>{endBody}</Text> : null}
+            {trip.endedAtMs != null && <Pair pose="over" size={34} />}
+            <View style={styles.endedText}>
+              <Text style={ts.section}>{endTitle}</Text>
+              {endBody ? <Text style={ts.rowSub}>{endBody}</Text> : null}
+            </View>
           </View>
         ) : null}
         <View style={styles.hero}>
@@ -184,7 +188,8 @@ export default function TripDetailScreen() {
 const useStyles = makeStyles(() => ({
   scroll: { paddingBottom: space.xl },
   hero: { gap: space.sm, marginTop: space.md, marginBottom: space.lg },
-  ended: { gap: space.xs, marginTop: space.md },
+  ended: { flexDirection: "row", alignItems: "center", gap: space.md, marginVertical: space.md },
+  endedText: { flex: 1, gap: space.xs },
   tiles: { marginTop: space.sm },
   share: { marginTop: space.sm, marginBottom: space.md },
   title: { marginTop: space.xs },
