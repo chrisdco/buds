@@ -5,12 +5,14 @@ import { createArrivalDetector, type ArrivalDetector } from "@/events/arrivalDet
 import { buildTripNotice } from "@/features/notice/build";
 import { subscribeNoticeActions, tripNotice, type NoticeAction } from "@/features/notice/tripNotice";
 import { stopTime } from "@/features/event/itinerary";
+import { buildLiveViews, roadStep } from "@/features/widgets/build";
+import { refreshRestWidgets, tripWidgets } from "@/features/widgets/post";
 import { WATCH_RADIUS_M, watchArrivedAlert } from "@/features/room/arrivalWatch";
 import { haversineMeters } from "@/lib/geo";
 import { serverNowMs, serverOffsetMs } from "@/lib/time";
 import { modeRegistry } from "@/modes/registry";
 import { arrivalRadiusM } from "@/modes/stop";
-import { DEFAULT_ARRIVAL_RADIUS_M, type ClientSnapshot } from "@/modes/types";
+import { DEFAULT_ARRIVAL_RADIUS_M, type ClientSnapshot, type ModeStrategy } from "@/modes/types";
 import { announce } from "@/services/announce";
 import { ensureNotificationPermission } from "@/services/notifications";
 import { sendEvt } from "@/services/realtime/roomChannel";
@@ -93,6 +95,9 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
   let arrivalRoomId: string | null = null;
   // "Tell me when they arrive": one detector per approved watch.
   const watchDetectors = new Map<string, ArrivalDetector>();
+  // The furthest each person has been from their place: the road's start.
+  const farthest = new Map<string, number>();
+  let farthestKey: string | null = null;
   let scheduled = false;
   let stopped = false;
 
@@ -166,27 +171,45 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
 
     // Where everyone is, in the sharing notification (docs/next-features.md §5).
     const t = now();
-    if (!tripNotice.due(t)) return;
-    const radiusM = arrivalRadiusM(snap.room);
-    tripNotice.update(
-      buildTripNotice({
-        snap,
-        strategy,
-        insights: strategy.computeInsights(snap, myUserId),
-        myUserId,
-        // Same distance as the room sheet's "I'm here".
-        nearDest:
-          myDest != null &&
-          myDest.kind !== "leader" &&
-          me?.pos != null &&
-          haversineMeters(me.pos.lat, me.pos.lng, myDest.lat, myDest.lng) <= Math.max(300, radiusM * 3),
-        nowMs: t,
-        serverNowMs: t + serverOffsetMs(),
-        formatTime: stopTime,
-      }),
-      snap.room.id,
-      t,
-    );
+    const noticeDue = tripNotice.due(t);
+    const widgetsDue = tripWidgets.due(t);
+    if (!noticeDue && !widgetsDue) return;
+    const insights = strategy.computeInsights(snap, myUserId);
+    // Same distance as the room sheet's "I'm here".
+    const nearDest =
+      myDest != null &&
+      myDest.kind !== "leader" &&
+      me?.pos != null &&
+      haversineMeters(me.pos.lat, me.pos.lng, myDest.lat, myDest.lng) <= Math.max(300, arrivalRadiusM(snap.room) * 3);
+    const shared = { snap, strategy, insights, myUserId, nearDest, nowMs: t, formatTime: stopTime };
+    if (noticeDue) {
+      tripNotice.update(buildTripNotice({ ...shared, serverNowMs: t + serverOffsetMs() }), snap.room.id, t);
+    }
+    if (widgetsDue) {
+      const views = buildLiveViews({ ...shared, progress: roadProgress(snap, strategy) });
+      if (views) tripWidgets.live(views, t);
+    }
+  };
+
+  // In a straight line: it only places a dot, and works before routes load.
+  const roadProgress = (snap: ClientSnapshot, strategy: ModeStrategy): Record<string, number> => {
+    const d = snap.destRoom;
+    const key = `${snap.room.id}:${d?.lat},${d?.lng}`;
+    if (key !== farthestKey) {
+      // A new destination (or the event's next stop) starts a new road.
+      farthest.clear();
+      farthestKey = key;
+    }
+    const out: Record<string, number> = {};
+    for (const m of Object.values(snap.members)) {
+      const dest = strategy.effectiveDestinationFor(snap, m.userId);
+      if (!dest || !m.pos) continue;
+      const left = haversineMeters(m.pos.lat, m.pos.lng, dest.lat, dest.lng);
+      const far = Math.max(left, farthest.get(m.userId) ?? 0);
+      farthest.set(m.userId, far);
+      out[m.userId] = roadStep(left, far);
+    }
+    return out;
   };
 
   // The notification's buttons. Either way the next pass posts the result,
@@ -265,5 +288,7 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
     for (const unsub of unsubs) unsub();
     arrival = null;
     watchDetectors.clear();
+    tripWidgets.endLive();
+    void refreshRestWidgets();
   };
 }

@@ -1,3 +1,18 @@
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
+index edabde8..6b25336 100644
+--- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
+@@ -25,7 +25,9 @@ internal class ExpoWidgetsPeekWidget(
+     val layout = WidgetsLayoutRegistry.layout(appContext, widgetName)
+       ?: return createErrorRoot("No layout found for $widgetName")
+     val props = WidgetsLayoutRegistry.props(appContext, widgetName)
+-    val environment = getWidgetEnvironment(appContext)
++    // Buds patch: the layout gets its size in dp, so it can fit what it's given.
++    val environment = getWidgetEnvironment(appContext) +
++      mapOf("width" to size.width.value.toDouble(), "height" to size.height.value.toDouble())
+     val node = evaluateLayout(appContext, layout, props, environment)
+ 
+     return node.toPeekRoot(appContext, InteractionSource.Widget(widgetName), size)
 diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt
 index 82cabea..29bf37d 100644
 --- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt
@@ -101,3 +116,32 @@ index dd001ee..3048cb7 100644
          true
        }
      }
+diff --git a/node_modules/expo-widgets/plugin/build/android/withAndroidWidgetFiles.js b/node_modules/expo-widgets/plugin/build/android/withAndroidWidgetFiles.js
+index 0fcc4a9..713f91d 100644
+--- a/node_modules/expo-widgets/plugin/build/android/withAndroidWidgetFiles.js
++++ b/node_modules/expo-widgets/plugin/build/android/withAndroidWidgetFiles.js
+@@ -152,8 +152,9 @@ const createWidgetInfoXml = (widget)=>{
+   android:minHeight="${android.minHeight}dp"
+   android:targetCellWidth="${android.targetCellWidth}"
+   android:targetCellHeight="${android.targetCellHeight}"
+-  android:updatePeriodMillis="0"
+-  android:initialLayout="@layout/expo_widgets_initial_layout"
++  android:updatePeriodMillis="${android.updatePeriodMillis}"
++  android:initialLayout="@layout/expo_widgets_initial_layout"${android.previewLayout ? `
++  android:previewLayout="@layout/${android.previewLayout}"` : ''}
+   android:description="@string/${(0, _resourceNames.getWidgetDescriptionResourceName)(widget)}"
+   android:resizeMode="${getWidgetResizeMode(widget)}"
+   android:widgetCategory="home_screen" />
+@@ -178,7 +179,11 @@ const getAndroidWidgetConfig = (widget)=>{
+         minWidth: widget.android?.minWidth ?? 180,
+         minHeight: widget.android?.minHeight ?? 110,
+         targetCellWidth: widget.android?.targetCellWidth ?? 4,
+-        targetCellHeight: widget.android?.targetCellHeight ?? 2
++        targetCellHeight: widget.android?.targetCellHeight ?? 2,
++        // Buds patch: picker preview (plugins/with-widget-res) and a slow redraw,
++        // so a layout can drop what has gone stale while the app isn't running.
++        previewLayout: widget.android?.previewLayout,
++        updatePeriodMillis: widget.android?.updatePeriodMillis ?? 0
+     };
+ };
+ // XML entities are not enough for `<string>` resources: they decode back to raw

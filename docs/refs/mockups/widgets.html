@@ -1,0 +1,40 @@
+<h2 class="sr-only">Buds home screen widgets on a phone wallpaper: a Trip widget with a road showing each bud's progress, a Pair widget, a Start widget and a Memory widget. Buttons change the trip state and light or dark.</h2>
+<style>
+#w{--c:#212123;--t:#F0F0F0;--d:#ABABAB;--k:#3C3C40;--p:#fff;--q:#000;background:#2b3a49;border-radius:24px;padding:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:420px;margin:0 auto}
+#w.lt{--c:#fff;--t:#111;--d:#5E5E5E;--k:#DEDEDE;--p:#000;--q:#fff;background:#c9d6df}
+.x{background:var(--c);color:var(--t);border-radius:24px;padding:16px;font-size:13px;min-width:0;overflow:hidden;box-sizing:border-box}
+.x small{color:var(--d);font-size:12px;display:block}.big{font-size:21px;font-weight:500;line-height:1.2;margin:2px 0 0}
+.b{background:var(--p);color:var(--q);border-radius:99px;padding:9px 16px;font-weight:500;font-size:13px;white-space:nowrap}
+.s2{grid-column:span 2;aspect-ratio:1}.f{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lb{grid-column:1/-1;font-size:12px;color:#e6edf2;margin:4px 2px -6px}.lt .lb{color:#26313b}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:1rem 0}
+.ctl button[aria-pressed=true]{background:var(--bg-accent);color:var(--text-accent)}
+.q{flex:1;text-align:center;font-size:12px}.q i{display:flex;width:44px;height:44px;border-radius:50%;background:var(--k);align-items:center;justify-content:center;font-size:20px;margin:0 auto 6px}
+</style>
+<div class="ctl" id="ctl"></div>
+<div id="w">
+<div class="lb">Trip, 4x2</div>
+<div class="x" style="grid-column:1/-1;height:172px;display:flex;flex-direction:column;justify-content:space-between" id="trip"></div>
+<div class="lb">Pair, 2x2 and Memory, 2x2</div>
+<div class="x s2" style="display:flex;flex-direction:column;justify-content:space-between" id="pair"></div>
+<div class="x s2" style="padding:0;position:relative;background:#e8a66b"><svg viewBox="0 0 150 150" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block" aria-hidden="true"><rect width="150" height="150" fill="#efb27a"/><circle cx="104" cy="58" r="17" fill="#fde3b0"/><path d="M0 78h150v72H0z" fill="#3d7f95"/><path d="M0 112q40-16 84 0t66-4v42H0z" fill="#e3c594"/><path d="M34 118V70m0 0q-16-8-22 4m22-4q14-10 24 2m-24-2q-4-16-18-14m18 14q6-16 20-10" stroke="#22493b" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#1a2b32;color:#fff;padding:8px 14px 11px;font-size:13px;font-weight:500">Alibaug weekend<div style="font-weight:400;font-size:12px;color:#c5d2d6">A month ago today</div></div></div>
+<div class="lb">Start, 4x1</div>
+<div class="x f" style="grid-column:1/-1;padding:12px 8px"><div class="q"><i class="ti ti-flag" aria-hidden="true"></i>Meet up</div><div class="q"><i class="ti ti-car" aria-hidden="true"></i>Convoy</div><div class="q"><i class="ti ti-live-view" aria-hidden="true"></i>Share live</div><div class="q"><i class="ti ti-qrcode" aria-hidden="true"></i>Scan</div></div>
+</div>
+<script>
+const P=[['R','#F5A623',.82],['A','#53B866',.6],['You','#6BA1F8',.38],['K','#C79BF2',.2]];
+const road=(prog)=>{const X=a=>14+a*300;return '<svg viewBox="0 0 350 40" style="width:100%;height:40px;overflow:visible" aria-hidden="true"><path d="M14 20H314" stroke="var(--k)" stroke-width="6" stroke-linecap="round"/>'+(prog?'<path d="M14 20H'+X(Math.max(...prog))+'" stroke="#6BA1F8" stroke-width="6" stroke-linecap="round"/>':'')+'<circle cx="332" cy="20" r="12" fill="var(--p)"/><path d="M329 26V14l8 3-8 4" fill="none" stroke="var(--q)" stroke-width="2" stroke-linejoin="round"/>'+(prog?P.map((p,i)=>'<circle cx="'+X(prog[i])+'" cy="20" r="13" fill="'+p[1]+'" stroke="var(--c)" stroke-width="3"/><text x="'+X(prog[i])+'" y="24" text-anchor="middle" font-size="'+(p[0]=='You'?9:11)+'" font-weight="500" fill="#121213">'+p[0]+'</text>').reverse().join(''):'')+'</svg>'};
+const duo=(gap,face)=>{const e=(x,y)=>face=='happy'?'<path d="M'+(x-11)+' '+(y+1)+'q4-6 8 0M'+(x+3)+' '+(y+1)+'q4-6 8 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>':face=='sleep'?'<path d="M'+(x-11)+' '+y+'h8M'+(x+3)+' '+y+'h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>':'<circle cx="'+(x-5)+'" cy="'+y+'" r="3.2" fill="#fff"/><circle cx="'+(x+8)+'" cy="'+y+'" r="3.2" fill="#fff"/>';const a=60-gap,b=100+gap;return '<svg viewBox="0 0 160 56" style="width:100%;height:56px" aria-hidden="true"><circle cx="'+a+'" cy="28" r="24" fill="#378ADD"/>'+e(a,26)+'<circle cx="'+b+'" cy="32" r="20" fill="#1D9E75"/>'+e(b,30)+'</svg>'};
+const S={
+'On a trip':['<div class="f" style="align-items:flex-start"><div><small>Lunch at Bastian, Bandra</small><div class="big">You arrive 12:52</div></div><small>1 of 5 there</small></div>'+road([.82,.6,.38,.2])+'<div class="f"><span>Kabir is last, 1:10</span><span class="b">Open map</span></div>','<div><small>1 of 5 there</small><div class="big">On the way</div></div>'+duo(20,'')],
+'Nearly there':['<div class="f" style="align-items:flex-start"><div><small>Lunch at Bastian, Bandra</small><div class="big">You\'re close</div></div><small>2 of 5 there</small></div>'+road([1,.96,.88,.55])+'<div class="f"><span>Kabir is last, 1:10</span><span class="b">I\'m here</span></div>','<div><small>2 of 5 there</small><div class="big">Almost</div></div>'+duo(9,'')],
+'Everyone\'s here':['<div class="f" style="align-items:flex-start"><div><small>Lunch at Bastian, Bandra</small><div class="big">Everyone\'s here</div></div><small>1:08 PM</small></div>'+road([1,.915,.83,.745])+'<div class="f"><span>Rohan was first</span><span class="b">Add photos</span></div>','<div><small>5 of 5 there</small><div class="big">Together</div></div>'+duo(1,'happy')],
+'Next trip':['<div class="f" style="align-items:flex-start"><div><small>Next trip</small><div class="big">Juhu Beach</div></div><small>4 going</small></div>'+road(null)+'<div class="f"><span>Friday, leave by 5:20 PM</span><span class="b">Invite</span></div>','<div><small>Juhu Beach</small><div class="big">Friday 6 PM</div></div>'+duo(5,'')],
+'Nothing planned':['<div><small>No trips planned</small><div class="big">Where to next?</div></div>'+road(null)+'<div class="f"><span>Last: Alibaug weekend</span><span class="b">Start a trip</span></div>','<div><small>No trips planned</small><div class="big">Resting</div></div>'+duo(0,'sleep')]};
+const c=document.getElementById('ctl'),w=document.getElementById('w');
+const set=k=>{trip.innerHTML=S[k][0];pair.innerHTML=S[k][1];c.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k))};
+const trip=document.getElementById('trip'),pair=document.getElementById('pair');
+Object.keys(S).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.onclick=()=>set(k);c.appendChild(b)});
+const m=document.createElement('button');m.innerHTML='<i class="ti ti-sun-moon" aria-hidden="true"></i> Light or dark';m.onclick=()=>w.classList.toggle('lt');c.appendChild(m);set('On a trip');
+</script>

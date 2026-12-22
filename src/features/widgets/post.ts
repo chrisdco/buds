@@ -1,0 +1,110 @@
+import { isRunningInExpoGo } from "expo";
+import { AppState, Platform } from "react-native";
+
+import { stopTime } from "@/features/event/itinerary";
+import { getActiveRoom } from "@/lib/activeRoom";
+import { usePlannedStore } from "@/stores/plannedStore";
+import { useRecentsStore } from "@/stores/recentsStore";
+import { buildRestViews, type TripView, type TripWidgetProps } from "./build";
+
+// Hands the widgets what to show. No timers of its own: the room session
+// calls live() on its clock while a trip runs, the lists call rest() when
+// they change.
+
+/** A widget redraw wakes the launcher: at most this often for small moves. */
+export const LIVE_GAP_MS = 60_000;
+/** How often a running trip is looked at. */
+export const LOOK_GAP_MS = 15_000;
+/** Same picture for this long: post again, so it doesn't look abandoned. */
+export const HEARTBEAT_MS = 20 * 60_000;
+
+export type PostWidgets = (props: TripWidgetProps) => void;
+
+let ready: boolean | null = null;
+const postNative: PostWidgets = (props) => {
+  if (ready === false || Platform.OS !== "android" || isRunningInExpoGo()) return;
+  try {
+    // Lazy: an APK from before the widgets (or a test) must not crash here.
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const trip = (require("@/widgets/trip") as typeof import("@/widgets/trip")).default;
+    const pair = (require("@/widgets/pair") as typeof import("@/widgets/pair")).default;
+    // Loading it is what stores the newest layout.
+    if (!ready) require("@/widgets/start");
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    trip.updateSnapshot(props);
+    pair.updateSnapshot(props);
+    ready = true;
+  } catch {
+    ready = false;
+  }
+};
+
+/** What's visible: how long it holds isn't. */
+const signature = (views: TripView[]) => JSON.stringify(views.map((v) => ({ ...v, untilMs: 0 })));
+
+/** Decides when to post. `post` is a seam for tests. */
+export function createTripWidgets(post: PostWidgets = postNative) {
+  let shown: string | null = null;
+  let kind: TripView["kind"] | null = null;
+  let postedAt = -Infinity;
+  let lookedAt = -Infinity;
+  let live: TripView[] | null = null;
+
+  const send = (views: TripView[], nowMs: number) => {
+    shown = signature(views);
+    kind = views[0].kind;
+    postedAt = nowMs;
+    post({ views });
+  };
+
+  return {
+    /** Ask before building the views: the room session ticks every 5 s. */
+    due: (nowMs: number): boolean => nowMs - lookedAt >= LOOK_GAP_MS,
+    live(views: TripView[], nowMs: number): void {
+      live = views;
+      lookedAt = nowMs;
+      const sig = signature(views);
+      if (sig === shown && nowMs - postedAt < HEARTBEAT_MS) return;
+      // Arriving is worth a redraw at once; a dot moving along isn't.
+      if (views[0].kind === kind && nowMs - postedAt < LIVE_GAP_MS) return;
+      send(views, nowMs);
+    },
+    endLive(): void {
+      live = null;
+      lookedAt = -Infinity;
+    },
+    rest(views: TripView[], nowMs: number): void {
+      if (live) return;
+      if (signature(views) === shown && nowMs - postedAt < HEARTBEAT_MS) return;
+      send(views, nowMs);
+    },
+  };
+}
+
+export const tripWidgets = createTripWidgets();
+
+/** Reads the lists and shows what's next. */
+export async function refreshRestWidgets(): Promise<void> {
+  const planned = usePlannedStore.getState().planned;
+  const recents = useRecentsStore.getState().recents;
+  // Not loaded yet: "No trips planned" would be a guess.
+  if (!planned || !recents) return;
+  const active = await getActiveRoom();
+  const nowMs = Date.now();
+  tripWidgets.rest(buildRestViews({ active, planned, recents, nowMs, formatTime: stopTime }), nowMs);
+}
+
+/** Keeps the widgets in step between trips. Returns its stop function. */
+export function startWidgets(): () => void {
+  if (Platform.OS !== "android") return () => {};
+  const refresh = () => void refreshRestWidgets();
+  const unsubs = [usePlannedStore.subscribe(refresh), useRecentsStore.subscribe(refresh)];
+  const app = AppState.addEventListener("change", (s) => {
+    if (s === "active") refresh();
+  });
+  refresh();
+  return () => {
+    for (const u of unsubs) u();
+    app.remove();
+  };
+}
