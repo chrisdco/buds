@@ -25,6 +25,8 @@ import { makeStyles, useColors, useTypeScale } from "@/theme";
 // it. Tap photos to choose which three go on it.
 const MAX = 3;
 const SCREEN_PAD = 20;
+/** Sharing waits this long for the photos to be on the card. */
+const DRAW_WAIT_MS = 5_000;
 
 export default function CardScreen() {
   const styles = useStyles();
@@ -44,6 +46,10 @@ export default function CardScreen() {
   const [full, setFull] = useState<Record<string, string>>({});
   const [sharing, setSharing] = useState(false);
   const card = useRef<ComponentRef<typeof View>>(null);
+  const drawn = useRef(new Set<string>());
+  /** Big copies that came, or won't. */
+  const settled = useRef(new Set<string>());
+  const onCard = useRef<{ id: string; uri: string }[]>([]);
 
   useEffect(() => {
     let live = true;
@@ -66,6 +72,7 @@ export default function CardScreen() {
     let live = true;
     for (const photoId of pickedKey.split(",").filter(Boolean)) {
       void fetchFull(id, photoId).then((uri) => {
+        if (!uri) settled.current.add(photoId);
         if (live && uri) setFull((f) => (f[photoId] === uri ? f : { ...f, [photoId]: uri }));
       });
     }
@@ -73,6 +80,23 @@ export default function CardScreen() {
       live = false;
     };
   }, [id, pickedKey]);
+
+  const photos = picked.map((x) => ({ id: x, uri: full[x] ?? thumbs[x] }));
+  useEffect(() => {
+    onCard.current = photos;
+    for (const p of photos) if (full[p.id]) settled.current.add(p.id);
+  });
+  const photosDrawn = async () => {
+    const isDrawn = () => onCard.current.every((p) => drawn.current.has(p.uri));
+    const until = Date.now() + DRAW_WAIT_MS;
+    while (Date.now() < until && !(isDrawn() && onCard.current.every((p) => settled.current.has(p.id)))) {
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    // Loaded isn't painted yet.
+    await new Promise((r) => setTimeout(r, 60));
+    // Small copies do, if the big ones are slow. Holes don't.
+    return isDrawn();
+  };
 
   const toggle = (photoId: string) =>
     // A fourth takes the oldest one's place.
@@ -99,6 +123,10 @@ export default function CardScreen() {
     setSharing(true);
     let uri: string | null = null;
     try {
+      if (!(await photosDrawn())) {
+        void showNotice("The photos are still loading", "Give them a moment and try again.");
+        return;
+      }
       uri = await captureRef(card, { format: "jpg", quality: 0.95, result: "tmpfile", fileName: "buds-trip-" });
       await Sharing.shareAsync(uri, { mimeType: "image/jpeg", dialogTitle: trip.name });
     } catch {
@@ -123,7 +151,8 @@ export default function CardScreen() {
               title={trip.name}
               line={cardLine(stats, units)}
               when={when}
-              photos={picked.map((x) => full[x] ?? thumbs[x])}
+              photos={photos}
+              onDrawn={(u) => drawn.current.add(u)}
               track={track?.pts ?? null}
             />
           </Animated.View>

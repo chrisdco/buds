@@ -1,5 +1,5 @@
-import type { ComponentRef, Ref } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { useState, type ComponentRef, type Ref } from "react";
+import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { fontFamily } from "@/constants/fonts";
@@ -18,6 +18,7 @@ export function RecapCard({
   when,
   photos,
   track,
+  onDrawn,
   ref,
 }: {
   width: number;
@@ -25,8 +26,10 @@ export function RecapCard({
   line: string;
   when: string | null;
   /** Up to three, in order. */
-  photos: string[];
+  photos: { id: string; uri: string }[];
   track: readonly (readonly [number, number])[] | null;
+  /** A photo is on the card: before that, a picture of it has a grey hole. */
+  onDrawn?: (uri: string) => void;
   ref?: Ref<ComponentRef<typeof View>>;
 }) {
   const inner = width - PAD * 2;
@@ -39,12 +42,12 @@ export function RecapCard({
     <View ref={ref} collapsable={false} style={[styles.card, { width }]} accessible accessibilityLabel={[title, line, when].filter(Boolean).join(", ")}>
       {photos.length > 0 ? (
         <View style={[styles.photos, { height: photos.length === 1 ? Math.round(inner * 0.78) : tall }]}>
-          <Image source={{ uri: photos[0] }} style={[styles.photo, styles.grow]} resizeMode="cover" fadeDuration={0} />
-          {photos.length === 2 ? <Image source={{ uri: photos[1] }} style={[styles.photo, styles.grow]} resizeMode="cover" fadeDuration={0} /> : null}
+          <Photo key={photos[0].id} uri={photos[0].uri} style={styles.grow} onDrawn={onDrawn} />
+          {photos.length === 2 ? <Photo key={photos[1].id} uri={photos[1].uri} style={styles.grow} onDrawn={onDrawn} /> : null}
           {photos.length > 2 ? (
             <View style={[styles.stack, { width: side }]}>
-              {photos.slice(1, 3).map((uri) => (
-                <Image key={uri} source={{ uri }} style={[styles.photo, styles.grow]} resizeMode="cover" fadeDuration={0} />
+              {photos.slice(1, 3).map((p) => (
+                <Photo key={p.id} uri={p.uri} style={styles.grow} onDrawn={onDrawn} />
               ))}
             </View>
           ) : null}
@@ -72,6 +75,22 @@ export function RecapCard({
   );
 }
 
+/** The small copy stays underneath until the big one is there to cover it. */
+function Photo({ uri, style, onDrawn }: { uri: string; style: StyleProp<ViewStyle>; onDrawn?: (uri: string) => void }) {
+  const [last, setLast] = useState<string | null>(null);
+  const done = () => {
+    setLast(uri);
+    onDrawn?.(uri);
+  };
+  return (
+    <View style={[styles.photo, style]}>
+      {last && last !== uri ? <Image source={{ uri: last }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} /> : null}
+      {/* One that can't be read won't get better by waiting. */}
+      <Image key={uri} source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} onLoad={done} onError={() => onDrawn?.(uri)} testID="card-photo" />
+    </View>
+  );
+}
+
 function Road({ road, width, height }: { road: NonNullable<ReturnType<typeof routeShape>>; width: number; height: number }) {
   return (
     <Svg width={width} height={height}>
@@ -86,7 +105,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: paper.bg, padding: PAD },
   photos: { flexDirection: "row", gap: GAP },
   stack: { gap: GAP },
-  photo: { borderRadius: 10, backgroundColor: paper.dim },
+  photo: { borderRadius: 10, overflow: "hidden", backgroundColor: paper.dim },
   grow: { flex: 1 },
   title: { color: paper.ink, fontSize: 26, lineHeight: 31, fontFamily: fontFamily.serif, letterSpacing: -0.3, marginTop: 14 },
   titleAlone: { marginTop: 64 },
