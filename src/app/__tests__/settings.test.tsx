@@ -16,6 +16,7 @@ import { notifySummary } from "@/events/notifyPrefs";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useThemeStore } from "@/stores/themeStore";
 
+jest.mock("expo-notifications", () => ({ getPermissionsAsync: jest.fn() }));
 jest.mock("expo-alternate-app-icons", () => ({ supportsAlternateIcons: false }));
 
 const routes = {
@@ -37,7 +38,7 @@ async function open(href: Parameters<typeof router.push>[0]) {
 }
 
 function allow(granted: boolean) {
-  jest.spyOn(Notifications, "getPermissionsAsync").mockResolvedValue({ granted } as never);
+  jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({ granted } as never);
 }
 
 beforeEach(() => {
