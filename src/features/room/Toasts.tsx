@@ -1,10 +1,11 @@
-import { useEffect } from "react";
-import { Pressable, Text } from "react-native";
+import { useCallback, useEffect } from "react";
+import { Pressable, Text, View } from "react-native";
 import Animated, { Easing, FadeInUp, FadeOutUp, LinearTransition } from "react-native-reanimated";
 
 import { radius } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
-import { useUiStore } from "@/stores/uiStore";
+import { SwipeUpDismiss } from "@/features/room/SwipeUpDismiss";
+import { useUiStore, type ToastItem } from "@/stores/uiStore";
 import { makeStyles } from "@/theme";
 
 const TOAST_TTL_MS = 6_000;
@@ -34,13 +35,14 @@ export function Toasts({ topOffset }: { topOffset: number }) {
     return () => clearInterval(timer);
   }, [toasts.length, dismissToast]);
 
-  if (toasts.length === 0) return null;
   // Cap the stack so rapid event bursts can't cover the search pill / SOS
   // banner: newest three win, older ones are dropped (store keeps TTL).
   const visible = toasts.slice(-3);
   return (
-    <>
-      {visible.map((t, i) => (
+    // A plain column, so each toast sits below the last at any text size.
+    // Always mounted: removing it with the last toast would skip its exit.
+    <View style={[styles.stack, { top: topOffset }]} pointerEvents="box-none">
+      {visible.map((t) => (
         <Animated.View
           key={t.key}
           entering={TOAST_ENTER}
@@ -52,33 +54,39 @@ export function Toasts({ topOffset }: { topOffset: number }) {
           // dismiss button into one element and hide it from screen readers.
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
-          style={[styles.toast, t.severity === "warn" && styles.warn, { top: topOffset + i * 54 }]}
+          style={styles.slot}
         >
-          <Pressable
-            onPress={() => dismissToast(t.key)}
-            accessibilityRole="button"
-            accessibilityHint="Dismisses this notification"
-          >
-            <Text style={styles.title} numberOfLines={1}>
-              {t.title}
-            </Text>
-            {t.body ? (
-              <Text style={styles.body} numberOfLines={1}>
-                {t.body}
-              </Text>
-            ) : null}
-          </Pressable>
+          <Toast toast={t} />
         </Animated.View>
       ))}
-    </>
+    </View>
+  );
+}
+
+function Toast({ toast: t }: { toast: ToastItem }) {
+  const styles = useStyles();
+  const dismissToast = useUiStore((s) => s.dismissToast);
+  const dismiss = useCallback(() => dismissToast(t.key), [dismissToast, t.key]);
+  return (
+    <SwipeUpDismiss onDismiss={dismiss} style={[styles.toast, t.severity === "warn" && styles.warn]}>
+      <Pressable onPress={dismiss} accessibilityRole="button" accessibilityHint="Dismisses this notification">
+        <Text style={styles.title} numberOfLines={1}>
+          {t.title}
+        </Text>
+        {t.body ? (
+          <Text style={styles.body} numberOfLines={1}>
+            {t.body}
+          </Text>
+        ) : null}
+      </Pressable>
+    </SwipeUpDismiss>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
+  stack: { position: "absolute", left: 0, right: 0, alignItems: "center", gap: 6 },
+  slot: { maxWidth: "86%" },
   toast: {
-    position: "absolute",
-    alignSelf: "center",
-    maxWidth: "86%",
     backgroundColor: colors.scrim,
     borderColor: colors.border,
     borderWidth: 1,

@@ -1,6 +1,6 @@
 import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
-import { useNavigationContainerRef, useRouter, DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from "expo-router";
+import { useNavigationContainerRef, usePathname, useRouter, DarkTheme, DefaultTheme, ThemeProvider as NavThemeProvider } from "expo-router";
 import Stack from "expo-router/stack";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -11,7 +11,7 @@ import type { ErrorBoundaryProps } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Side-effect import: registers the headless background-location task at module
 // scope so the OS can run it when the app is backgrounded (required placement).
@@ -22,6 +22,7 @@ import { createHref } from "@/features/create/flows";
 
 import { LoadingView } from "@/components/ui";
 import { ConfirmSheet } from "@/features/room/ConfirmSheet";
+import { Toasts } from "@/features/room/Toasts";
 import { loadAppConfig } from "@/lib/appConfig";
 import { initMonitoring, registerNavigation, reportError, withMonitoring } from "@/lib/monitoring";
 import { supabaseConfigured } from "@/lib/supabaseClient";
@@ -88,6 +89,16 @@ function MissingConfig() {
       </Text>
     </View>
   );
+}
+
+/**
+ * "Reminder set", "New identity issued": said on whichever screen you land.
+ * The room's map places its own toasts under its banners.
+ */
+function AppToasts() {
+  const { top } = useSafeAreaInsets();
+  const onMap = /^\/room\/[^/]+$/.test(usePathname());
+  return onMap ? null : <Toasts topOffset={top + 8} />;
 }
 
 function AppRoot() {
@@ -234,6 +245,7 @@ function AppRoot() {
           here — requestConfirm() callers outside the room layout (home,
           settings) would otherwise await a sheet that never renders. */}
           <ConfirmSheet />
+          <AppToasts />
           {/* First interactive frame for Observe's startup TTI. */}
           <ObserveInteractiveMarker />
         </NavThemeProvider>
