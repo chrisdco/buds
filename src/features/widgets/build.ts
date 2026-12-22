@@ -79,6 +79,8 @@ export function buildLiveViews(args: {
   /** 0-1 per person (roadStep), from whoever keeps the distances. */
   progress: Record<string, number>;
   formatTime: (ms: number) => string;
+  /** Trip photos are on: offered once everyone is there. */
+  photos?: boolean;
 }): TripView[] | null {
   const { snap, strategy, insights, myUserId, nowMs, formatTime } = args;
   const me = snap.members[myUserId];
@@ -147,6 +149,7 @@ export function buildLiveViews(args: {
         }))
     : [];
 
+  const photosNext = args.photos === true && all && !alone && traveling;
   const live: TripView = {
     untilMs: nowMs + LIVE_FOR_MS,
     kind,
@@ -154,8 +157,8 @@ export function buildLiveViews(args: {
     headline,
     side,
     foot,
-    cta: kind === "close" ? "Check in" : "Open map",
-    url,
+    cta: kind === "close" ? "Check in" : photosNext ? "Add photos" : "Open map",
+    url: photosNext ? `buds://album/${snap.room.id}` : url,
     dots,
     pose: all ? "together" : there.length > 0 || going.some((m) => (args.progress[m.userId] ?? 0) > 0.05) ? "moving" : "waiting",
     pairTop: side ?? place,

@@ -24,6 +24,7 @@ import { LaunchScreen } from "@/components/LaunchScreen";
 import { LoadingView } from "@/components/ui";
 import { ConfirmSheet } from "@/features/room/ConfirmSheet";
 import { Toasts } from "@/features/room/Toasts";
+import { startMemoryWidget } from "@/features/widgets/memory";
 import { startWidgets } from "@/features/widgets/post";
 import { loadAppConfig } from "@/lib/appConfig";
 import { initMonitoring, registerNavigation, reportError, withMonitoring } from "@/lib/monitoring";
@@ -33,6 +34,7 @@ import { getPlannedTrips } from "@/lib/planned";
 import { setupNotifications } from "@/services/notifications";
 import { pushHref, registerForPush } from "@/services/push";
 import { useRecentsStore } from "@/stores/recentsStore";
+import { startPhotos } from "@/stores/photosStore";
 import { usePlacesStore } from "@/stores/placesStore";
 import { usePlannedStore } from "@/stores/plannedStore";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -146,6 +148,10 @@ function AppRoot() {
   // The home screen widgets follow the lists above between trips; the room
   // session feeds them during one.
   useEffect(() => startWidgets(), []);
+  useEffect(() => startMemoryWidget(), []);
+
+  // Trip photos still on their way up carry on from where they were.
+  useEffect(() => startPhotos(), []);
 
   // Root window color follows the theme, so keyboard and sheet transitions
   // never flash the other scheme behind the React tree.

@@ -15,6 +15,14 @@ export function normalizeCode(input: string): string {
     .slice(0, CODE_LENGTH);
 }
 
+/** A v4 uuid. For telling things apart, never as a secret. */
+export function randomUuid(): string {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === "x" ? r : (r & 3) | 8).toString(16);
+  });
+}
+
 export function randomId(): string {
   return Math.random().toString(36).slice(2, 10);
 }

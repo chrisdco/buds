@@ -21,6 +21,17 @@
     "android": {
       "package": "com.buds.app",
       "permissions": ["android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"],
+      // Trip photos come from the system picker and go back as new files:
+      // neither needs to see the gallery, so what the photo packages add to
+      // read it is taken out again (Play reviews apps that keep these).
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_MEDIA_LOCATION"
+      ],
       "softwareKeyboardLayoutMode": "resize",
       // Invite links open the app instead of the web page (Android App
       // Links). Verified against /.well-known/assetlinks.json on the invite
@@ -89,6 +100,21 @@
           "cameraPermission": "Buds uses the camera to scan room invite QR codes."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Buds adds the photos you pick to your trip's shared album.",
+          "cameraPermission": "Buds uses the camera to scan room invite QR codes."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Buds saves trip photos you choose to your phone.",
+          "granularPermissions": []
+        }
+      ],
       // Home screen widgets (docs/design.md "Widgets"). Name, size and
       // preview are native; the layouts themselves ship as updates. Trip and
       // Pair redraw hourly so an old trip can't linger.
@@ -141,6 +167,21 @@
                 "resizeMode": "horizontal",
                 "initialLayout": "./src/widgets/start.tsx",
                 "previewLayout": "buds_widget_preview_start"
+              }
+            },
+            {
+              "name": "Memory",
+              "displayName": "Trip photos",
+              "description": "A photo from one of your trips, a new one each day",
+              "ios": null,
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "minWidth": 110,
+                "minHeight": 110,
+                "initialLayout": "./src/widgets/memory.tsx",
+                "previewLayout": "buds_widget_preview_memory",
+                "updatePeriodMillis": 3600000
               }
             }
           ]

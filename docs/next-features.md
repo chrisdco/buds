@@ -378,7 +378,7 @@ Regroup at Shell, NH48 · Rohan: Need fuel
 - The `expo-widgets` config plugin isn't used: it's only for home-screen
   widgets, and it would add an iOS widget target.
 
-## Proposed: widgets, trip photos, hold to talk (22 Dec 2026)
+## Widgets, trip photos, hold to talk (approved and built 22 Dec 2026)
 
 Proposals, mocked in chat, nothing built. The user wants widgets and trip
 photos looked at first and hold to talk later.
@@ -422,6 +422,9 @@ sizes and picker previews need an APK; layouts after that ship as updates.
   20 photos a person, 100 a trip.
 - Also needed: remove your own, host removes any, report a photo, Delete my
   data, privacy policy and Play form (photos are now collected).
+- **Built (22 Dec 2026)**: migration 0023, `supabase/functions/photo-cleanup`,
+  `src/features/photos`, `/album/[id]`, `/card/[id]`, the Trip photos widget.
+  Off until the cleanup function is deployed (docs/releases.md).
 - **Recap card**: photos, route and distance as one picture made on the
   phone. No server, works without the album.
 

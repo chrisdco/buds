@@ -82,6 +82,9 @@ export const icons = {
   distance: { ios: "ruler.fill", android: "straighten", fallback: "↔" },
   shield: { ios: "lock.shield.fill", android: "shield", fallback: "◇" },
   source: { ios: "chevron.left.forwardslash.chevron.right", android: "code", fallback: "‹›" },
+  photos: { ios: "photo.on.rectangle", android: "photo_library", fallback: "▦" },
+  download: { ios: "arrow.down.to.line", android: "download", fallback: "↓" },
+  upload: { ios: "arrow.up", android: "arrow_upward", fallback: "↑" },
   link: { ios: "link", android: "link", fallback: "↗" },
 } as const;
 
