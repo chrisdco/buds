@@ -186,6 +186,7 @@ export type RpcError =
   | "not_allowed"
   | "too_many_stops"
   | "stale"
+  | "bad_token"
   | "no_next_stop"
   | "too_many_cars"
   | "bad_car"
