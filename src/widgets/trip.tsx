@@ -38,8 +38,11 @@ const Trip = createWidget<TripWidgetProps>(
     const showFoot = h >= 144;
     const showRoad = h >= 96;
     const HEAD = 46;
-    const ROAD = 28;
     const FOOT = 36;
+    // Nobody on the road: the Pair sits on it, if there's height to spare.
+    const spare = h - (PAD * 2 + HEAD + 28 + FOOT);
+    const pairH = v.dots.length === 0 && spare >= 52 ? Math.min(52, spare - 12) : 0;
+    const ROAD = 28 + (pairH > 0 ? pairH - 11 : 0);
     const used = PAD * 2 + HEAD + (showRoad ? ROAD : 0) + (showFoot ? FOOT : 0);
     const gaps = (showRoad ? 1 : 0) + (showFoot ? 1 : 0);
     const gap = gaps > 0 ? Math.max(0, Math.floor((h - used) / gaps)) : 0;
@@ -78,10 +81,17 @@ const Trip = createWidget<TripWidgetProps>(
         </Column>
         {showRoad ? <Row modifiers={[height(gap)]} /> : null}
         {showRoad ? (
-          <Box contentAlignment="centerStart" modifiers={[width(w), height(ROAD)]}>
-            <Box modifiers={[width(roadW), height(6), background(track), cornerRadius(3)]} />
+          <Box contentAlignment={pairH > 0 ? "bottomStart" : "centerStart"} modifiers={[width(w), height(ROAD)]}>
+            {pairH > 0 ? (
+              <Row modifiers={[padding(4, 0, 0, 16)]}>
+                <Image source={{ uri: `buds_widget_pair_${v.pose}` }} modifiers={[size(Math.floor((pairH * 140) / 64), pairH)]} />
+              </Row>
+            ) : null}
+            <Row modifiers={[padding(0, 0, 0, pairH > 0 ? 11 : 0)]}>
+              <Box modifiers={[width(roadW), height(6), background(track), cornerRadius(3)]} />
+            </Row>
             {lead > 0 ? <Box modifiers={[width(lead), height(6), background(trail), cornerRadius(3)]} /> : null}
-            <Row modifiers={[padding(w - FLAG, 0, 0, 0)]}>
+            <Row modifiers={[padding(w - FLAG, 0, 0, pairH > 0 ? 2 : 0)]}>
               <Box contentAlignment="center" modifiers={[size(FLAG, FLAG), background(cta), cornerRadius(FLAG / 2)]}>
                 <Image source={{ uri: "buds_widget_flag" }} tint={onCta} modifiers={[size(14, 14)]} />
               </Box>
