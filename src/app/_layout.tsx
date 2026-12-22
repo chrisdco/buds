@@ -24,6 +24,7 @@ import { LaunchScreen } from "@/components/LaunchScreen";
 import { LoadingView } from "@/components/ui";
 import { ConfirmSheet } from "@/features/room/ConfirmSheet";
 import { Toasts } from "@/features/room/Toasts";
+import { startWidgets } from "@/features/widgets/post";
 import { loadAppConfig } from "@/lib/appConfig";
 import { initMonitoring, registerNavigation, reportError, withMonitoring } from "@/lib/monitoring";
 import { supabaseConfigured } from "@/lib/supabaseClient";
@@ -141,6 +142,10 @@ function AppRoot() {
       require("../../assets/illustrations/location-search-light.png"),
     ]).catch(() => {});
   }, []);
+
+  // The home screen widgets follow the lists above between trips; the room
+  // session feeds them during one.
+  useEffect(() => startWidgets(), []);
 
   // Root window color follows the theme, so keyboard and sheet transitions
   // never flash the other scheme behind the React tree.

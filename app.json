@@ -89,6 +89,63 @@
           "cameraPermission": "Buds uses the camera to scan room invite QR codes."
         }
       ],
+      // Home screen widgets (docs/design.md "Widgets"). Name, size and
+      // preview are native; the layouts themselves ship as updates. Trip and
+      // Pair redraw hourly so an old trip can't linger.
+      "./plugins/with-widget-res",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "Trip",
+              "displayName": "Trip",
+              "description": "Everyone on the road, and when you'll arrive",
+              "ios": null,
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "minWidth": 250,
+                "minHeight": 96,
+                "initialLayout": "./src/widgets/trip.tsx",
+                "previewLayout": "buds_widget_preview_trip",
+                "updatePeriodMillis": 3600000
+              }
+            },
+            {
+              "name": "Pair",
+              "displayName": "The Pair",
+              "description": "Two little buds who go where you go",
+              "ios": null,
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "minWidth": 110,
+                "minHeight": 110,
+                "initialLayout": "./src/widgets/pair.tsx",
+                "previewLayout": "buds_widget_preview_pair",
+                "updatePeriodMillis": 3600000
+              }
+            },
+            {
+              "name": "Start",
+              "displayName": "Start a trip",
+              "description": "Meet up, convoy, share live or scan in one tap",
+              "ios": null,
+              "android": {
+                "targetCellWidth": 4,
+                "targetCellHeight": 1,
+                "minWidth": 250,
+                "minHeight": 48,
+                "resizeMode": "horizontal",
+                "initialLayout": "./src/widgets/start.tsx",
+                "previewLayout": "buds_widget_preview_start"
+              }
+            }
+          ]
+        }
+      ],
       ["expo-notifications", { "icon": "./assets/images/notification-icon.png", "color": "#000000" }],
       // Crash reporting (src/lib/monitoring.ts). Source map / mapping upload is
       // off (SENTRY_DISABLE_AUTO_UPLOAD in eas.json) until a Sentry auth token

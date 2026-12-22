@@ -425,3 +425,31 @@ Shared grammar, Buds brand. Learn the pattern, not the pixels.
 - **Explicitly not adopted:** member battery % (needs a presence/tick
   protocol change — P3), driving reports/crash/SOS-dispatch (out of scope),
   multi-Circle switcher (one active room; revisit with real demand).
+
+## Widgets (22 Dec 2026)
+
+Android home screen. Each answers one question; the look changes with the
+trip, the layout doesn't. Mockup: [widgets](refs/mockups/widgets.html).
+
+| Widget | Answers | Code |
+|---|---|---|
+| Trip, 4x2 | How's everyone doing? One road, a dot each, a flag | `src/widgets/trip.tsx` |
+| The Pair, 2x2 | Same, in a glance | `src/widgets/pair.tsx` |
+| Start a trip, 4x1 | How do I get going? Four taps | `src/widgets/start.tsx` |
+
+- **Words that stay true.** "You arrive 12:52", "Friday 6:00 PM". Never
+  "12 min" or "tomorrow": nothing redraws a widget while the phone sleeps.
+- **Never stale.** Views are a queue, each with an end time. After an hour
+  without news a trip turns into "Still on this trip?", then what's next.
+  Trip and Pair redraw hourly by themselves for this.
+- **Quiet.** Dots move in 5% steps, at most once a minute; arriving shows at
+  once. No timers of their own (`features/widgets/post.ts`).
+- **One color that matters.** Greys from the theme, the road in the accent,
+  people in their own hue. Black or white button, never a colored one.
+- **Fits what it gets.** Launchers give 4x2 anything from 96 to 220 dp: the
+  button row goes first, then the road.
+- Only bold and regular exist, at most 10 children per row, column or box,
+  explicit widths. `layouts.test.tsx` runs the compiled layouts in every
+  state and size; `WIDGET_PREVIEW=<file.html>` draws them as a page.
+- Pictures are vectors from `scripts/render-widget-art.mjs`. Names, sizes and
+  picker previews need a new APK; layouts ship as updates.
