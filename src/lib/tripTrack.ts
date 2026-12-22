@@ -8,7 +8,7 @@ import { haversineMeters } from "@/lib/geo";
 // so a long drive stays a few KB.
 
 const KEY = "buds.tripTracks";
-/** Tracks kept: as many as Trips lists. */
+/** Paths kept: the latest trips. Older ones stay in All trips without a map. */
 const MAX_TRACKS = 20;
 const MAX_POINTS = 400;
 const MIN_GAP_M = 40;

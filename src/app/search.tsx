@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
+import { Pair } from "@/components/Pair";
 import { PressScale } from "@/components/PressScale";
 import { IconTile, ListRow, NavHeader } from "@/components/layout";
 import { Button, Chip, ErrorText, Screen } from "@/components/ui";
@@ -397,9 +398,12 @@ export default function PlanTripScreen() {
         ))}
 
         {!searching && searched && results.length === 0 && !error && (
-          <Text style={[typeScale.rowSub, styles.caption]} testID="plan-search-empty">
-            No places found — try another name.
-          </Text>
+          <View style={styles.noMatch}>
+            <Pair pose="searching" size={40} />
+            <Text style={typeScale.rowSub} testID="plan-search-empty">
+              No places found — try another name.
+            </Text>
+          </View>
         )}
         <ErrorText>{error}</ErrorText>
         {error && !searching && (
@@ -549,6 +553,7 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: "center",
   },
   savedText: { color: colors.text, fontSize: 16, fontFamily: fontFamily.medium, flexShrink: 1 },
+  noMatch: { alignItems: "center", gap: space.sm + 4, paddingVertical: space.lg },
   caption: { marginTop: space.sm, marginBottom: space.sm },
   lead: { width: 52, alignItems: "center", gap: 2 },
   leadDist: {

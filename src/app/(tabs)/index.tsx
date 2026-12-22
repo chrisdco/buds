@@ -19,6 +19,7 @@ import { IdeaCarousel, PrivacyRow } from "@/features/home/HomeSections";
 import { InvitesCard } from "@/features/home/InvitesCard";
 import { ideaCreateParams, type TripIdea } from "@/features/home/tripIdeas";
 import { PresetCircles } from "@/features/trips/PresetCircles";
+import { TripIcon } from "@/features/trips/TripIcon";
 import { TabScrollView } from "@/features/nav/TabScrollView";
 import { clearActiveRoom, getActiveRoom, type ActiveRoomRef } from "@/lib/activeRoom";
 import { isTerminalJoinError, rejoinErrorMessage } from "@/lib/joinErrors";
@@ -28,6 +29,7 @@ import { roomsRpc } from "@/services/rpc/rooms";
 import { useBudsStore } from "@/stores/budsStore";
 import { usePlacesStore } from "@/stores/placesStore";
 import { usePlannedStore } from "@/stores/plannedStore";
+import { useRecentsStore } from "@/stores/recentsStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
 import { makeStyles, useColors } from "@/theme";
@@ -49,6 +51,8 @@ export default function HomeScreen() {
   const saved = usePlacesStore((s) => s.saved);
   const planned = usePlannedStore((s) => s.planned);
   const [activeRoom, setActiveRoom] = useState<ActiveRoomRef | null>(null);
+  // The room's saved trip knows its icon; the rejoin ref is just the code.
+  const activeTrip = useRecentsStore((s) => s.recents?.find((r) => r.id === activeRoom?.id));
   const [rejoinBusy, setRejoinBusy] = useState(false);
   const [rejoinError, setRejoinError] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(0);
@@ -59,6 +63,7 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       void getActiveRoom().then(setActiveRoom);
+      void useRecentsStore.getState().refresh();
       void usePlacesStore.getState().refresh();
       void usePlannedStore.getState().refresh();
       void useBudsStore.getState().refreshInvites();
@@ -218,13 +223,13 @@ export default function HomeScreen() {
             {activeRoom && (
               <ListRow
                 leading={
-                  <IconTile>
-                    {rejoinBusy ? (
+                  rejoinBusy ? (
+                    <IconTile>
                       <ActivityIndicator size="small" color={colors.text} />
-                    ) : (
-                      <AppSymbol name={icons.group} fallback={icons.group.fallback} size={20} tintColor={colors.text} />
-                    )}
-                  </IconTile>
+                    </IconTile>
+                  ) : (
+                    <TripIcon emoji={activeTrip?.emoji} mode={activeTrip?.mode} />
+                  )
                 }
                 title={activeRoom.name}
                 sub={`Rejoin · ${activeRoom.host ? "Host" : activeRoom.role === "traveler" ? "Traveler" : "Spectator"}`}

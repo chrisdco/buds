@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { clearActiveRoom } from "@/lib/activeRoom";
 import { expiryInfo } from "@/lib/expiry";
 import { haversineMeters } from "@/lib/geo";
+import { roomEmoji } from "@/lib/tripEmoji";
 import { Button, LoadingView } from "@/components/ui";
 import { colorForUser } from "@/constants/theme";
 import { DestinationMarkers } from "@/features/map/DestinationMarkers";
@@ -590,7 +591,7 @@ export default function RoomScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [event, isTraveler, myArrived, myEtaS, minute],
   );
-  useLegReminder(plan, minute * 60_000);
+  useLegReminder(room?.id, plan, minute * 60_000);
   const offerPause =
     event != null &&
     room != null &&
@@ -1009,7 +1010,7 @@ export default function RoomScreen() {
           <>
             {tripContext && <TripContext {...tripContext} />}
             <SheetHeader
-              title={room?.name ?? "…"}
+              title={room ? [roomEmoji(room.settings), room.name].filter(Boolean).join(" ") : "…"}
               status={status}
               meta={room ? meta : ""}
               progress={tripProgress && tripProgress.total > 1 ? tripProgress : null}

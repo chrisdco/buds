@@ -18,6 +18,7 @@ const UNITS_KEY = "buds.units";
 const NOTIFY_PREFS_KEY = "buds.notifyPrefs";
 const AVATAR_KEY = "buds.avatar";
 const FOCUS_SHOWS_ME_KEY = "buds.focusShowsMe";
+const SHOW_PAIR_KEY = "buds.showPair";
 
 export const ALL_NOTIFY_CATEGORIES: Exclude<NotifyCategory, "other">[] = [
   "arrivals",
@@ -39,6 +40,8 @@ interface SessionState {
   units: DistanceUnit;
   /** Route view Focus keeps your own route, drawn faintly (default on). */
   focusShowsMe: boolean;
+  /** The Pair, the two little buds on quiet screens (components/Pair; default on). */
+  showPair: boolean;
   /** Background OS notifications per alert category (foreground toasts always show). */
   notifyPrefs: Record<Exclude<NotifyCategory, "other">, boolean>;
   /**
@@ -56,6 +59,7 @@ interface SessionState {
   setPrimed: (key: "location" | "notifications" | "background") => void;
   setUnits: (units: DistanceUnit) => void;
   setFocusShowsMe: (on: boolean) => void;
+  setShowPair: (on: boolean) => void;
   setNotifyPref: (category: NotifyCategory, enabled: boolean) => void;
   /** Fresh anonymous identity, keeps name + prefs. */
   resetIdentity: () => Promise<void>;
@@ -81,6 +85,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   primedBackground: false,
   units: "km",
   focusShowsMe: true,
+  showPair: true,
   notifyPrefs: { arrivals: true, separation: true, detours: true, reconnections: true },
   avatar: null,
   ready: false,
@@ -91,7 +96,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     initPromise ??= (async () => {
       set({ error: null });
       try {
-      const [storedName, storedDevice, storedBg, primedLoc, primedNotif, primedBg, units, prefs, storedAvatar, focusMe] =
+      const [storedName, storedDevice, storedBg, primedLoc, primedNotif, primedBg, units, prefs, storedAvatar, focusMe, pairOn] =
         await Promise.all([
           AsyncStorage.getItem(NAME_KEY),
           AsyncStorage.getItem(DEVICE_KEY),
@@ -103,6 +108,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
           AsyncStorage.getItem(NOTIFY_PREFS_KEY),
           AsyncStorage.getItem(AVATAR_KEY),
           AsyncStorage.getItem(FOCUS_SHOWS_ME_KEY),
+          AsyncStorage.getItem(SHOW_PAIR_KEY),
         ]);
 
       let deviceId = storedDevice;
@@ -156,6 +162,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         primedBackground: primedBg === "1",
         units: units === "mi" ? "mi" : "km",
         focusShowsMe: focusMe !== "0",
+        showPair: pairOn !== "0",
         notifyPrefs,
         avatar,
         ready: true,
@@ -213,6 +220,11 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
     void AsyncStorage.setItem(FOCUS_SHOWS_ME_KEY, focusShowsMe ? "1" : "0");
   },
 
+  setShowPair: (showPair) => {
+    set({ showPair });
+    void AsyncStorage.setItem(SHOW_PAIR_KEY, showPair ? "1" : "0");
+  },
+
   setNotifyPref: (category, enabled) => {
     const notifyPrefs = { ...get().notifyPrefs, [category]: enabled };
     set({ notifyPrefs });
@@ -246,6 +258,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       UNITS_KEY,
       NOTIFY_PREFS_KEY,
       AVATAR_KEY,
+      SHOW_PAIR_KEY,
       ACTIVE_ROOM_KEY,
       RECENTS_KEY,
     ]);
@@ -262,6 +275,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       units: "km",
       notifyPrefs: { arrivals: true, separation: true, detours: true, reconnections: true },
       avatar: null,
+      showPair: true,
     });
     await AsyncStorage.setItem(DEVICE_KEY, get().deviceId);
   },

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 
 import { activeRefFrom, setActiveRoom } from "@/lib/activeRoom";
 import { parseCreateParams } from "@/lib/tripPresets";
+import { knownEmoji } from "@/lib/tripEmoji";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -51,6 +52,7 @@ export function useCreateForm(flow: CreateFlow) {
   const [limit, setLimit] = useState(raw.limit ? preset.limit : 10);
   // An explicit param wins (ideas, "go again"); otherwise the flow's default.
   const [hours, setHours] = useState<number | null>(raw.duration ? preset.durationHours : flow.defaultHours);
+  const [emoji, setEmoji] = useState<string | null>(() => knownEmoji(raw.emoji));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Double-submit guard: `busy` lags a render, a second tap would create two rooms.
@@ -77,7 +79,7 @@ export function useCreateForm(flow: CreateFlow) {
         mode: flow.mode,
         travelerLimit: limit,
         expiresAt,
-        settings,
+        settings: emoji ? { ...settings, emoji } : settings,
       });
       if (!result.ok) {
         setError(createErrorMessage(result.error));
@@ -124,6 +126,9 @@ export function useCreateForm(flow: CreateFlow) {
     displayName,
     name,
     setName: setCustomName,
+    mode: flow.mode,
+    emoji,
+    setEmoji,
     dest,
     setDest,
     limit,

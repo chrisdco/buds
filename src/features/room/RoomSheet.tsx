@@ -37,6 +37,9 @@ const FULL_RATIO = 0.88;
 // Apple designer params (expo-animation skill): sheet settle, no overshoot
 // past the detent list (targets are interior, so clamping would deaden it).
 const SPRING = { duration: 300, dampingRatio: 0.8, reduceMotion: ReduceMotion.System } as const;
+// Bounce belongs to a throw: a tap or the app moving the sheet has no
+// momentum, so those settle without overshoot.
+const GLIDE = { duration: 300, dampingRatio: 1, reduceMotion: ReduceMotion.System } as const;
 
 // Apple's exponential-decay projection (expo-animation skill recipe):
 // where the finger would come to rest if it kept decelerating. A fast
@@ -129,7 +132,7 @@ export function RoomSheet({
     const to = topOf(detent);
     if (Math.abs(targetY.get() - to) < 0.5) return;
     targetY.set(to);
-    translateY.set(withSpring(to, SPRING));
+    translateY.set(withSpring(to, GLIDE));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detent, H, peekH]);
 

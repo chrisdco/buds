@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { ArrivalCard } from "@/features/room/ArrivalCard";
 import type { ArrivalMoment } from "@/features/room/arrival";
@@ -24,6 +25,7 @@ describe("ArrivalCard", () => {
         wrapUp={{ label: "Invite", onPress }}
         onDismiss={jest.fn()}
       />,
+      { wrapper: GestureHandlerRootView },
     );
     expect(screen.getByTestId("arrival-card-self")).toBeTruthy();
     expect(screen.getByText("You've arrived")).toBeTruthy();
@@ -33,13 +35,19 @@ describe("ArrivalCard", () => {
   });
 
   it("group traveler: placement line, no wrap-up button", async () => {
-    await render(<ArrivalCard moment={group} viewer="traveler" top={0} wrapUp={null} onDismiss={jest.fn()} />);
+    await render(
+      <ArrivalCard moment={group} viewer="traveler" top={0} wrapUp={null} onDismiss={jest.fn()} />,
+      { wrapper: GestureHandlerRootView },
+    );
     expect(screen.getByText("2nd of 3 · 1 still on the way")).toBeTruthy();
     expect(screen.queryByTestId("arrival-wrap-up")).toBeNull();
   });
 
   it("everyone's here, for a watcher", async () => {
-    await render(<ArrivalCard moment={all} viewer="watcher" top={0} wrapUp={null} onDismiss={jest.fn()} />);
+    await render(
+      <ArrivalCard moment={all} viewer="watcher" top={0} wrapUp={null} onDismiss={jest.fn()} />,
+      { wrapper: GestureHandlerRootView },
+    );
     expect(screen.getByTestId("arrival-card-all")).toBeTruthy();
     expect(screen.getByText("Everyone's here")).toBeTruthy();
     expect(screen.getByText("The host can end the trip.")).toBeTruthy();
@@ -51,12 +59,16 @@ describe("ArrivalCard", () => {
     const before = (Haptics.notificationAsync as jest.Mock).mock.calls.length;
     const { unmount } = await render(
       <ArrivalCard moment={moment} viewer="host" top={0} wrapUp={null} onDismiss={onDismiss} />,
+      { wrapper: GestureHandlerRootView },
     );
     await fireEvent.press(screen.getByTestId("arrival-dismiss"));
     expect(onDismiss).toHaveBeenCalledTimes(1);
     await unmount();
     // Remount (back from settings): no second tick.
-    await render(<ArrivalCard moment={moment} viewer="host" top={0} wrapUp={null} onDismiss={onDismiss} />);
+    await render(
+      <ArrivalCard moment={moment} viewer="host" top={0} wrapUp={null} onDismiss={onDismiss} />,
+      { wrapper: GestureHandlerRootView },
+    );
     expect((Haptics.notificationAsync as jest.Mock).mock.calls.length - before).toBe(1);
   });
 });

@@ -89,6 +89,7 @@
   "jest": {
     "preset": "jest-expo",
     "setupFiles": [
+      "react-native-gesture-handler/jestSetup",
       "<rootDir>/jest.setup.js"
     ]
   }
