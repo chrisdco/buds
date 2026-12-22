@@ -95,14 +95,29 @@ const GOALS: Record<PairPose, [Goal, Goal]> = {
   searching: [{ x: -0.54 }, { x: 0.54 }],
   together: [{ x: -TOUCHING, happy: 1 }, { x: TOUCHING, happy: 1 }],
   arrived: [{ x: 0, happy: 1, pin: 1 }, { x: 0, size: 0 }],
-  over: [{ x: -TOUCHING, rot: 7, lid: 1 }, { x: TOUCHING, rot: -9, lid: 1 }],
+  over: [{ x: -0.52, rot: 7, lid: 1 }, { x: 0.52, rot: -9, lid: 1 }],
 };
 
 const to = (v: number, ms: number, easing: WithTimingConfig["easing"] = OUT) => withTiming(v, { duration: ms, easing });
 const CHANNELS = Object.keys(REST) as Channel[];
 
-function settle(b: Bud, goal: Goal, still: boolean): void {
+/**
+ * What `play` animates itself, [blue, teal]. `settle` leaves these alone: a
+ * delayed animation lets the one before it run on through the delay, so
+ * settling them first would give the ending away.
+ */
+const PLAYED: Record<PairPose, [Channel[], Channel[]]> = {
+  waiting: [["gx"], ["gx"]],
+  moving: [["y", "sy"], ["y", "sy"]],
+  searching: [["gx", "rot"], ["gx", "rot"]],
+  together: [["x", "happy", "y", "sy"], ["x", "happy", "y", "sy"]],
+  arrived: [["x", "y", "sy", "pin", "happy"], ["x", "size"]],
+  over: [["lid", "sy"], ["lid", "sy"]],
+};
+
+function settle(b: Bud, goal: Goal, still: boolean, played: Channel[]): void {
   for (const c of CHANNELS) {
+    if (!still && played.includes(c)) continue;
     const v = goal[c] ?? REST[c];
     if (still) b[c].set(v);
     else if (c === "x" || c === "rot") b[c].set(withSpring(v, { duration: 420, dampingRatio: 0.7 }));
@@ -230,8 +245,9 @@ function Buds({ pose, size, onPress }: { pose: PairPose; size: number; onPress?:
   // The buds are stable sets of shared values: only the pose drives this.
   useEffect(() => {
     const [ga, gb] = GOALS[pose];
-    settle(a, ga, still);
-    settle(b, gb, still);
+    const [pa, pb] = PLAYED[pose];
+    settle(a, ga, still, pa);
+    settle(b, gb, still, pb);
     if (still) return;
     play(pose, a, b);
     if (pose !== "waiting" && pose !== "searching" && pose !== "together") return;
@@ -297,7 +313,7 @@ function BudView({ bud, d, unit, color }: { bud: Bud; d: number; unit: number; c
     borderBottomRightRadius: (d / 2) * (1 - bud.pin.get() * 0.9),
   }));
   const face = useAnimatedStyle(() => ({
-    transform: [{ translateX: bud.gx.get() * d * 0.13 }, { translateY: bud.gy.get() * d * 0.1 }],
+    transform: [{ translateX: bud.gx.get() * d * 0.1 }, { translateY: bud.gy.get() * d * 0.1 }],
   }));
   const e = d * 0.17;
   const dot = useAnimatedStyle(() => ({
