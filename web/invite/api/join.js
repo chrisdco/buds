@@ -10,10 +10,7 @@
 // Without it, "Get Buds" goes to the newest preview APK.
 
 const PREVIEW_URL = "https://dswnnnzejegixtzlfpwn.supabase.co/functions/v1/invite-preview";
-// Newest preview build's install page. Update after each new APK (docs/releases.md).
-const APK_URL =
-  process.env.BUDS_APK_URL ||
-  "https://expo.dev/accounts/chrisdcosta/projects/buds/builds/20d16b90-b411-4325-8930-c24c018f601a";
+const APK_URL = require("../lib/apk");
 const PACKAGE = "com.buds.app";
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
 
