@@ -1,14 +1,31 @@
-# Buds
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/wordmark-dark.svg">
+    <img src="docs/media/wordmark-light.svg" width="200" alt="Buds">
+  </picture>
+</h1>
 
-Live maps for small groups. Create a room, share the 6-character code, and see
-your buds move on a shared map in real time — converge on a destination, follow
-a leader, or keep a convoy in formation.
+<p align="center">
+  See your group on one map until everyone arrives.<br>
+  <a href="https://buds-join.vercel.app">Website</a> ·
+  <a href="docs/design.md">Design</a> ·
+  <a href="docs/refs/mockups">Mockups</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a>
+</p>
+
+<p align="center">
+  <img src="docs/media/screens.webp" alt="Four Buds screens: a wedding-day trip with everyone on the map, Home, an invite with a QR code, and a finished trip's recap">
+</p>
+
+Live maps for small groups. Create a room, share the link or its 6-character
+code, and see your buds move on a shared map in real time: meet up at one
+place, drive as a convoy, or stay together. No accounts.
 
 Built for ~2–10 people per room on an entirely free stack:
 
 | Piece | Tech | Cost |
 |---|---|---|
-| App | Expo SDK 57 / React Native 0.86 (dev builds, not Expo Go) | free |
+| App | Expo SDK 58 / React Native 0.88 (dev builds, not Expo Go) | free |
 | Map | MapLibre React Native + [OpenFreeMap](https://openfreemap.org) tiles | free, no API key |
 | Realtime + DB + auth | Supabase free tier (Broadcast/Presence + Postgres + anonymous auth) | free |
 | Routing (M2+) | OpenRouteService free key → OSRM demo → straight-line fallback | free |

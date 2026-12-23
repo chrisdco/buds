@@ -1,5 +1,6 @@
 import { AppState } from "react-native";
 
+import { resetTalk } from "@/features/talk/inbound";
 import { recordRoomVisit } from "@/lib/activeRoom";
 import { serverNowMs, setServerNowMs } from "@/lib/time";
 import { roomsRpc } from "@/services/rpc/rooms";
@@ -177,5 +178,6 @@ export async function disconnectRoomChannel(): Promise<void> {
   useRouteStore.getState().reset();
   useUiStore.getState().reset();
   useWatchStore.getState().reset();
+  resetTalk();
   if (t) await t.close();
 }

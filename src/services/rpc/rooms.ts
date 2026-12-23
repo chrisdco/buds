@@ -11,6 +11,7 @@ import type {
   RoomSettings,
   RpcResult,
   SnapshotPayload,
+  TripAlbumPayload,
 } from "@/types/contracts";
 import type { Database, Json } from "@/types/supabase";
 
@@ -30,6 +31,8 @@ interface RpcResults {
   add_bud: { bud: BudRef };
   list_buds: { buds: BudRef[] };
   my_invites: { invites: RoomInvite[] };
+  trip_album: TripAlbumPayload;
+  add_trip_photo: { ready: boolean };
 }
 
 /**
@@ -126,6 +129,34 @@ export const roomsRpc = {
 
   dismissInvite(inviteId: string) {
     return call("dismiss_invite", { p_invite_id: inviteId });
+  },
+
+  /** Trip photos (0023). */
+  tripAlbum(roomId: string) {
+    return call("trip_album", { p_room_id: roomId });
+  },
+
+  /** Takes a place for a photo; asking again with the same id is the same request. */
+  addTripPhoto(roomId: string, id: string, w: number, h: number) {
+    return call("add_trip_photo", { p_room_id: roomId, p_id: id, p_w: w, p_h: h });
+  },
+
+  /** Both files are up: everyone sees it. */
+  finishTripPhoto(id: string) {
+    return call("finish_trip_photo", { p_id: id });
+  },
+
+  removeTripPhoto(id: string) {
+    return call("remove_trip_photo", { p_id: id });
+  },
+
+  reportTripPhoto(id: string) {
+    return call("report_trip_photo", { p_id: id });
+  },
+
+  /** This phone's push address (services/push.ts). */
+  savePushToken(token: string) {
+    return call("save_push_token", { p_token: token });
   },
 
   deleteMyData() {

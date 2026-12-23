@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, Share, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { GroupedCard, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
 import { Pair } from "@/components/Pair";
@@ -10,6 +10,7 @@ import { Button, ErrorText, Screen } from "@/components/ui";
 import { colorForUser, space } from "@/constants/theme";
 
 import { createHref } from "@/features/create/flows";
+import { TripPhotos } from "@/features/photos/TripPhotos";
 import { RecapMap } from "@/features/trips/RecapMap";
 import { StatTiles } from "@/features/trips/StatTiles";
 import { TripIcon } from "@/features/trips/TripIcon";
@@ -17,7 +18,7 @@ import { useRejoin } from "@/features/trips/useRejoin";
 import { formatDistanceM } from "@/lib/geo";
 import { formatDurationS } from "@/lib/time";
 import { goAgainParams, shortDate } from "@/lib/tripHistory";
-import { arrivalLabel, arrivalOrder, recapShareText, recapStats } from "@/lib/tripRecap";
+import { arrivalLabel, arrivalOrder, recapStats } from "@/lib/tripRecap";
 import { getTrack, type TripTrack } from "@/lib/tripTrack";
 import { MODE_OPTIONS } from "@/modes/modeOptions";
 import { useRecentsStore } from "@/stores/recentsStore";
@@ -80,9 +81,6 @@ export default function TripDetailScreen() {
     stats.people > 1 ? { key: "people", value: stats.people, label: "People" } : null,
   ] as (Tile | null)[]).filter((t): t is Tile => t != null);
   const myArrival = myUserId ? arrivalLabel(trip.arrivals?.[myUserId], trip.startedAtMs) : null;
-  const shareRecap = () => {
-    void Share.share({ message: recapShareText(trip, stats, units) }).catch(() => {});
-  };
 
   const remove = () => {
     void useRecentsStore.getState().remove(trip.id);
@@ -119,10 +117,11 @@ export default function TripDetailScreen() {
           </View>
         ) : null}
         <View style={styles.share}>
-          <Button label="Share recap" variant="ghost" testID="trip-share-recap" onPress={shareRecap} />
+          <Button label="Share recap" variant="ghost" testID="trip-share-recap" onPress={() => router.push({ pathname: "/card/[id]", params: { id } })} />
         </View>
+        <TripPhotos roomId={id} endedAtMs={trip.endedAtMs} />
 
-        <GroupedCard>
+        <GroupedCard style={styles.facts}>
           {trip.destLabel ? <ListRow icon={icons.pin} title={trip.destLabel} sub="Destination" divider /> : null}
           <ListRow icon={icons.code} title="Room code" value={trip.code} divider />
           <ListRow
@@ -191,11 +190,12 @@ const useStyles = makeStyles(() => ({
   ended: { flexDirection: "row", alignItems: "center", gap: space.md, marginVertical: space.md },
   endedText: { flex: 1, gap: space.xs },
   tiles: { marginTop: space.sm },
-  share: { marginTop: space.sm, marginBottom: space.md },
+  share: { marginTop: space.sm },
   title: { marginTop: space.xs },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.sm },
   centerSub: { textAlign: "center" },
   removeCard: { marginTop: space.lg },
+  facts: { marginTop: space.md },
   actions: { flexDirection: "row", gap: space.sm },
   action: { flex: 1 },
 }));

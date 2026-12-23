@@ -47,3 +47,7 @@ enabled = false
 # Public: the web invite page calls it without a session or key.
 [functions.invite-preview]
 verify_jwt = false
+
+# The database calls it with a one-time id (migration 0022).
+[functions.push]
+verify_jwt = false

@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.buds.app",
+      "sha256_cert_fingerprints": [
+        "2C:5B:AD:8B:30:C7:8F:84:9F:24:28:5A:29:3A:B5:EE:25:CE:E5:62:23:2C:82:93:A7:F8:45:22:08:B6:8D:CC"
+      ]
+    }
+  }
+]

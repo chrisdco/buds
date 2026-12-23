@@ -19,6 +19,14 @@ export type AppConfig = {
     /** Phase 1 lenses: chips, tiers by lens, lens camera (route-view 10). */
     lenses: boolean;
   };
+  photos: {
+    /** Trip photos: only once the server can clean up after itself (0023). */
+    on: boolean;
+  };
+  talk: {
+    /** Hold to talk. Here so it can be turned off for everyone at once. */
+    on: boolean;
+  };
 };
 
 const CACHE_KEY = "app_config_v1";
@@ -36,6 +44,8 @@ export function parseAppConfig(raw: unknown): AppConfig {
   return {
     routing: { proxy: bool(section(raw, "routing").proxy, true) },
     routeView: { lenses: bool(section(raw, "routeView").lenses, true) },
+    photos: { on: typeof section(raw, "photos").url === "string" },
+    talk: { on: bool(section(raw, "talk").on, true) },
   };
 }
 

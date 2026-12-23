@@ -56,6 +56,9 @@ export const icons = {
   flag: { ios: "flag.fill", android: "flag", fallback: "⚑︎" },
   warning: { ios: "exclamationmark.triangle.fill", android: "warning", fallback: "⚠︎" },
   chevron: { ios: "chevron.right", android: "chevron_right", fallback: "›" },
+  mic: { ios: "mic.fill", android: "mic", fallback: "●" },
+  play: { ios: "play.fill", android: "play_arrow", fallback: "▶" },
+  stop: { ios: "stop.fill", android: "stop", fallback: "■" },
   close: { ios: "xmark", android: "close", fallback: "×" },
   plus: { ios: "plus", android: "add", fallback: "+" },
   minus: { ios: "minus", android: "remove", fallback: "−" },
@@ -82,6 +85,9 @@ export const icons = {
   distance: { ios: "ruler.fill", android: "straighten", fallback: "↔" },
   shield: { ios: "lock.shield.fill", android: "shield", fallback: "◇" },
   source: { ios: "chevron.left.forwardslash.chevron.right", android: "code", fallback: "‹›" },
+  photos: { ios: "photo.on.rectangle", android: "photo_library", fallback: "▦" },
+  download: { ios: "arrow.down.to.line", android: "download", fallback: "↓" },
+  upload: { ios: "arrow.up", android: "arrow_upward", fallback: "↑" },
   link: { ios: "link", android: "link", fallback: "↗" },
 } as const;
 

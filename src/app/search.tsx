@@ -16,14 +16,14 @@ import { formatDistanceM } from "@/lib/geo";
 import { recentsWithDistance } from "@/lib/placeCategories";
 import { destCreateParams } from "@/lib/tripPresets";
 import { createHref } from "@/features/create/flows";
-import { planTimeError, whenLabel } from "@/lib/planned";
+import { MAX_PLANNED, planTimeError, whenLabel } from "@/lib/planned";
 import { WhenPicker } from "@/features/planned/WhenPicker";
 import type { PlaceRef } from "@/lib/places";
 import { searchPlaces, isAbortError, type PlaceResult } from "@/services/places/search";
 import { usePlacesStore } from "@/stores/placesStore";
 import { usePlannedStore } from "@/stores/plannedStore";
 import { useSessionStore } from "@/stores/sessionStore";
-import { useUiStore } from "@/stores/uiStore";
+import { showNotice, useUiStore } from "@/stores/uiStore";
 import { makeStyles, useColors, useTypeScale } from "@/theme";
 
 const MIN_QUERY = 3;
@@ -41,7 +41,11 @@ export default function PlanTripScreen() {
   const router = useRouter();
   const rawParams = useLocalSearchParams();
   const whenParam = Array.isArray(rawParams.when) ? rawParams.when[0] : rawParams.when;
-  const [query, setQuery] = useState("");
+  // ?q= (a place shared from a maps app): start with that search.
+  const [query, setQuery] = useState(() => {
+    const q = Array.isArray(rawParams.q) ? rawParams.q[0] : rawParams.q;
+    return (q ?? "").slice(0, 80);
+  });
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -170,6 +174,12 @@ export default function PlanTripScreen() {
         return;
       }
       void (async () => {
+        // Saving one more would quietly push out an older plan.
+        await usePlannedStore.getState().refresh();
+        if ((usePlannedStore.getState().planned?.length ?? 0) >= MAX_PLANNED) {
+          await showNotice(`You have ${MAX_PLANNED} trips planned`, "Cancel one on the Trips tab to plan another.");
+          return;
+        }
         const trip = await usePlannedStore.getState().plan(
           { name: place.name, address: place.address, lat: place.lat, lng: place.lng },
           atMs,
@@ -210,12 +220,20 @@ export default function PlanTripScreen() {
     setError(null);
   };
 
+  // Saving a place isn't a trip: no time to pick, no room to start.
+  const planning = !pickOnly && !saveOnly;
+  const title = pickOnly
+    ? pickTitle || "Choose a place"
+    : saveOnly
+      ? `Save ${saveOnly === "home" ? "Home" : "Work"}`
+      : "Plan your trip";
+
   return (
     <Screen>
-      <NavHeader title={pickOnly ? (pickTitle || "Choose a place") : "Plan your trip"} />
+      <NavHeader title={title} />
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Uber "Pick-up now ▾": one chip that opens the time choices. */}
-        {!pickOnly && <View style={styles.whenRow}>
+        {planning && <View style={styles.whenRow}>
           <PressScale
             style={styles.whenChip}
             accessibilityRole="button"
@@ -428,7 +446,7 @@ export default function PlanTripScreen() {
             setRetryNonce((n) => n + 1);
           }}
         />
-        {!pickOnly && <ListRow
+        {planning && <ListRow
           leading={<IconTile icon={icons.pin} round />}
           title="Set location on map"
           sub="Starts a room — then long-press the map"

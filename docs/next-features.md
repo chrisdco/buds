@@ -49,8 +49,9 @@ grouped by what the room should do about each:
 | Me | Low battery · Bad network | Know: explains silence before it worries anyone |
 
 Running late carries minutes because "how late?" is always the next
-question. Low battery can set itself (battery under 15%), but that needs
-`expo-battery`, which is native, so it waits for an APK and starts off.
+question. Low battery can set itself (built, 0.3.0: `features/room/lowBattery.ts`):
+below 15% and not charging, off until you say yes the first time it asks,
+and taken down again on a charger.
 
 ### Fitting it in a small space
 
@@ -91,7 +92,7 @@ question. Low battery can set itself (battery under 15%), but that needs
   status owner. An older build drops them as unknown, which is harmless.
 - One active status per person; a new one replaces the old.
 
-**Ships:** migration + OTA. Auto low-battery waits for an APK.
+**Ships:** migration + OTA. Auto low-battery is in the 0.3.0 APK.
 
 ---
 
@@ -317,7 +318,7 @@ trip tool, not a tracker, even across a weekend.
 
 ---
 
-## 5. Ongoing notification (design; build later)
+## 5. Ongoing notification
 
 While a trip is running and the app is in the background, the
 notification shade should answer "where is everyone?" without opening
@@ -357,21 +358,90 @@ Regroup at Shell, NH48 · Rohan: Need fuel
 - **Updates:** only when something visible changes (an ETA minute, an
   arrival, a status), at most every 15 s. No JS work each second.
 
-### Why it waits for the APK
+### As built (0.3.0)
 
-- **Custom layouts arrived in SDK 58.** Incline's layout uses
-  `expo-widgets` custom notifications, which only exist from SDK 58; on
-  SDK 57, `expo-widgets` does home-screen widgets only. Buds is on 57.
-- **One notification, not two.** When sharing in the background, Android
-  already shows the location service's notification. This should replace
-  its content rather than add a second one, and that needs native code
-  too.
+- **Files:** `features/notice/build.ts` makes the text,
+  `widgets/trip-notification.tsx` lays it out, `features/notice/tripNotice.ts`
+  posts it, and the room session drives it.
+- **One notification, not two.** `patches/expo-widgets` adds the id
+  `"service"`: it renders into the notification the location service already
+  shows, in the service's own channel. It never posts while the service isn't
+  running, so nothing can be left behind.
+- **Where it differs from the design above:**
+  - The action is **Pause sharing / Resume sharing** instead of Stop. It can
+    be undone, so it needs no confirmation in the app.
+  - There's no **Open** button: tapping the notification opens the room.
+  - While a regroup stop is set, the header and times are for the stop.
+- **Needs the app process.** The location service keeps it alive. After a
+  cold background restart the plain text shows until Buds is opened.
+- **Android only**, and not in an APK older than 0.3.0.
+- The `expo-widgets` config plugin isn't used: it's only for home-screen
+  widgets, and it would add an iOS widget target.
 
-So the plan is to build it in the APK batch that upgrades to SDK 58,
-copying Incline's layout and its native "action works with the app
-closed" pattern. The same batch can add a home-screen "Active trip"
-widget (SDK 57 supports widgets, but it fits better together).
+## Widgets, trip photos, hold to talk (approved and built 22 Dec 2026)
 
-A stopgap is possible as an OTA: a sticky `expo-notifications`
-notification with the same text. It would sit next to the
-location-service notification as a second one, so it isn't recommended.
+Proposals, mocked in chat, nothing built. The user wants widgets and trip
+photos looked at first and hold to talk later.
+
+### Widgets (Android)
+
+`expo-widgets` is already in the app for the trip notification. New names,
+sizes and picker previews need an APK; layouts after that ship as updates.
+
+| Widget | Size | Shows |
+|---|---|---|
+| Trip | 4x2 | The road: everyone's dot between start and flag. Next trip, or "Where to next?", when there's none on |
+| Pair | 2x2 | The Pair's pose follows the trip, with the count in words |
+| Start | 4x1 | Meet up, Convoy, Share live, Scan |
+| Memory | 2x2 | One photo from a past trip. Comes with trip photos |
+
+- Widgets can't run code by themselves. The room session posts, like the
+  trip notification: only on a visible change, at most once a minute.
+- Arrival **times**, not "12 min": a time stays true if the phone stops
+  Buds and the widget can't redraw. For the same reason, weekdays, never
+  "tomorrow".
+- The Pair is one picture per pose. Widgets don't animate it.
+- Only bold and regular of the system font. No serif, no Inter.
+- `openURL` (58.0.33) opens a screen from a tap, so Incline's `open:` patch
+  isn't needed. Its picker previews and midnight refresh are.
+- Reuse `features/notice/build.ts` for the words, as pure data with tests.
+
+### Trip photos
+
+- **Temporary.** A private album per trip, deleted 7 days after it ends.
+  Small copies stay on each phone, so the recap keeps its pictures.
+- System photo picker (no gallery permission). The phone shrinks each photo
+  to 1600 px plus a 400 px thumbnail and drops the location data.
+- Private Supabase bucket. `is_room_member` only covers people still in the
+  room, so reading needs a "was on this trip" check. Kicked: no access.
+- Files must be deleted through the Storage API, not SQL (SQL leaves the
+  file behind), so the hourly job calls an edge function.
+- Free plan: 1 GB stored, 5 GB downloaded a month, no server resizing. At an
+  assumed 325 KB a photo and 40 photos among 5 people: 13 MB stored, about
+  52 MB downloaded. Room for about 75 albums at once and 95 a month. Limits:
+  20 photos a person, 100 a trip.
+- Also needed: remove your own, host removes any, report a photo, Delete my
+  data, privacy policy and Play form (photos are now collected).
+- **Built (22 Dec 2026)**: migration 0023, `supabase/functions/photo-cleanup`,
+  `src/features/photos`, `/album/[id]`, `/card/[id]`, the Trip photos widget.
+- **Live since 23 Dec 2026**, tested there end to end: private to the trip,
+  size and type limits, taking a photo back, expiry, and the files really
+  going. One limit: someone who already downloaded a photo can fetch it again
+  for a while after it's taken back, from Supabase's CDN and only with the
+  same sign-in. Nobody new can.
+- **Recap card**: photos, route and distance as one picture made on the
+  phone. No server, works without the album.
+
+### Hold to talk
+
+- **Built (22 Dec 2026)**: `src/features/talk`. Off for everyone with
+  `app_config` row `talk` = `{"on": false}`. The unknowns below still need
+  two phones.
+- Record while held (up to 15 s), then send the clip over the room channel.
+  At 24 kbps, 15 s is about 60 KB as text, under the 256 KB message limit.
+  No storage and no new server.
+- Not live: it arrives a second or two after you let go. Live audio needs a
+  media server and keeps the microphone and radio on.
+- Unknown until tried on phones: playing with the screen off, talking over
+  music, Bluetooth car audio, and dropped clips on weak signal (channel
+  messages aren't sent again).

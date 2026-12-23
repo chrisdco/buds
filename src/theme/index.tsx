@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { StyleSheet, useColorScheme } from "react-native";
+import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from "react-native";
 
 import { cardTints, palettes, type CardTint, type Palette, type Scheme } from "@/constants/theme";
 import { typeScales, type TypeScale } from "@/constants/typography";
@@ -33,7 +33,8 @@ export function useCardTints(): Record<CardTint, string> {
   return cardTints[useScheme()];
 }
 
-type NamedStyles<T> = { [P in keyof T]: StyleSheet.NamedStyles<T>[P] };
+// RN 0.88 dropped StyleSheet.NamedStyles; this is the same shape.
+type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
 
 /**
  * `const useStyles = makeStyles((c, ts) => ({ ... }))`, then

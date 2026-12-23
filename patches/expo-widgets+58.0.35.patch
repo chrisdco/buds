@@ -1,0 +1,147 @@
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
+index edabde8..6b25336 100644
+--- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetsPeekWidget.kt
+@@ -25,7 +25,9 @@ internal class ExpoWidgetsPeekWidget(
+     val layout = WidgetsLayoutRegistry.layout(appContext, widgetName)
+       ?: return createErrorRoot("No layout found for $widgetName")
+     val props = WidgetsLayoutRegistry.props(appContext, widgetName)
+-    val environment = getWidgetEnvironment(appContext)
++    // Buds patch: the layout gets its size in dp, so it can fit what it's given.
++    val environment = getWidgetEnvironment(appContext) +
++      mapOf("width" to size.width.value.toDouble(), "height" to size.height.value.toDouble())
+     val node = evaluateLayout(appContext, layout, props, environment)
+ 
+     return node.toPeekRoot(appContext, InteractionSource.Widget(widgetName), size)
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt
+index 82cabea..29bf37d 100644
+--- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationBuilder.kt
+@@ -30,7 +30,10 @@ internal object CustomNotificationBuilder {
+     views: PeekNotificationViews
+   ): Notification {
+     val options = state.options
+-    val channelId = resolveChannelId(context, options.channelId)
++    // Buds patch: stay in the service's own channel, so one system setting covers it.
++    val channelId = (if (state.isService) CustomNotificationState.findService(context) else null)
++      ?.let { NotificationCompat.getChannelId(it.notification) }
++      ?: resolveChannelId(context, options.channelId)
+     val builder = NotificationCompat.Builder(context, channelId)
+       .setSmallIcon(resolveSmallIcon(context, options.smallIcon))
+       .setPeekContent(views, decorated = true, ongoing = options.ongoing)
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationState.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationState.kt
+index f289f44..f98ff06 100644
+--- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationState.kt
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotificationState.kt
+@@ -17,6 +17,11 @@ internal data class CustomNotificationState(
+ ) {
+   val tag: String get() = tag(name, id)
+ 
++  // Buds patch: the id "service" renders into the notification that the app's
++  // running foreground service already shows, so there's one notification
++  // rather than two. (Buds has a single service: location sharing.)
++  val isService: Boolean get() = isService(id)
++
+   fun toExtras(): Bundle = Bundle().apply {
+     putString(EXTRA_NAME, name)
+     putString(EXTRA_ID, id)
+@@ -26,6 +31,7 @@ internal data class CustomNotificationState(
+ 
+   companion object {
+     private const val TAG_PREFIX = "expo_widgets_notification:"
++    private const val SERVICE_ID = "service"
+     private const val EXTRA_NAME = "expo.modules.widgets.notification.NAME"
+     private const val EXTRA_ID = "expo.modules.widgets.notification.ID"
+     private const val EXTRA_PROPS = "expo.modules.widgets.notification.PROPS"
+@@ -33,6 +39,14 @@ internal data class CustomNotificationState(
+ 
+     fun tag(name: String, id: String): String = "$TAG_PREFIX${Uri.encode(name)}:${Uri.encode(id)}"
+ 
++    fun isService(id: String): Boolean = id == SERVICE_ID
++
++    /** The running service's notification, or null when none is in the foreground. */
++    fun findService(context: Context): StatusBarNotification? =
++      activeStatusBarNotifications(context).firstOrNull {
++        it.tag == null && it.notification.flags and Notification.FLAG_FOREGROUND_SERVICE != 0
++      }
++
+     fun fromNotification(notification: Notification): CustomNotificationState? {
+       val extras = notification.extras ?: return null
+       val name = extras.getString(EXTRA_NAME) ?: return null
+@@ -46,11 +60,14 @@ internal data class CustomNotificationState(
+ 
+     fun all(context: Context): List<CustomNotificationState> {
+       return activeStatusBarNotifications(context)
+-        .filter { it.tag?.startsWith(TAG_PREFIX) == true }
++        .filter { it.tag == null || it.tag.startsWith(TAG_PREFIX) }
+         .mapNotNull { fromNotification(it.notification) }
+     }
+ 
+     fun find(context: Context, name: String, id: String): CustomNotificationState? {
++      if (isService(id)) {
++        return findService(context)?.let { fromNotification(it.notification) }?.takeIf { it.name == name }
++      }
+       val tag = tag(name, id)
+       return activeStatusBarNotifications(context)
+         .firstOrNull { it.tag == tag }
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotifications.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotifications.kt
+index dd001ee..3048cb7 100644
+--- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotifications.kt
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/notifications/CustomNotifications.kt
+@@ -37,7 +37,10 @@ internal class CustomNotifications(
+   fun cancel(context: Context, name: String, id: String) {
+     synchronized(pending) {
+       pending.remove(name to id)?.forEach { it.cancel(NotificationCancellation()) }
+-      NotificationManagerCompat.from(context).cancel(CustomNotificationState.tag(name, id), 0)
++      // The service owns its notification: it goes when the service stops.
++      if (!CustomNotificationState.isService(id)) {
++        NotificationManagerCompat.from(context).cancel(CustomNotificationState.tag(name, id), 0)
++      }
+     }
+   }
+ 
+@@ -67,7 +70,14 @@ internal class CustomNotifications(
+       if (requireActive && CustomNotificationState.find(context, state.name, state.id) == null) {
+         false
+       } else {
+-        manager.notify(state.tag, 0, notification)
++        if (state.isService) {
++          // Never post on our own: without the service nothing would remove it.
++          val service = CustomNotificationState.findService(context)
++            ?: throw CustomNotificationNotFoundException(state.name, state.id)
++          manager.notify(service.id, notification)
++        } else {
++          manager.notify(state.tag, 0, notification)
++        }
+         true
+       }
+     }
+diff --git a/node_modules/expo-widgets/plugin/build/android/withAndroidWidgetFiles.js b/node_modules/expo-widgets/plugin/build/android/withAndroidWidgetFiles.js
+index 0fcc4a9..713f91d 100644
+--- a/node_modules/expo-widgets/plugin/build/android/withAndroidWidgetFiles.js
++++ b/node_modules/expo-widgets/plugin/build/android/withAndroidWidgetFiles.js
+@@ -152,8 +152,9 @@ const createWidgetInfoXml = (widget)=>{
+   android:minHeight="${android.minHeight}dp"
+   android:targetCellWidth="${android.targetCellWidth}"
+   android:targetCellHeight="${android.targetCellHeight}"
+-  android:updatePeriodMillis="0"
+-  android:initialLayout="@layout/expo_widgets_initial_layout"
++  android:updatePeriodMillis="${android.updatePeriodMillis}"
++  android:initialLayout="@layout/expo_widgets_initial_layout"${android.previewLayout ? `
++  android:previewLayout="@layout/${android.previewLayout}"` : ''}
+   android:description="@string/${(0, _resourceNames.getWidgetDescriptionResourceName)(widget)}"
+   android:resizeMode="${getWidgetResizeMode(widget)}"
+   android:widgetCategory="home_screen" />
+@@ -178,7 +179,11 @@ const getAndroidWidgetConfig = (widget)=>{
+         minWidth: widget.android?.minWidth ?? 180,
+         minHeight: widget.android?.minHeight ?? 110,
+         targetCellWidth: widget.android?.targetCellWidth ?? 4,
+-        targetCellHeight: widget.android?.targetCellHeight ?? 2
++        targetCellHeight: widget.android?.targetCellHeight ?? 2,
++        // Buds patch: picker preview (plugins/with-widget-res) and a slow redraw,
++        // so a layout can drop what has gone stale while the app isn't running.
++        previewLayout: widget.android?.previewLayout,
++        updatePeriodMillis: widget.android?.updatePeriodMillis ?? 0
+     };
+ };
+ // XML entities are not enough for `<string>` resources: they decode back to raw

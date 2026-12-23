@@ -2,14 +2,21 @@ import { AppState } from "react-native";
 
 import { createAlertEngine, type LocalAlert } from "@/events/alertEngine";
 import { createArrivalDetector, type ArrivalDetector } from "@/events/arrivalDetector";
-import { alertCategory } from "@/events/notifyPrefs";
+import { buildTripNotice } from "@/features/notice/build";
+import { subscribeNoticeActions, tripNotice, type NoticeAction } from "@/features/notice/tripNotice";
+import { stopTime } from "@/features/event/itinerary";
+import { buildLiveViews, roadStep } from "@/features/widgets/build";
+import { refreshRestWidgets, tripWidgets } from "@/features/widgets/post";
 import { WATCH_RADIUS_M, watchArrivedAlert } from "@/features/room/arrivalWatch";
 import { haversineMeters } from "@/lib/geo";
-import { serverNowMs } from "@/lib/time";
+import { serverNowMs, serverOffsetMs } from "@/lib/time";
 import { modeRegistry } from "@/modes/registry";
-import { DEFAULT_ARRIVAL_RADIUS_M, type ClientSnapshot } from "@/modes/types";
-import { ensureNotificationPermission, notifyAlert } from "@/services/notifications";
+import { arrivalRadiusM } from "@/modes/stop";
+import { DEFAULT_ARRIVAL_RADIUS_M, type ClientSnapshot, type ModeStrategy } from "@/modes/types";
+import { announce } from "@/services/announce";
+import { ensureNotificationPermission } from "@/services/notifications";
 import { sendEvt } from "@/services/realtime/roomChannel";
+import { getAppConfig } from "@/lib/appConfig";
 import { ensureRoutes } from "@/services/routing/routeManager";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useMembersStore } from "@/stores/membersStore";
@@ -71,16 +78,8 @@ function deliver(alerts: LocalAlert[], myUserId: string): void {
     // Foreground toasts always show; the first alert-worthy moment also
     // primes notifications (our sheet first, OS dialog second).
     maybePrimeNotifications();
-    useUiStore.getState().pushAlerts(alerts);
-    return;
   }
-  // Backgrounded: OS notifications only for enabled categories. "other"
-  // (internal errors) always notifies — it's never toggled off.
-  const prefs = useSessionStore.getState().notifyPrefs;
-  for (const alert of alerts) {
-    const category = alertCategory(alert.id);
-    if (category === "other" || prefs[category] !== false) void notifyAlert(alert);
-  }
+  for (const alert of alerts) announce(alert);
 }
 
 export interface RoomSessionOptions {
@@ -97,6 +96,9 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
   let arrivalRoomId: string | null = null;
   // "Tell me when they arrive": one detector per approved watch.
   const watchDetectors = new Map<string, ArrivalDetector>();
+  // The furthest each person has been from their place: the road's start.
+  const farthest = new Map<string, number>();
+  let farthestKey: string | null = null;
   let scheduled = false;
   let stopped = false;
 
@@ -167,6 +169,70 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
     }
 
     evaluateWatches(snap, myUserId);
+
+    // Where everyone is, in the sharing notification (docs/next-features.md §5).
+    const t = now();
+    const noticeDue = tripNotice.due(t);
+    const widgetsDue = tripWidgets.due(t);
+    if (!noticeDue && !widgetsDue) return;
+    const insights = strategy.computeInsights(snap, myUserId);
+    // Same distance as the room sheet's "I'm here".
+    const nearDest =
+      myDest != null &&
+      myDest.kind !== "leader" &&
+      me?.pos != null &&
+      haversineMeters(me.pos.lat, me.pos.lng, myDest.lat, myDest.lng) <= Math.max(300, arrivalRadiusM(snap.room) * 3);
+    const shared = { snap, strategy, insights, myUserId, nearDest, nowMs: t, formatTime: stopTime };
+    if (noticeDue) {
+      tripNotice.update(buildTripNotice({ ...shared, serverNowMs: t + serverOffsetMs() }), snap.room.id, t);
+    }
+    if (widgetsDue) {
+      const views = buildLiveViews({ ...shared, progress: roadProgress(snap, strategy), photos: getAppConfig().photos.on });
+      if (views) tripWidgets.live(views, t);
+    }
+  };
+
+  // In a straight line: it only places a dot, and works before routes load.
+  const roadProgress = (snap: ClientSnapshot, strategy: ModeStrategy): Record<string, number> => {
+    const d = snap.destRoom;
+    const key = `${snap.room.id}:${d?.lat},${d?.lng}`;
+    if (key !== farthestKey) {
+      // A new destination (or the event's next stop) starts a new road.
+      farthest.clear();
+      farthestKey = key;
+    }
+    const out: Record<string, number> = {};
+    for (const m of Object.values(snap.members)) {
+      const dest = strategy.effectiveDestinationFor(snap, m.userId);
+      if (!dest || !m.pos) continue;
+      const left = haversineMeters(m.pos.lat, m.pos.lng, dest.lat, dest.lng);
+      const far = Math.max(left, farthest.get(m.userId) ?? 0);
+      farthest.set(m.userId, far);
+      out[m.userId] = roadStep(left, far);
+    }
+    return out;
+  };
+
+  // The notification's buttons. Either way the next pass posts the result,
+  // so a failed call puts the old text (and the button) back.
+  const onNoticeAction = (action: NoticeAction) => {
+    const room = useRoomStore.getState().room;
+    const me = useSessionStore.getState().userId;
+    const live = me ? useMembersStore.getState().members[me] : undefined;
+    if (!room || !live) return;
+    void (async () => {
+      try {
+        if (action === "here") await roomsRpc.markArrived(room.id);
+        else await roomsRpc.setSharing(room.id, !live.sharing);
+      } catch {
+        // Same as a refusal: the old text comes back below.
+      }
+      // The change arrives as a member broadcast; give it a moment.
+      setTimeout(() => {
+        tripNotice.invalidate();
+        schedule();
+      }, 1_000);
+    })();
   };
 
   const evaluateWatches = (snap: ClientSnapshot, myUserId: string) => {
@@ -211,6 +277,7 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
     useRouteStore.subscribe(schedule),
     useSessionStore.subscribe(schedule),
     useWatchStore.subscribe(schedule),
+    subscribeNoticeActions(onNoticeAction),
   ];
   const timer = setInterval(evaluate, TICK_MS);
   schedule();
@@ -222,5 +289,7 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
     for (const unsub of unsubs) unsub();
     arrival = null;
     watchDetectors.clear();
+    tripWidgets.endLive();
+    void refreshRestWidgets();
   };
 }

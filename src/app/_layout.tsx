@@ -8,8 +8,8 @@ import * as SystemUI from "expo-system-ui";
 import { Asset } from "expo-asset";
 import { ObserveInteractiveMarker, ObserveRoot } from "expo-observe";
 import type { ErrorBoundaryProps } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AppState, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,16 +20,21 @@ import "@/services/location/backgroundTask";
 import { appFonts, fontFamily } from "@/constants/fonts";
 import { createHref } from "@/features/create/flows";
 
+import { LaunchScreen } from "@/components/LaunchScreen";
 import { LoadingView } from "@/components/ui";
 import { ConfirmSheet } from "@/features/room/ConfirmSheet";
 import { Toasts } from "@/features/room/Toasts";
+import { startMemoryWidget } from "@/features/widgets/memory";
+import { startWidgets } from "@/features/widgets/post";
 import { loadAppConfig } from "@/lib/appConfig";
 import { initMonitoring, registerNavigation, reportError, withMonitoring } from "@/lib/monitoring";
 import { supabaseConfigured } from "@/lib/supabaseClient";
 import { destCreateParams } from "@/lib/tripPresets";
 import { getPlannedTrips } from "@/lib/planned";
 import { setupNotifications } from "@/services/notifications";
+import { pushHref, registerForPush } from "@/services/push";
 import { useRecentsStore } from "@/stores/recentsStore";
+import { startPhotos } from "@/stores/photosStore";
 import { usePlacesStore } from "@/stores/placesStore";
 import { usePlannedStore } from "@/stores/plannedStore";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -140,6 +145,14 @@ function AppRoot() {
     ]).catch(() => {});
   }, []);
 
+  // The home screen widgets follow the lists above between trips; the room
+  // session feeds them during one.
+  useEffect(() => startWidgets(), []);
+  useEffect(() => startMemoryWidget(), []);
+
+  // Trip photos still on their way up carry on from where they were.
+  useEffect(() => startPhotos(), []);
+
   // Root window color follows the theme, so keyboard and sheet transitions
   // never flash the other scheme behind the React tree.
   useEffect(() => {
@@ -153,27 +166,37 @@ function AppRoot() {
     return { ...base, colors: { ...base.colors, background: colors.bg, card: colors.bg, text: colors.text } };
   }, [scheme, colors]);
 
-  // Hold the splash until fonts, theme and session are ready: first paint must
-  // already be Inter, never a system-font flash. hideAsync is fire-and-log:
-  // a rejected hide must never wedge the app on the splash, and a watchdog
-  // guarantees the overlay lifts even if a readiness gate stalls.
+  // The launch screen holds until fonts, theme and session are ready: first
+  // paint must already be Inter, never a system-font flash. LaunchScreen
+  // then lifts it. If a readiness gate stalls, lift it anyway after 10 s and
+  // skip the hand-over: the spinner is already showing.
+  const appReady = ready && fontsLoaded;
+  const [stalled, setStalled] = useState(false);
   useEffect(() => {
-    if (fontsLoaded && ready) {
-      SplashScreen.hideAsync().catch((e) => {
-        console.warn("splash hide failed", e);
-      });
-    }
-  }, [fontsLoaded, ready]);
-
-  useEffect(() => {
+    if (appReady) return;
     const watchdog = setTimeout(() => {
+      setStalled(true);
       SplashScreen.hideAsync().catch((e) => {
         console.warn("splash watchdog hide failed", e);
       });
     }, 10000);
     return () => clearTimeout(watchdog);
-  }, []);
+  }, [appReady]);
 
+  // Push: tell the server where this phone is. Again when the app comes back,
+  // since notifications may have been allowed meanwhile; it's a no-op after
+  // the first success.
+  const userId = useSessionStore((s) => s.userId);
+  useEffect(() => {
+    if (!appReady || !userId) return;
+    void registerForPush(userId);
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void registerForPush(userId);
+    });
+    return () => sub.remove();
+  }, [appReady, userId]);
+
+  // Taps on a push (an invite, an SOS) go straight there.
   // Planned-trip reminder taps ("Later"): cold or warm, they land on
   // create with the destination prefilled — the room flow takes it over.
   // Gated on readiness: the Stack (and so the router) only mounts once
@@ -181,11 +204,16 @@ function AppRoot() {
   // live listener misses the tap that cold-launched the app, so the last
   // response is replayed once; the identifier ref dedupes the two paths.
   const handledResponse = useRef<string | null>(null);
-  const openPlannedFromResponse = useCallback(
+  const openFromResponse = useCallback(
     (response: Notifications.NotificationResponse) => {
       const responseId = response.notification.request.identifier;
       if (handledResponse.current === responseId) return;
       handledResponse.current = responseId;
+      const href = pushHref(response.notification.request.content.data);
+      if (href) {
+        router.push(href);
+        return;
+      }
       const plannedId = response.notification.request.content.data?.plannedId;
       if (typeof plannedId !== "string") return;
       void (async () => {
@@ -209,52 +237,55 @@ function AppRoot() {
     },
     [router],
   );
-  const appReady = ready && fontsLoaded;
   useEffect(() => {
     if (!appReady) return;
     const last = Notifications.getLastNotificationResponse();
     if (last) {
-      openPlannedFromResponse(last);
+      openFromResponse(last);
       Notifications.clearLastNotificationResponse();
     }
-    const sub = Notifications.addNotificationResponseReceivedListener(openPlannedFromResponse);
+    const sub = Notifications.addNotificationResponseReceivedListener(openFromResponse);
     return () => sub.remove();
-  }, [appReady, openPlannedFromResponse]);
-
-  if (!appReady) {
-    return (
-      <View style={styles.loading}>
-        <LoadingView plain />
-      </View>
-    );
-  }
+  }, [appReady, openFromResponse]);
 
   return (
-    <GestureHandlerRootView style={styles.flex}>
-      <SafeAreaProvider>
-        <NavThemeProvider value={navTheme}>
-          <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: colors.bg },
-            }}
-          />
-          {/* Native confirm dialogs shared by every screen: location priming on
-          home, identity/wipe in settings, leave/end/kick in rooms. Must live
-          here — requestConfirm() callers outside the room layout (home,
-          settings) would otherwise await a sheet that never renders. */}
-          <ConfirmSheet />
-          <AppToasts />
-          {/* First interactive frame for Observe's startup TTI. */}
-          <ObserveInteractiveMarker />
-        </NavThemeProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <View style={styles.root}>
+      {appReady ? (
+        <GestureHandlerRootView style={styles.flex}>
+          <SafeAreaProvider>
+            <NavThemeProvider value={navTheme}>
+              <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.bg },
+                }}
+              />
+              {/* Native confirm dialogs shared by every screen: location priming on
+              home, identity/wipe in settings, leave/end/kick in rooms. Must live
+              here — requestConfirm() callers outside the room layout (home,
+              settings) would otherwise await a sheet that never renders. */}
+              <ConfirmSheet />
+              <AppToasts />
+              {/* First interactive frame for Observe's startup TTI. */}
+              <ObserveInteractiveMarker />
+            </NavThemeProvider>
+          </SafeAreaProvider>
+        </GestureHandlerRootView>
+      ) : (
+        <View style={styles.loading}>
+          <LoadingView plain />
+        </View>
+      )}
+      {/* Outside the switch above: it has to be painted, under the system's
+          launch screen, before the app is ready to take over. */}
+      {!stalled && <LaunchScreen ready={appReady} />}
+    </View>
   );
 }
 
 const useStyles = makeStyles((colors, ts) => ({
+  root: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   loading: {
     flex: 1,

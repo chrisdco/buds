@@ -386,8 +386,28 @@ describe("db-change broadcasts", () => {
 });
 
 describe("room events", () => {
+  const appState = AppState as { currentState: string };
+  let realState: string;
+  beforeEach(() => {
+    realState = appState.currentState;
+    notifyMock.mockClear();
+  });
+  afterEach(() => {
+    appState.currentState = realState;
+  });
+
+  it("notifies about a peer's detour in the background, without a toast", async () => {
+    await connectSubscribed();
+    appState.currentState = "background";
+    const count = useUiStore.getState().toasts.length;
+    fake.emitBroadcast("evt", { k: "deviated", u: PEER, t: 9, offM: 150 });
+    expect(notifyMock).toHaveBeenCalledWith(expect.objectContaining({ title: "Peer took a detour" }));
+    expect(useUiStore.getState().toasts.length).toBe(count);
+  });
+
   it("surfaces peer detours as toasts, ignores malformed and own events", async () => {
     await connectSubscribed();
+    appState.currentState = "active";
     fake.emitBroadcast("evt", { k: "deviated", u: PEER, t: 1, offM: 150 });
     expect(
       useUiStore.getState().toasts.some((t) => t.title === "Peer took a detour"),

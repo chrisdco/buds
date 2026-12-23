@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View, type ScrollViewInstance } from "react-native";
 
 import { PressScale } from "@/components/PressScale";
 import { Chip } from "@/components/ui";
@@ -49,8 +49,8 @@ export function WhenPicker({
   };
 
   // Bring the chosen (or first sensible) time into view on open / day switch.
-  const timesRef = useRef<ScrollView>(null);
-  const daysRef = useRef<ScrollView>(null);
+  const timesRef = useRef<ScrollViewInstance>(null);
+  const daysRef = useRef<ScrollViewInstance>(null);
   useEffect(() => {
     if (!open) return;
     const sel = atMs != null ? times.findIndex((t) => Math.abs(t.atMs - atMs) < 60_000) : -1;

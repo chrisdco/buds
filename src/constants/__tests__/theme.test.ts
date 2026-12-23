@@ -81,6 +81,12 @@ it("is soft in the dark: no pure black page, no pure white text", () => {
   expect(luminance(palettes.dark.text)).toBeLessThan(luminance("#F5F5F5"));
 });
 
+it("opens on the page's own color: app.json matches the theme", () => {
+  const config = readFileSync(join(__dirname, "..", "..", "..", "app.json"), "utf8");
+  const splash = config.slice(config.indexOf('"expo-splash-screen"'), config.indexOf('"@maplibre/'));
+  expect([...splash.matchAll(/"backgroundColor": "(#\w+)"/g)].map((m) => m[1])).toEqual([palettes.light.bg, palettes.dark.bg]);
+});
+
 it("gives the room panel an edge against the dark map", () => {
   expect(contrast(palettes.dark.floating, MAP_PALETTES.dark.land)).toBeGreaterThanOrEqual(1.12);
 });
@@ -99,13 +105,15 @@ it("keeps the Pair's eyes visible and its colors apart from people's", () => {
 it("keeps colors in the theme: no hex or rgba in screens and components", () => {
   const src = join(__dirname, "..", "..");
   // The theme and map palettes, traced art, the QR code (scanners need black
-  // on white) and the Android notification tint (read outside React).
+  // on white), the Android notification tint (read outside React) and the
+  // widgets and trip notification (an isolated runtime with no imports).
   const allowed = [
     "constants/theme.ts",
     "services/map/basemap.ts",
     "components/illustrations/",
     "app/room/[id]/invite.tsx",
     "services/location/backgroundTask.ts",
+    "widgets/",
   ];
   const stray = readdirSync(src, { recursive: true, withFileTypes: true })
     .filter((f) => f.isFile() && /\.tsx?$/.test(f.name))

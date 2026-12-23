@@ -121,6 +121,45 @@ export type Database = {
           },
         ]
       }
+      push_outbox: {
+        Row: {
+          created_at: string
+          id: string
+          message: Json
+          to_ids: string[]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: Json
+          to_ids: string[]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: Json
+          to_ids?: string[]
+        }
+        Relationships: []
+      }
+      push_tokens: {
+        Row: {
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       room_invites: {
         Row: {
           created_at: string
@@ -317,6 +356,73 @@ export type Database = {
         }
         Relationships: []
       }
+      trip_photo_reports: {
+        Row: {
+          created_at: string
+          photo_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          photo_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          photo_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_photo_reports_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "trip_photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_photos: {
+        Row: {
+          by_name: string
+          created_at: string
+          h: number
+          id: string
+          ready: boolean
+          room_id: string
+          user_id: string
+          w: number
+        }
+        Insert: {
+          by_name: string
+          created_at?: string
+          h: number
+          id: string
+          ready?: boolean
+          room_id: string
+          user_id: string
+          w: number
+        }
+        Update: {
+          by_name?: string
+          created_at?: string
+          h?: number
+          id?: string
+          ready?: boolean
+          room_id?: string
+          user_id?: string
+          w?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_photos_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -335,6 +441,10 @@ export type Database = {
           p_lng: number
           p_room_id: string
         }
+        Returns: Json
+      }
+      add_trip_photo: {
+        Args: { p_h: number; p_id: string; p_room_id: string; p_w: number }
         Returns: Json
       }
       clear_destination: {
@@ -361,6 +471,7 @@ export type Database = {
         Returns: number
       }
       end_room: { Args: { p_room_id: string }; Returns: Json }
+      finish_trip_photo: { Args: { p_id: string }; Returns: Json }
       generate_room_code: { Args: never; Returns: string }
       get_room_snapshot: { Args: { p_room_id: string }; Returns: Json }
       invite_bud: {
@@ -399,6 +510,9 @@ export type Database = {
         Args: { p_idx: number; p_room_id: string }
         Returns: Json
       }
+      remove_trip_photo: { Args: { p_id: string }; Returns: Json }
+      report_trip_photo: { Args: { p_id: string }; Returns: Json }
+      save_push_token: { Args: { p_token: string }; Returns: Json }
       set_cohost: {
         Args: { p_on: boolean; p_room_id: string; p_user_id: string }
         Returns: Json
@@ -462,6 +576,12 @@ export type Database = {
           p_room_id: string
         }
         Returns: Json
+      }
+      take_photo_trash: { Args: { p_done?: string[] }; Returns: string[] }
+      trip_album: { Args: { p_room_id: string }; Returns: Json }
+      trip_photo_access: {
+        Args: { p_path: string; p_write: boolean }
+        Returns: boolean
       }
       update_last_seen: {
         Args: {

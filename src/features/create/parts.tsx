@@ -1,7 +1,7 @@
 import * as Location from "expo-location";
 import { useFocusEffect, useRouter } from "expo-router";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
-import { Keyboard, Pressable, ScrollView, Text, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
 
 import { PressScale } from "@/components/PressScale";
 import { fitWidth } from "@/components/illustrations/scene";
@@ -467,7 +467,7 @@ export function FlowBody({
   const styles = useStyles();
   const router = useRouter();
   const ts = useTypeScale();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const reveal = useCallback(() => scroll.current?.scrollToEnd({ animated: true }), []);
   return (
     <>
