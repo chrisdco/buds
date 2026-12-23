@@ -39,6 +39,8 @@ export default function PrivacyScreen() {
       setError(null);
       try {
         await useSessionStore.getState().resetIdentity();
+        // Buds and invites belong to the old identity.
+        useBudsStore.getState().reset();
         useUiStore.getState().pushAlerts([{ id: "identity-reset", severity: "info", title: "New identity issued" }]);
       } catch {
         setError("Couldn't reset your identity. Check your connection.");

@@ -17,7 +17,7 @@ export interface PlannedTrip {
 }
 
 const KEY = "buds.plannedTrips";
-const MAX_PLANNED = 5;
+export const MAX_PLANNED = 5;
 
 export interface TimeSlot {
   id: string;
@@ -93,7 +93,7 @@ export function planTimeError(atMs: number, nowMs: number): string | null {
   return null;
 }
 
-/** "In 45m" / "In 3h" / "Tomorrow 8:00 AM" countdown for rows. */
+/** "In 45m" / "In 3h" / "Tomorrow 8:00 AM" / "Sat 8 Nov, 10:00 AM" for rows. */
 export function countdownLabel(atMs: number, nowMs: number): string {
   const diff = atMs - nowMs;
   if (diff <= 0) return "Due now";
@@ -101,8 +101,7 @@ export function countdownLabel(atMs: number, nowMs: number): string {
   if (mins < 60) return `In ${mins}m`;
   const hours = Math.floor(mins / 60);
   if (hours < 20) return `In ${hours}h`;
-  const day = dayWord(atMs, nowMs);
-  return day ? `${day} ${fmtTime(atMs)}` : fmtTime(atMs);
+  return whenLabel(atMs, nowMs);
 }
 
 function isPlannedTrip(t: unknown): t is PlannedTrip {
@@ -129,6 +128,11 @@ export async function getPlannedTrips(nowMs = Date.now()): Promise<PlannedTrip[]
   } catch {
     return [];
   }
+}
+
+/** Display order: the next one to happen comes first. */
+export function soonestFirst(trips: PlannedTrip[]): PlannedTrip[] {
+  return [...trips].sort((a, b) => a.atMs - b.atMs);
 }
 
 async function writePlanned(trips: PlannedTrip[]): Promise<void> {

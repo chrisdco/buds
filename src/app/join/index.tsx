@@ -1,8 +1,9 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Clipboard from "expo-clipboard";
+import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { BackHandler, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { PressScale } from "@/components/PressScale";
 import { IconTile, NavHeader, SelectableRow, StickyFooter } from "@/components/layout";
@@ -37,6 +38,7 @@ export default function JoinRoomScreen() {
   const [scanning, setScanning] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const [clipboardCode, setClipboardCode] = useState<string | null>(null);
+  const [cameraDenied, setCameraDenied] = useState<"ask" | "blocked" | null>(null);
   const scanHandled = useRef(false);
   // Double-submit guard (same race as create: the `busy` state lags a render).
   const busyRef = useRef(false);
@@ -80,13 +82,27 @@ export default function JoinRoomScreen() {
   };
 
   const startScan = async () => {
+    setCameraDenied(null);
     if (!permission?.granted) {
       const response = await requestPermission();
-      if (!response.granted) return;
+      if (!response.granted) {
+        setCameraDenied(response.canAskAgain ? "ask" : "blocked");
+        return;
+      }
     }
     scanHandled.current = false;
     setScanning(true);
   };
+
+  // Android back closes the scanner, like the arrow above it.
+  useEffect(() => {
+    if (!scanning) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setScanning(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [scanning]);
 
   // A ?scan=1 link opens straight into the camera. Deferred to a
   // microtask: setting state synchronously in an effect is a cascading-render
@@ -150,6 +166,7 @@ export default function JoinRoomScreen() {
                 onChangeText={(text) => {
                   const next = normalizeCode(text);
                   setCode(next);
+                  setError(null);
                   if (next === clipboardCode) setClipboardCode(null);
                 }}
                 placeholder="Room code"
@@ -177,6 +194,19 @@ export default function JoinRoomScreen() {
                 <AppSymbol name={icons.qr} fallback={icons.qr.fallback} size={22} tintColor={colors.text} />
               </PressScale>
             </View>
+            {cameraDenied && (
+              <View style={styles.cameraDenied} testID="join-camera-denied">
+                <Text style={typeScale.rowSub}>Buds needs the camera to scan. You can type the code instead.</Text>
+                {cameraDenied === "blocked" && (
+                  <Button
+                    label="Open phone settings"
+                    variant="ghost"
+                    size="compact"
+                    onPress={() => void Linking.openSettings()}
+                  />
+                )}
+              </View>
+            )}
             {clipboardCode && code.length === 0 && (
               <PressScale
                 style={styles.pasteChip}
@@ -287,6 +317,7 @@ const useStyles = makeStyles((colors) => ({
     paddingVertical: 10,
   },
   pasteText: { color: colors.text, fontSize: 15, fontFamily: fontFamily.semiBold },
+  cameraDenied: { marginTop: space.md, gap: space.sm },
   nameBlock: { marginBottom: space.md },
   nameHint: { marginTop: space.xs },
   joinAsTitle: { marginTop: space.xl, marginBottom: space.sm },
