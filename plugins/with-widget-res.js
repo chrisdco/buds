@@ -5,6 +5,8 @@
 //
 // raw/buds_widget_keep.xml matters: layouts name drawables as strings in
 // JS, which the release build's resource shrinker can't see.
+// It also keeps share_into_scheme: expo-sharing looks it up by name, and
+// without it a place shared from Google Maps opens Home in release builds.
 const fs = require("node:fs");
 const path = require("node:path");
 const { withDangerousMod } = require("expo/config-plugins");
