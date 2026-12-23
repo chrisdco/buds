@@ -2,4 +2,4 @@
 // Update after each new APK (docs/releases.md), or set BUDS_APK_URL.
 module.exports =
   process.env.BUDS_APK_URL ||
-  "https://expo.dev/accounts/chrisdcosta/projects/buds/builds/20d16b90-b411-4325-8930-c24c018f601a";
+  "https://expo.dev/accounts/chrisdcosta/projects/buds/builds/1e6bc396-b864-49b1-a551-035cff5f4ebb";

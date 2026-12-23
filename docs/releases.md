@@ -53,8 +53,8 @@ The manual `npm run update:preview` still works for one-off updates.
 
 ## After a new APK
 
-- Point the invite page's "Get Buds" at it: the link in
-  `web/invite/lib/apk.js`, then redeploy (`web/invite/README.md`). EAS
+- Point the site's "Get Buds" at it: run `node scripts/site-apk.mjs` and
+  merge the change. The site publishes itself (`web/invite/README.md`). EAS
   keeps internal build artifacts for a limited time, so an old link stops
   working.
 

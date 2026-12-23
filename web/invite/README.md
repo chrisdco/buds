@@ -12,8 +12,8 @@ What an invite link opens: `https://buds-join.vercel.app/join/CODE`.
   `.well-known/assetlinks.json` lists the app's signing certificate (EAS
   keystore; add the Play signing one when Buds is on Play).
 - "Get Buds for Android" goes to the newest preview build's install page.
-  **After each new APK, update the link in `lib/apk.js`** (or set
-  `BUDS_APK_URL` in the Vercel project) and redeploy.
+  **After each new APK, run `node scripts/site-apk.mjs`** at the repo root
+  (it writes the newest build into `lib/apk.js`) and merge the change.
 
 ## Home page
 
@@ -41,13 +41,10 @@ a room live in a browser, once the host turns on "Watch in a browser"
 - The invite page shows "Watch in browser" when the room allows it
   (`webView` from the `invite-preview` function).
 
-The Vercel project is also connected to GitHub, but Git deploys are off
-(`/vercel.json` at the repo root): they built the repo root, which has no
-site, and replaced production with a 404 on every merge. Deploy by hand:
+## Publishing
 
-Deploy (Vercel project `buds-join`, linked from this folder):
-
-```
-cd web/invite
-npx vercel deploy --prod
-```
+Automatic: merging a change in this folder to `main` publishes it. Vercel
+(project `buds-join`) builds with Root Directory `web/invite`, and
+`ignoreCommand` in `vercel.json` skips other branches and merges that don't
+touch the site. Keep that Root Directory: without it Vercel builds the repo
+root, which has no site, and production becomes a 404.
