@@ -1,3 +1,4 @@
+import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -12,6 +13,7 @@ import { countdownLabel, whenLabel } from "@/lib/planned";
 import { WhenPicker } from "@/features/planned/WhenPicker";
 import { placeCreateParams } from "@/lib/tripPresets";
 import { usePlannedStore } from "@/stores/plannedStore";
+import { showNotice, useUiStore } from "@/stores/uiStore";
 import { makeStyles, useColors, useTypeScale } from "@/theme";
 
 // One planned trip ("Later"): where, when, whether a reminder is set. Move
@@ -52,14 +54,46 @@ export default function PlannedTripScreen() {
   };
 
   const cancel = () => {
-    void usePlannedStore.getState().cancel(trip.id);
-    router.back();
+    void (async () => {
+      const ok = await useUiStore.getState().requestConfirm({
+        title: `Cancel trip to ${trip.place.name}?`,
+        body: trip.notifId ? "Its reminder is cancelled too." : undefined,
+        confirmLabel: "Cancel trip",
+        cancelLabel: "Keep",
+        destructive: true,
+      });
+      if (!ok) return;
+      void usePlannedStore.getState().cancel(trip.id);
+      router.back();
+    })();
+  };
+
+  const turnOnReminder = () => {
+    if (busy) return;
+    setBusy(true);
+    void (async () => {
+      try {
+        const result = await usePlannedStore.getState().remind(trip.id);
+        if (result === "failed") await showNotice("Couldn't set the reminder", "Pick a new time and try again.");
+        if (result !== "blocked") return;
+        const open = await useUiStore.getState().requestConfirm({
+          title: "Your phone is blocking notifications",
+          body: "Allow them for Buds, then turn the reminder on here.",
+          confirmLabel: "Open phone settings",
+          cancelLabel: "Not now",
+          destructive: false,
+        });
+        if (open) void Linking.openSettings();
+      } finally {
+        setBusy(false);
+      }
+    })();
   };
 
   const startNow = () => {
-    // The room replaces the plan; its reminder would only nag afterwards.
-    void usePlannedStore.getState().cancel(trip.id);
-    router.replace(createHref(placeCreateParams(trip.place)));
+    // The room replaces the plan, but only once it exists (useCreateForm
+    // drops it then): backing out of create must not lose the plan.
+    router.replace(createHref({ ...placeCreateParams(trip.place), plan: trip.id }));
   };
 
   return (
@@ -84,7 +118,9 @@ export default function PlannedTripScreen() {
             icon={icons.bell}
             title="Reminder"
             value={trip.notifId ? "On" : "Off"}
-            sub={trip.notifId ? null : "Turn on notifications in Settings to get nudged"}
+            sub={trip.notifId ? null : "Tap to get a nudge when it's time"}
+            testID="planned-reminder"
+            onPress={trip.notifId ? undefined : turnOnReminder}
           />
         </GroupedCard>
 

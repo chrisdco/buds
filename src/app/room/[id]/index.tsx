@@ -56,6 +56,7 @@ import { useRoomSos } from "@/features/room/useRoomSos";
 import { useTripKeepAwake } from "@/features/room/keepAwake";
 import { useRoomStatus } from "@/features/room/useRoomStatus";
 import { StatusSheet } from "@/features/room/StatusSheet";
+import { TalkBar } from "@/features/talk/TalkBar";
 import { isHelpKind, statusLabel } from "@/features/room/statuses";
 import { useWatchAsks } from "@/features/room/useWatchAsks";
 import {
@@ -836,11 +837,20 @@ export default function RoomScreen() {
           ? { label: "Leave room", onPress: leave }
           : null;
   const showArrival = moment != null && !adjust;
-  if (showArrival) y += wrapUp ? 124 : 80;
+  // Never while anyone is still driving: only once the whole group is in.
+  const albumId = tripDone && arrivalViewer !== "watcher" && getAppConfig().photos.on ? room?.id : undefined;
+  const onAddPhotos = albumId ? () => router.push({ pathname: "/album/[id]", params: { id: albumId } }) : null;
+  if (showArrival) y += wrapUp || onAddPhotos ? 148 : 80;
   const toastTop = y;
 
   const visibleSheet = sheetVisibleHeight(detent, H, peekH);
   const fabBottom = visibleSheet + 12;
+  const showTalk = isTraveler && members.length > 1 && getAppConfig().talk.on;
+  const controlsBottom = chipsShown ? fabBottom + LENS_CHIPS_H : fabBottom;
+  // How many round buttons fit. Under the arrival card it's counted; else a
+  // short screen gives up re-center while the map is centered anyway.
+  const fabRoom = (top: number) => Math.floor((H - controlsBottom - top) / 60);
+  const fabSlots = showArrival ? fabRoom(y) : cameraMode === "auto" ? fabRoom(insets.top + 68 + 48) : 4;
 
   return (
     <View style={styles.container}>
@@ -955,20 +965,23 @@ export default function RoomScreen() {
       )}
 
       {showArrival && moment && (
-        <ArrivalCard moment={moment} viewer={arrivalViewer} top={arrivalTop} wrapUp={wrapUp} onDismiss={dismissArrival} />
+        <ArrivalCard moment={moment} viewer={arrivalViewer} top={arrivalTop} wrapUp={wrapUp} onAddPhotos={onAddPhotos} onDismiss={dismissArrival} />
       )}
 
       <Toasts topOffset={toastTop} />
 
       {detent !== "full" && (
         <RoomFabs
-          bottom={chipsShown ? fabBottom + LENS_CHIPS_H : fabBottom}
+          bottom={controlsBottom}
           autoCamera={cameraMode === "auto"}
           onRecenter={recenter}
           sos={isTraveler ? { active: sos.mySosActive, onPress: sos.mySosActive ? sos.cancel : sos.send } : null}
           status={isTraveler ? { label: quick.mine ? statusLabel(quick.mine) : null, onPress: () => setStatusOpen(true) } : null}
+          talk={showTalk}
+          slots={fabSlots}
         />
       )}
+      {detent !== "full" && <TalkBar bottom={controlsBottom} />}
 
       {chipsShown && (
         <LensChips

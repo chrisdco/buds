@@ -243,13 +243,13 @@ export default function DestSearchScreen() {
               onPress={() => pick(r)}
             >
               {/* Uber Plan-trip grammar: distance leads left when known,
-              clock glyph otherwise. Keeps rows scannable at a glance. */}
+              a pin otherwise (the clock means recent). Keeps rows scannable at a glance. */}
               {distLabel ? (
                 <Text style={styles.dist}>{distLabel}</Text>
               ) : (
                 <AppSymbol
-                  name={icons.history}
-                  fallback={icons.history.fallback}
+                  name={icons.pin}
+                  fallback={icons.pin.fallback}
                   size={20}
                   tintColor={colors.textDim}
                 />

@@ -129,6 +129,10 @@ export type RoomEvt = { v?: number } & (
   | { k: "watch_ask"; u: string; t: number; to: string; id: string; pk: WatchPlaceKind }
   | { k: "watch_ok"; u: string; t: number; to: string; id: string }
   | { k: "watch_no"; u: string; t: number; to: string; id: string }
+  // Hold to talk (features/talk): the whole recording in one message, m4a as
+  // base64, at most 15 s. "talking" only drives "Asha is talking…".
+  | { k: "talk"; u: string; t: number; id: string; ms: number; d: string }
+  | { k: "talking"; u: string; t: number; on: boolean }
   // SOS is NOT an evt: a peer-written sender id is forgeable. It travels as
   // room_members.sos_at via set_sos() + the member_change broadcast. Any
   // legacy { k: "sos" } broadcast is dropped as an unknown kind.
@@ -181,6 +185,14 @@ export type RpcError =
   | "not_bud"
   | "already_member"
   | "rate_limited"
+  // Trip photos (0023).
+  | "photos_off"
+  | "album_closed"
+  | "album_full"
+  | "too_many_mine"
+  | "not_found"
+  | "not_uploaded"
+  | "invalid"
   // Regroup and event rooms (0018, 0019).
   | "bad_stop"
   | "not_allowed"
@@ -213,6 +225,16 @@ export interface RoomInvite {
 export type RpcResult<T = unknown> =
   | ({ ok: true } & T)
   | { ok: false; error: RpcError; message?: string };
+
+/** trip_album: what you may see of a trip's photos (0023). */
+export interface TripAlbumPayload {
+  /** When it goes; null while the trip is on. */
+  until: string | null;
+  open: boolean;
+  host: boolean;
+  mine_max: number;
+  photos: { id: string; user_id: string; by: string; w: number; h: number; at: string }[];
+}
 
 export interface SnapshotPayload {
   room: RoomRow;

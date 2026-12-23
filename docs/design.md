@@ -425,3 +425,76 @@ Shared grammar, Buds brand. Learn the pattern, not the pixels.
 - **Explicitly not adopted:** member battery % (needs a presence/tick
   protocol change — P3), driving reports/crash/SOS-dispatch (out of scope),
   multi-Circle switcher (one active room; revisit with real demand).
+
+## Widgets (22 Dec 2026)
+
+Android home screen. Each answers one question; the look changes with the
+trip, the layout doesn't. Mockup: [widgets](refs/mockups/widgets.html).
+
+| Widget | Answers | Code |
+|---|---|---|
+| Trip, 4x2 | How's everyone doing? One road, a dot each, a flag | `src/widgets/trip.tsx` |
+| The Pair, 2x2 | Same, in a glance | `src/widgets/pair.tsx` |
+| Start a trip, 4x1 | How do I get going? Four taps | `src/widgets/start.tsx` |
+
+- **Words that stay true.** "You arrive 12:52", "Friday 6:00 PM". Never
+  "12 min" or "tomorrow": nothing redraws a widget while the phone sleeps.
+- **Never stale.** Views are a queue, each with an end time. After an hour
+  without news a trip turns into "Still on this trip?", then what's next.
+  Trip and Pair redraw hourly by themselves for this.
+- **Quiet.** Dots move in 5% steps, at most once a minute; arriving, and
+  leaving the app for the home screen, show at once. No timers of their own (`features/widgets/post.ts`).
+- **One color that matters.** Greys from the theme, the road in the accent,
+  people in their own hue. Black or white button, never a colored one.
+- **Light or dark like Buds**: the theme picked in the app, else the phone's.
+- **Nobody on the road** (between trips): the Pair sits on it, given height.
+- **Fits what it gets.** Launchers give 4x2 anything from 96 to 220 dp: the
+  button row goes first, then the road.
+- Only bold and regular exist, at most 10 children per row, column or box,
+  explicit widths. `layouts.test.tsx` runs the compiled layouts in every
+  state and size; `WIDGET_PREVIEW=<file.html>` draws them as a page.
+- Pictures are vectors from `scripts/render-widget-art.mjs`. Names, sizes and
+  picker previews need a new APK; layouts ship as updates.
+
+## Trip photos (22 Dec 2026)
+
+Mockup: `docs/refs/mockups/trip-photos.html`.
+
+- **When it's offered**: once everyone is there (arrival card, Trip widget)
+  and on the trip's page for a week. Never while anyone is still driving.
+- **Picking** is the phone's own picker. The promise sits where it matters:
+  the empty album says location is removed, the footer says who can see.
+- **Uploads belong to the store, not the screen.** A picked photo is in the
+  grid at once, dimmed with a spinner; no signal turns the spinner into an
+  arrow and one quiet line. Tapping it offers to stop. No error dialogs for
+  something that fixes itself.
+- **Motion**: squares pop in 28 ms apart (first nine only), the rest slide up
+  when one goes. A photo opens out of its square (260 ms) and goes back into
+  the square of whichever photo you ended on (200 ms). Pull down to close,
+  pinch springs back. Reduced motion skips to the end.
+- **The viewer is always dark**; the grid follows the theme.
+- **"Save all" means other people's**: yours are already on your phone, and
+  ones you saved don't save twice.
+- **Recap card** is paper (`paper` in the theme) in both themes, since it
+  leaves the app. The road is the real shape of the way you went, turned to
+  lie flat and without a map, so it doesn't say where. Tap photos to swap.
+- **Trip photos widget**: a print with its name under it. Month and year
+  only, so the words stay true. A new photo each day, decided by the date.
+
+## Hold to talk (22 Dec 2026)
+
+- **One button with the map buttons**, for travelers, once someone else is
+  in the room. Finger down records, finger up sends. A buzz says the
+  microphone is open; the ring around the button is the 15 seconds.
+- **Slide left to throw it away.** The button turns red and becomes a bin
+  before you let go, so the result is never a surprise.
+- **One bar beside the buttons** for everything else: your level while you
+  speak, who is about to talk, whose voice this is (tap to stop), what you
+  missed, and "Play again" for six seconds.
+- **The first press asks for the microphone on letting go**, with the reason
+  first. Nothing is recorded until it's allowed.
+- **One voice at a time.** Messages queue, wait for spoken alerts and for
+  your own recording. An SOS goes over everything.
+- **Not kept.** A message that can't be sent now is dropped and says so:
+  "turn left here" is no use in five minutes.
+- **Screen readers can't hold**: activate starts, activate again sends.

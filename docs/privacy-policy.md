@@ -20,6 +20,15 @@ explains what Buds collects, why, and what you control.
 - **Your display name**, shown to members of rooms you join.
 - **An anonymous account ID** created on first launch. Buds has no email,
   phone number or password sign-up.
+- **Your voice, only while you hold the talk button.** Letting go sends the
+  recording (15 seconds at most) to the people connected to your trip at
+  that moment. It passes through our servers and is not stored there. Phones
+  that get it keep it only until they leave the trip.
+- **Photos you add to a trip.** Only the ones you pick, through your
+  phone's own photo picker: Buds cannot see the rest of your gallery. They
+  are made smaller and their location and camera details are removed on your
+  phone before they are sent. The shared album is deleted from our servers 7
+  days after the trip ends, and you can take a photo back at any time.
 - **A push address for your phone**, if you allow notifications, so an
   invite or an SOS reaches you while Buds is closed. The message holds the
   sender's name and the trip's name, never a location.
@@ -31,8 +40,11 @@ explains what Buds collects, why, and what you control.
 
 - **Members of your trip room** see your name, your location while you
   share, and the room's destinations. Nobody else does.
+- **People who were on the trip** see the photos added to it. They can save
+  them, and phones that opened the album keep small copies with that trip,
+  so a photo you take back may already have been saved by someone.
 - **Service providers** process data only to run the app: Supabase
-  (database and realtime), OpenFreeMap (map tiles), OpenStreetMap-based
+  (database, realtime and trip photos), OpenFreeMap (map tiles), OpenStreetMap-based
   routing services (start and end points of a route), Mapbox and Photon
   (place search), Sentry and Expo (crash and performance reports), Expo
   and Google (delivering push notifications).
@@ -44,9 +56,10 @@ explains what Buds collects, why, and what you control.
 - Turn off screen-off sharing in the room's privacy settings.
 - Leave a room to stop sharing with it.
 - Revoke location access in your phone's settings.
+- Take back a photo you added, or report one of someone else's.
 - Delete your data: Settings → "Delete my data" leaves all your rooms and
-  deletes your memberships, names, positions and destinations from our
-  servers, then wipes Buds from this phone. If you no longer have the app,
+  deletes your memberships, names, positions, destinations and trip photos
+  from our servers, then wipes Buds from this phone. If you no longer have the app,
   email [contact] and we will delete it for you.
 
 ## Children

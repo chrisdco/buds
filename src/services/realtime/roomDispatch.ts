@@ -5,6 +5,7 @@ import { eventState } from "@/features/event/itinerary";
 import { resumeAfterLeg } from "@/features/event/legPause";
 import { roomStop } from "@/modes/stop";
 import { handleWatchEvt } from "@/features/room/watchInbound";
+import { handleTalkEvt } from "@/features/talk/inbound";
 import { recordRoomChange } from "@/lib/activeRoom";
 import { serverOffsetMs } from "@/lib/time";
 import { announce } from "@/services/announce";
@@ -69,6 +70,10 @@ function handleEvt(payload: unknown): void {
   if (typeof evt.u !== "string" || !isSupportedVersion(evt)) return;
   if (evt.k === "watch_ask" || evt.k === "watch_ok" || evt.k === "watch_no") {
     if (evt.u !== useSessionStore.getState().userId) handleWatchEvt(evt);
+    return;
+  }
+  if (evt.k === "talk" || evt.k === "talking") {
+    handleTalkEvt(payload);
     return;
   }
   // Unknown kinds (incl. legacy forgeable "sos" broadcasts) are dropped.

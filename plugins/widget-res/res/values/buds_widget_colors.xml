@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker previews only. The widgets carry their own copy of these greys. -->
+<resources>
+  <color name="buds_widget_card">#FFFFFF</color>
+  <color name="buds_widget_text">#000000</color>
+  <color name="buds_widget_dim">#5E5E5E</color>
+  <color name="buds_widget_step">#DEDEDE</color>
+</resources>

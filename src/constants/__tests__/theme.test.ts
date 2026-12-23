@@ -106,14 +106,14 @@ it("keeps colors in the theme: no hex or rgba in screens and components", () => 
   const src = join(__dirname, "..", "..");
   // The theme and map palettes, traced art, the QR code (scanners need black
   // on white), the Android notification tint (read outside React) and the
-  // trip notification (an isolated runtime with no imports, on system greys).
+  // widgets and trip notification (an isolated runtime with no imports).
   const allowed = [
     "constants/theme.ts",
     "services/map/basemap.ts",
     "components/illustrations/",
     "app/room/[id]/invite.tsx",
     "services/location/backgroundTask.ts",
-    "widgets/trip-notification.tsx",
+    "widgets/",
   ];
   const stray = readdirSync(src, { recursive: true, withFileTypes: true })
     .filter((f) => f.isFile() && /\.tsx?$/.test(f.name))

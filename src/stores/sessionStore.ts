@@ -29,8 +29,10 @@ export interface TripPrefs {
   voice: boolean;
   /** "Low battery" sets itself below 15%. */
   lowBattery: boolean;
+  /** Hold to talk messages play by themselves. */
+  talk: boolean;
 }
-export const DEFAULT_TRIP_PREFS: TripPrefs = { keepAwake: true, voice: false, lowBattery: false };
+export const DEFAULT_TRIP_PREFS: TripPrefs = { keepAwake: true, voice: false, lowBattery: false, talk: true };
 
 export const ALL_NOTIFY_CATEGORIES: Exclude<NotifyCategory, "other">[] = [
   "arrivals",
@@ -267,8 +269,13 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   resetIdentity: async () => {
     await supabase.auth.signOut();
     const { data, error } = await supabase.auth.signInAnonymously();
-    if (error) throw error;
-    set({ userId: data.session?.user.id ?? null });
+    if (error) {
+      // Signed out with nobody signed in: drop the old id so init() runs
+      // again (Home's "Not connected" row) instead of calling itself ready.
+      set({ userId: null, error: sessionErrorMessage(error) });
+      throw error;
+    }
+    set({ userId: data.session?.user.id ?? null, error: null });
   },
 
   wipeAllData: async (leaveRooms) => {
@@ -298,7 +305,10 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       RECENTS_KEY,
     ]);
     const { data, error } = await supabase.auth.signInAnonymously();
-    if (error) throw error;
+    if (error) {
+      set({ userId: null, error: sessionErrorMessage(error) });
+      throw error;
+    }
     set({
       userId: data.session?.user.id ?? null,
       displayName: "",

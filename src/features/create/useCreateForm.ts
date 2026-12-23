@@ -5,6 +5,7 @@ import { activeRefFrom, setActiveRoom } from "@/lib/activeRoom";
 import { parseCreateParams } from "@/lib/tripPresets";
 import { knownEmoji } from "@/lib/tripEmoji";
 import { roomsRpc } from "@/services/rpc/rooms";
+import { usePlannedStore } from "@/stores/plannedStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
 import type { RoomSettings, RpcError } from "@/types/contracts";
@@ -87,6 +88,9 @@ export function useCreateForm(flow: CreateFlow) {
       }
       const room = result.room;
       setActiveRoom(activeRefFrom(room, result.member));
+      // Started from a plan ("Start now"): the room replaces it, and its
+      // reminder would only nag.
+      if (typeof raw.plan === "string") void usePlannedStore.getState().cancel(raw.plan);
       if (flow.kind === "event" && dest) {
         const r = await roomsRpc.startEvent(room.id, { label: dest.label, lat: dest.lat, lng: dest.lng });
         // Failing that, it's still a working meetup: pin the stop on the map.

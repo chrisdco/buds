@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 
 import { forgetTracks } from "@/lib/tripTrack";
+import { usePhotosStore } from "@/stores/photosStore";
 import { usePlacesStore } from "@/stores/placesStore";
 import { usePlannedStore } from "@/stores/plannedStore";
 import { useRecentsStore } from "@/stores/recentsStore";
@@ -12,12 +13,13 @@ const KEEP = ["buds.theme"];
 
 /**
  * "Delete everything", this phone's half: saved places, searches, planned
- * trips and their reminders, trip history, the paths you drove, and your
- * settings. Clears every `buds.` key rather than a list of them, so a new
+ * trips and their reminders, trip history, the paths you drove, trip
+ * photos, and your settings. Clears every `buds.` key rather than a list of them, so a new
  * one is covered the day it's added. Then a fresh identity.
  */
 export async function wipePhone(): Promise<void> {
   await forgetTracks();
+  await usePhotosStore.getState().wipe();
   await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith("buds.") && !KEEP.includes(k));
   if (keys.length > 0) await AsyncStorage.multiRemove(keys);

@@ -1,7 +1,9 @@
 import * as Speech from "expo-speech";
 
 import type { LocalAlert } from "@/events/alertEngine";
+import { stopPlaying } from "@/features/talk/audio";
 import { useSessionStore } from "@/stores/sessionStore";
+import { talkBusy, useTalkStore } from "@/stores/talkStore";
 
 // Spoken alerts: "Asha is falling behind" out loud, so a driver doesn't have
 // to look. Off until turned on in Settings. Only news about the trip goes
@@ -22,7 +24,30 @@ export function speakAlert(alert: LocalAlert): void {
   const text = spokenText(alert);
   if (!text) return;
   // An SOS doesn't wait behind "Rohan arrived".
-  if (alert.id.startsWith("sos-")) void Speech.stop().catch(() => {});
+  if (alert.id.startsWith("sos-")) {
+    void Speech.stop().catch(() => {});
+    stopPlaying();
+    say(text);
+  } else if (talkBusy()) {
+    // Not over a bud's voice, nor into your own microphone.
+    waiting = [...waiting, text].slice(-3);
+    unsubscribe ??= useTalkStore.subscribe((s) => {
+      if (talkBusy(s)) return;
+      unsubscribe?.();
+      unsubscribe = null;
+      const texts = waiting;
+      waiting = [];
+      texts.forEach(say);
+    });
+  } else {
+    say(text);
+  }
+}
+
+let waiting: string[] = [];
+let unsubscribe: (() => void) | null = null;
+
+function say(text: string): void {
   try {
     Speech.speak(text);
   } catch {
@@ -36,5 +61,6 @@ export function speakSample(): void {
 }
 
 export function stopSpeaking(): void {
+  waiting = [];
   void Speech.stop().catch(() => {});
 }

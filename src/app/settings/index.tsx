@@ -109,6 +109,14 @@ export default function SettingsScreen() {
             testID="settings-voice"
           />
           <ToggleRow
+            title="Play voice messages"
+            sub="When a bud holds to talk. Off: tap to hear them"
+            divider
+            value={tripPrefs.talk}
+            onChange={(on) => setTripPref("talk", on)}
+            testID="settings-talk"
+          />
+          <ToggleRow
             title="Share when my battery is low"
             sub="Your buds see it below 15%"
             value={tripPrefs.lowBattery}
