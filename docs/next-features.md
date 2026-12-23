@@ -424,7 +424,11 @@ sizes and picker previews need an APK; layouts after that ship as updates.
   data, privacy policy and Play form (photos are now collected).
 - **Built (22 Dec 2026)**: migration 0023, `supabase/functions/photo-cleanup`,
   `src/features/photos`, `/album/[id]`, `/card/[id]`, the Trip photos widget.
-  Off until the cleanup function is deployed (docs/releases.md).
+- **Live since 23 Dec 2026**, tested there end to end: private to the trip,
+  size and type limits, taking a photo back, expiry, and the files really
+  going. One limit: someone who already downloaded a photo can fetch it again
+  for a while after it's taken back, from Supabase's CDN and only with the
+  same sign-in. Nobody new can.
 - **Recap card**: photos, route and distance as one picture made on the
   phone. No server, works without the album.
 
