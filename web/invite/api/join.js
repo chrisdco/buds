@@ -90,7 +90,15 @@ function page({ code, room, origin }) {
   .primary { background: #fff; color: #0B0B0C; }
   .ghost { color: #fff; border: 1px solid #2C2C2F; }
   .note { color: #A8A8A8; font-size: 13px; margin-top: 18px; }
+  /* Buds is an Android app: elsewhere its buttons lead nowhere. */
+  .other { display: none; }
+  .not-android .android { display: none; }
+  .not-android .other { display: block; }
 </style>
+<script>
+  // In the page, not on the server: the page is cached for everyone.
+  if (!/Android/i.test(navigator.userAgent)) document.documentElement.classList.add("not-android");
+</script>
 </head>
 <body>
 <main>
@@ -100,11 +108,21 @@ function page({ code, room, origin }) {
   ${
     code && room
       ? `<div class="room"><div class="k">Room code</div><div class="code">${esc(code)}</div></div>
-  <a class="btn primary" href="${esc(appLink)}">Open in Buds</a>
-  <a class="btn ghost" href="${esc(APK_URL)}">Get Buds for Android</a>
-  ${room.webView ? `<a class="btn ghost" href="/watch/${esc(code)}">Watch in browser</a>` : ""}
-  <p class="note">New to Buds? Install it, then tap this link again, or enter the code in Join.</p>`
-      : `<a class="btn primary" href="${esc(APK_URL)}">Get Buds for Android</a>`
+  <div class="android">
+    <a class="btn primary" href="${esc(appLink)}">Open in Buds</a>
+    <a class="btn ghost" href="${esc(APK_URL)}">Get Buds for Android</a>
+    ${room.webView ? `<a class="btn ghost" href="/watch/${esc(code)}">Watch in browser</a>` : ""}
+    <p class="note">New to Buds? Install it, then tap this link again, or enter the code in Join.</p>
+  </div>
+  <div class="other">
+    ${
+      room.webView
+        ? `<a class="btn primary" href="/watch/${esc(code)}">Watch in browser</a>
+    <p class="note">See everyone live on the map, nothing to install. To share your own location, open this link on an Android phone.</p>`
+        : `<p class="note">Buds is only on Android for now. Ask ${esc(room.host || "the host")} to tap “Let people without Buds watch in a browser” on the trip’s invite screen, then open this link again.</p>`
+    }
+  </div>`
+      : `<div class="android"><a class="btn primary" href="${esc(APK_URL)}">Get Buds for Android</a></div>`
   }
 </main>
 </body>
