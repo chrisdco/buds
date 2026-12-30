@@ -23,6 +23,7 @@ jest.mock("@/lib/supabaseClient", () => {
   });
   return {
     supabaseConfigured: true,
+    storedUserId: async () => "u1",
     supabase: new Proxy(
       {
         auth: {

@@ -60,13 +60,18 @@ export function setAppConfigForTest(cfg: unknown): void {
   current = parseAppConfig(cfg);
 }
 
-export async function loadAppConfig(): Promise<void> {
+/** The last good copy, from the phone: safe to read while launching. */
+export async function loadSavedConfig(): Promise<void> {
   try {
     const cached = await AsyncStorage.getItem(CACHE_KEY);
     if (cached) current = parseAppConfig(JSON.parse(cached));
   } catch {
     // corrupt cache: keep defaults
   }
+}
+
+export async function loadAppConfig(): Promise<void> {
+  await loadSavedConfig();
   if (!supabaseConfigured) return;
   try {
     const { data, error } = await supabase.from("app_config").select("key, value");

@@ -3,7 +3,7 @@ import { create } from "zustand";
 
 import { randomId } from "@/lib/ids";
 import { ACTIVE_ROOM_KEY, RECENTS_KEY, getRecentRooms } from "@/lib/activeRoom";
-import { supabase } from "@/lib/supabaseClient";
+import { askServerAgain, storedUserId, supabase } from "@/lib/supabaseClient";
 import type { DistanceUnit } from "@/lib/geo";
 import type { NotifyCategory } from "@/events/notifyPrefs";
 import { sessionErrorMessage } from "@/lib/sessionErrors";
@@ -87,6 +87,30 @@ interface SessionState {
 // share one run instead of racing duplicate anonymous sign-ins.
 let initPromise: Promise<void> | null = null;
 
+/** The signed-in user, renewed or created if need be. Throws without a connection. */
+async function signIn(): Promise<string | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (data.session) return data.session.user.id;
+  // Still saved means the server couldn't be reached, not that the session is
+  // over (supabase-js removes it then). Signing in afresh here would make you
+  // a new person and lose your place in the trip.
+  if (error && (await storedUserId())) throw error;
+  const fresh = await supabase.auth.signInAnonymously();
+  if (fresh.error) throw fresh.error;
+  return fresh.data.session?.user.id ?? null;
+}
+
+// supabase-js keeps retrying by itself; "Not connected" goes when it succeeds.
+let watching = false;
+function watchReconnect() {
+  if (watching) return;
+  watching = true;
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event !== "TOKEN_REFRESHED" || !session || !useSessionStore.getState().error) return;
+    useSessionStore.setState({ userId: session.user.id, error: null });
+  });
+}
+
 // Zero-friction identity: anonymous Supabase session + a display name typed
 // at join time. No accounts, no passwords.
 export const useSessionStore = create<SessionState>()((set, get) => ({
@@ -109,11 +133,12 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   error: null,
 
   init: () => {
-    if (get().ready && get().userId) return Promise.resolve();
+    if (get().ready && get().userId && !get().error) return Promise.resolve();
     initPromise ??= (async () => {
+      if (get().error) askServerAgain();
       set({ error: null });
       try {
-      const [storedName, storedDevice, storedBg, primedLoc, primedNotif, primedBg, units, prefs, storedAvatar, focusMe, pairOn, storedTrip] =
+      const [storedName, storedDevice, storedBg, primedLoc, primedNotif, primedBg, units, prefs, storedAvatar, focusMe, pairOn, storedTrip, savedId] =
         await Promise.all([
           AsyncStorage.getItem(NAME_KEY),
           AsyncStorage.getItem(DEVICE_KEY),
@@ -127,6 +152,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
           AsyncStorage.getItem(FOCUS_SHOWS_ME_KEY),
           AsyncStorage.getItem(SHOW_PAIR_KEY),
           AsyncStorage.getItem(TRIP_PREFS_KEY),
+          storedUserId(),
         ]);
 
       let deviceId = storedDevice;
@@ -135,14 +161,10 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         await AsyncStorage.setItem(DEVICE_KEY, deviceId);
       }
 
-      let {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
-        const { data, error } = await supabase.auth.signInAnonymously();
-        if (error) throw error;
-        session = data.session;
-      }
+      watchReconnect();
+      // Signed in before: open as that person now and check with the server
+      // behind the screen. Only a first launch has to wait for it.
+      const userId = savedId ?? (await signIn());
 
       let notifyPrefs = get().notifyPrefs;
       try {
@@ -181,7 +203,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       }
 
       set({
-        userId: session?.user.id ?? null,
+        userId,
         displayName: storedName ?? "",
         deviceId,
         backgroundSharing: storedBg !== "0",
@@ -195,8 +217,12 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         tripPrefs,
         avatar,
         ready: true,
-        error: session ? null : sessionErrorMessage(null),
+        error: userId ? null : sessionErrorMessage(null),
       });
+      if (savedId) {
+        const id = await signIn();
+        if (id !== savedId) set({ userId: id });
+      }
     } catch (e) {
       console.warn("session init failed", e);
       set({ ready: true, error: sessionErrorMessage(e) });
@@ -267,6 +293,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   },
 
   resetIdentity: async () => {
+    await initPromise;
     await supabase.auth.signOut();
     const { data, error } = await supabase.auth.signInAnonymously();
     if (error) {
@@ -279,6 +306,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   },
 
   wipeAllData: async (leaveRooms) => {
+    await initPromise;
     const recents = await getRecentRooms();
     for (const r of recents) {
       try {

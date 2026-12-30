@@ -26,7 +26,7 @@ import { ConfirmSheet } from "@/features/room/ConfirmSheet";
 import { Toasts } from "@/features/room/Toasts";
 import { startMemoryWidget } from "@/features/widgets/memory";
 import { startWidgets } from "@/features/widgets/post";
-import { loadAppConfig } from "@/lib/appConfig";
+import { loadAppConfig, loadSavedConfig } from "@/lib/appConfig";
 import { initMonitoring, registerNavigation, reportError, withMonitoring } from "@/lib/monitoring";
 import { supabaseConfigured } from "@/lib/supabaseClient";
 import { placeCreateParams } from "@/lib/tripPresets";
@@ -112,6 +112,9 @@ function AppToasts() {
   return <Toasts key="top" topOffset={top + 8} />;
 }
 
+/** From the app being ready to the launch being over: the hand-over plus Home's first paint. */
+const SETTLE_MS = 1000;
+
 function AppRoot() {
   const styles = useStyles();
   const colors = useColors();
@@ -126,15 +129,24 @@ function AppRoot() {
     void useSessionStore.getState().init();
     void useThemeStore.getState().hydrate();
     void useVariantsStore.getState().load();
-    void loadAppConfig();
+    void loadSavedConfig();
     void setupNotifications();
     // Resident recents: load once so tab screens paint rows on first commit
     // instead of empty-then-populated on every focus.
     void useRecentsStore.getState().refresh();
     void usePlacesStore.getState().refresh();
     void usePlannedStore.getState().refresh();
-    // Decode every bundled illustration bitmap now (fire-and-forget, off the
-    // splash path): by the time any tab mounts its art, the pixels are
+  }, []);
+
+  // Everything Home doesn't need waits until it's on screen. The first
+  // network call alone makes Android load its whole web engine (React Native
+  // keeps cookies there), in the middle of the launch if it's made earlier.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    if (!settled) return;
+    void loadAppConfig();
+    // Decode every bundled illustration bitmap now (fire-and-forget, after
+    // the launch): by the time any tab mounts its art, the pixels are
     // cached and each screen paints complete in a single commit — no
     // placeholder-then-pop like deferred mounting would cause.
     void Asset.loadAsync([
@@ -149,12 +161,12 @@ function AppRoot() {
       require("../../assets/illustrations/share-location-light.png"),
       require("../../assets/illustrations/location-search-light.png"),
     ]).catch(() => {});
-  }, []);
+  }, [settled]);
 
   // The home screen widgets follow the lists above between trips; the room
   // session feeds them during one.
-  useEffect(() => startWidgets(), []);
-  useEffect(() => startMemoryWidget(), []);
+  useEffect(() => (settled ? startWidgets() : undefined), [settled]);
+  useEffect(() => (settled ? startMemoryWidget() : undefined), [settled]);
 
   // Trip photos still on their way up carry on from where they were.
   useEffect(() => startPhotos(), []);
@@ -177,6 +189,11 @@ function AppRoot() {
   // then lifts it. If a readiness gate stalls, lift it anyway after 10 s and
   // skip the hand-over: the spinner is already showing.
   const appReady = ready && fontsLoaded;
+  useEffect(() => {
+    if (!appReady) return;
+    const t = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(t);
+  }, [appReady]);
   const [stalled, setStalled] = useState(false);
   useEffect(() => {
     if (appReady) return;
@@ -194,13 +211,13 @@ function AppRoot() {
   // the first success.
   const userId = useSessionStore((s) => s.userId);
   useEffect(() => {
-    if (!appReady || !userId) return;
+    if (!settled || !userId) return;
     void registerForPush(userId);
     const sub = AppState.addEventListener("change", (state) => {
       if (state === "active") void registerForPush(userId);
     });
     return () => sub.remove();
-  }, [appReady, userId]);
+  }, [settled, userId]);
 
   // Taps on a push (an invite, an SOS) go straight there.
   // Planned-trip reminder taps ("Later"): cold or warm, they land on
