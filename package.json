@@ -88,7 +88,7 @@
     "map-icons": "node scripts/rasterize-map-icons.mjs",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "update:preview": "eas update --channel preview --environment preview",
+    "update:preview": "eas update --channel preview --environment preview --platform android",
     "lint": "oxlint --report-unused-disable-directives && expo lint",
     "lint:fast": "oxlint",
     "test": "jest",
