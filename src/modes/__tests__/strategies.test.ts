@@ -147,6 +147,30 @@ describe("formation", () => {
   });
 });
 
+describe("paused browser guests", () => {
+  const far = at(BASE.lat + 100 * LAT_111M, BASE.lng);
+  const members = (web: object) => ({
+    alice: makeMember("alice", { pos: at(BASE.lat, BASE.lng) }),
+    bob: makeMember("bob", { pos: at(BASE.lat, BASE.lng) }),
+    sam: makeMember("sam", { pos: far, viaWeb: true, ...web }),
+  });
+  const active = (list: { id: string; active: boolean }[]) => list.filter((c) => c.active).map((c) => c.id);
+
+  it("a closed page isn't falling behind; an open one is", () => {
+    const room = makeRoom({ mode: "leader", leader_id: "alice" });
+    const alerts = (web: object) => active(leaderStrategy.alertConditions(makeSnap({ room, members: members(web) }), "alice"));
+    expect(alerts({ online: false })).toEqual([]);
+    expect(alerts({ online: true, appState: "bg" })).toEqual([]);
+    expect(alerts({ online: true, appState: "fg" })).toEqual(["sep:sam"]);
+  });
+
+  it("don't pull the middle of the group towards where they last were", () => {
+    const snap = makeSnap({ room: makeRoom({ mode: "formation" }), members: members({ online: false }) });
+    expect(formationCentroid(snap)).toEqual({ lat: BASE.lat, lng: BASE.lng });
+    expect(active(formationStrategy.alertConditions(snap, "alice"))).toEqual([]);
+  });
+});
+
 describe("multitrack overlap", () => {
   const path: [number, number][] = Array.from({ length: 20 }, (_, i) => [
     16.37 + i * 0.001,

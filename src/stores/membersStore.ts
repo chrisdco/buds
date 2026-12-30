@@ -78,6 +78,7 @@ function fromRow(row: MemberRow, prev: MemberLive | undefined, presence: Presenc
     pos,
     status: parseStatus(row.status),
     isCohost: row.is_cohost === true,
+    viaWeb: row.via_web === true,
     carId: row.car_id ?? null,
     carRole: row.car_role === "driver" || row.car_role === "passenger" ? row.car_role : null,
   };
@@ -249,6 +250,14 @@ export function hasWatchers(
   return others.some((m) => m.online && m.appState !== "bg");
 }
 
+/**
+ * A browser guest whose page is closed or behind a locked screen. That's how
+ * a browser works, not a problem on the road, so nobody is alerted about it.
+ */
+export function isPausedGuest(m: MemberLive): boolean {
+  return m.viaWeb === true && !m.arrivedAt && (!m.online || m.appState === "bg");
+}
+
 /** Derives the display presence state; pure so every viewer computes it locally. */
 export function presenceOf(m: MemberLive, nowMs: number): PresenceState {
   if (m.arrivedAt) return "arrived";
@@ -263,6 +272,10 @@ export function presenceOf(m: MemberLive, nowMs: number): PresenceState {
 }
 
 export function presenceLabel(state: PresenceState, m: MemberLive, nowMs: number): string {
+  if (isPausedGuest(m)) {
+    const ageMs = m.pos ? nowMs - m.pos.atMs : null;
+    return ageMs != null && ageMs >= 60_000 ? `Paused, seen ${formatAgo(ageMs)}` : "Paused";
+  }
   switch (state) {
     case "arrived":
       return "Arrived";

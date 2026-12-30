@@ -283,6 +283,59 @@ begin
     raise exception 'delete_my_data left buds or invites';
   end if;
 
+  -- Join from a browser (0024): on for new trips, counts as a traveler, may
+  -- share, never becomes host or leader, and leaves when it's turned off.
+  perform set_config('request.jwt.claims', alice, true);
+  v := public.create_room('Browser trip', 'Alice', 'converge', 3);
+  v_room := (v->'room'->>'id')::uuid;
+  v_code := v->'room'->>'code';
+  if (v->'room'->'settings'->>'web_join') is distinct from 'true' then raise exception 'web_join not on: %', v; end if;
+  v := public.set_mode(v_room, 'converge', '{"web_view": true}'::jsonb);
+
+  -- Watching first, then sharing: the same person, now a traveler.
+  perform set_config('request.jwt.claims', bob, true);
+  v := public.join_room(v_code, 'Bob', 'viewer');
+  if v->'member'->>'role' <> 'viewer' then raise exception 'viewer join failed: %', v; end if;
+  v := public.join_room(v_code, 'Bob', 'web_traveler');
+  if v->'member'->>'role' <> 'traveler' or v->'member'->>'via_web' <> 'true' then
+    raise exception 'browser join wrong: %', v;
+  end if;
+  v := public.update_last_seen(v_room, 19.07, 72.87, null, null);
+  if not (v->>'ok')::boolean then raise exception 'browser guest cannot share: %', v; end if;
+  if not public.is_room_topic_sender('room:' || v_room) then raise exception 'browser guest cannot send'; end if;
+
+  -- Carol joined later, in the app: she takes over, not Bob's browser tab.
+  perform set_config('request.jwt.claims', carol, true);
+  v := public.join_room(v_code, 'Carol');
+  if v->'member'->>'via_web' <> 'false' then raise exception 'app join marked as browser: %', v; end if;
+  perform set_config('request.jwt.claims', '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated"}', true);
+  v := public.join_room(v_code, 'Dan', 'web_traveler');
+  if v->>'error' is distinct from 'room_full' then raise exception 'browser guest over the limit: %', v; end if;
+  perform set_config('request.jwt.claims', alice, true);
+  v := public.set_leader(v_room, '22222222-2222-2222-2222-222222222222');
+  if v->>'error' is distinct from 'not_member' then raise exception 'browser guest made leader: %', v; end if;
+  perform public.leave_room(v_room);
+  if (select host_id from rooms where id = v_room) <> '33333333-3333-3333-3333-333333333333' then
+    raise exception 'host did not go to the app user';
+  end if;
+
+  -- Another setting changing leaves Bob in; turning this off doesn't.
+  perform set_config('request.jwt.claims', carol, true);
+  perform public.set_mode(v_room, 'converge', '{"web_view": false}'::jsonb);
+  if (select left_at from room_members where room_id = v_room and display_name = 'Bob') is not null then
+    raise exception 'browser guest dropped by another setting';
+  end if;
+  perform public.set_mode(v_room, 'converge', '{"web_join": false}'::jsonb);
+  if (select left_at from room_members where room_id = v_room and display_name = 'Bob') is null then
+    raise exception 'browser guest still in after web_join off';
+  end if;
+  if (select left_at from room_members where room_id = v_room and display_name = 'Carol') is not null then
+    raise exception 'app user dropped by web_join off';
+  end if;
+  perform set_config('request.jwt.claims', bob, true);
+  v := public.join_room(v_code, 'Bob', 'web_traveler');
+  if v->>'error' is distinct from 'web_join_off' then raise exception 'joined with web_join off: %', v; end if;
+
   raise notice 'SMOKE OK — all RPC paths behaved';
 end
 $smoke$;

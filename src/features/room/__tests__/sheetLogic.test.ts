@@ -74,6 +74,18 @@ describe("member rows", () => {
     );
   });
 
+  it("marks browser guests, and calls a closed page paused, not offline", () => {
+    const tags = { isMe: false, isHost: false, isLeader: false, sos: false };
+    const now = Date.now();
+    const pos = { lat: 1, lng: 1, atMs: now - 3 * 60_000, source: "tick" as const };
+    const gone = m("sam", { viaWeb: true, online: false, pos });
+    expect(memberMeta(gone, undefined, "km", now, tags)).toBe("Browser · Paused, seen 3 min ago");
+    expect(memberMeta(m("sam", { viaWeb: true, online: true, appState: "bg" }), undefined, "km", now, tags)).toBe("Browser · Paused");
+    expect(memberMeta(m("sam", { viaWeb: true, online: true, appState: "fg" }), undefined, "km", now, tags)).not.toMatch(/Paused/);
+    // The same silence from the app is still offline.
+    expect(memberMeta({ ...gone, viaWeb: false }, undefined, "km", now, tags)).not.toMatch(/Paused/);
+  });
+
   it("keeps the status line to three parts, dropping the shared-route note first", () => {
     const tags = { isMe: false, isHost: true, isLeader: false, sos: false };
     const overlap = { ...insights.fast, overlapPct: 80 };

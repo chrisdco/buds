@@ -4,6 +4,7 @@
   "cleanUrls": true,
   "rewrites": [
     { "source": "/join/:code", "destination": "/api/join?code=:code" },
+    { "source": "/trip/:code", "destination": "/api/watch?code=:code&share=1" },
     { "source": "/watch/:code", "destination": "/api/watch?code=:code" },
     { "source": "/get", "destination": "/api/get" }
   ]

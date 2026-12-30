@@ -17,6 +17,11 @@ export function watchUrl(code: string): string {
   return `${INVITE_ORIGIN}/watch/${code}`;
 }
 
+/** The live page for someone sharing from a browser. */
+export function tripUrl(code: string): string {
+  return `${INVITE_ORIGIN}/trip/${code}`;
+}
+
 /** Share text for the watch link: for people who won't install Buds. */
 export function watchMessage(room: { name: string; code: string }): string {
   return `Watch “${room.name}” live in your browser, no app needed:
@@ -45,12 +50,16 @@ export function inviteMessage(
   dest: string | null,
 ): string {
   const follow = room.mode === "solo" ? "Follow along on the map:" : "See each other on the map on the way:";
-  return `${inviteHeadline(room.mode, room.name, dest, room.settings?.stop_on_arrival === true)} ${follow}\n${inviteUrl(room.code)}\n(or enter code ${room.code} in Buds)`;
+  return `${inviteHeadline(room.mode, room.name, dest, room.settings?.stop_on_arrival === true)} ${follow}\n${inviteUrl(room.code)}\n${
+    room.settings?.web_join === true ? `No app needed, it works in your browser. Code: ${room.code}` : `(or enter code ${room.code} in Buds)`
+  }`;
 }
 
 /** For a bud whose dot stopped moving: opening the app is what brings it back. */
-export function nudgeMessage(name: string, code: string): string {
-  return `${name.split(" ")[0]}, we can't see you on the map any more. Open Buds and it picks up again:\n${inviteUrl(code)}`;
+export function nudgeMessage(name: string, code: string, viaWeb = false): string {
+  const start = `${name.split(" ")[0]}, we can't see you on the map any more.`;
+  if (viaWeb) return `${start} Open this page and it picks up again:\n${tripUrl(code)}`;
+  return `${start} Open Buds and it picks up again:\n${inviteUrl(code)}`;
 }
 
 /** Opens WhatsApp's share picker with the text; a browser page if WhatsApp is missing. */

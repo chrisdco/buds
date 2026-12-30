@@ -70,6 +70,7 @@ export function memberMeta(
     parts.push("Arrived");
     return parts.join(" · ");
   }
+  if (m.viaWeb) parts.push("Browser");
   parts.push(presenceLabel(presenceOf(m, nowMs), m, nowMs));
   if (insight?.etaS != null && insight.remainingM != null) {
     parts.push(`${formatDistanceM(insight.remainingM, units)} left`);
