@@ -179,6 +179,12 @@ function statusOf(row) {
 const AWAY_MS = 2 * 60_000;
 const isAway = (m) => !m.row.arrived_at && (!m.pos || serverNow() - m.pos.at > AWAY_MS);
 
+/** Between route requests the numbers still go down: by the share of the way done since. */
+function shareLeft(route, pos, dest) {
+  const from = distanceM(route, dest);
+  return from > 0 ? Math.min(1, distanceM(pos, dest) / from) : 1;
+}
+
 /** Under a name, and on the right. Minutes only when a road route gave them. */
 function lineOf(m) {
   if (m.row.arrived_at) return { sub: "", value: "Arrived" };
@@ -186,12 +192,13 @@ function lineOf(m) {
   const age = serverNow() - m.pos.at;
   const dest = destFor(m);
   const route = routes.get(m.row.user_id);
-  const left = dest ? (route?.dest === dest.id ? route.distanceM : distanceM(m.pos, dest)) : null;
+  const part = dest && route?.dest === dest.id ? shareLeft(route, m.pos, dest) : 1;
+  const left = dest ? (route?.dest === dest.id ? route.distanceM * part : distanceM(m.pos, dest)) : null;
   if (!m.row.sharing) return { sub: "Sharing paused", value: left != null ? km(left) : "" };
   if (age > AWAY_MS) return { sub: `${m.row.via_web ? "Paused, seen" : "Seen"} ${ago(age)}`, value: left != null ? km(left) : "" };
   if (left == null) return { sub: "Live", value: "" };
   if (route?.dest !== dest.id) return { sub: "Live", value: km(left) };
-  return { sub: `${km(left)} left`, value: minutes(route.durationS) };
+  return { sub: `${km(left)} left`, value: minutes(route.durationS * part) };
 }
 
 function minutes(s) {
@@ -218,7 +225,9 @@ async function refreshRoutes() {
       const old = routes.get(uid);
       const age = old ? Date.now() - old.at : Infinity;
       const moved = old ? distanceM(old, m.pos) : Infinity;
-      if (old?.dest === dest.id && (age < 60_000 || moved < 150)) continue;
+      // The app's pace (routeManager.ts): people come here on mobile data.
+      const fresh = uid === state.me ? 120_000 : 300_000;
+      if (old?.dest === dest.id && (age < fresh || moved < 150)) continue;
       const { data } = await supabase.functions.invoke("route", {
         body: { from: { lat: m.pos.lat, lng: m.pos.lng }, to: { lat: dest.lat, lng: dest.lng } },
       });

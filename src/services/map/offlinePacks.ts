@@ -6,11 +6,11 @@ import { OfflineManager } from "@maplibre/maplibre-react-native";
 // the destination moves, deleted on room teardown.
 //
 // Boundaries (deliberately conservative — tile hosts are free, not infinite):
-// ~13km box, zooms 10-16, single pack. Never throws: offline is best-effort,
+// ~6.5km box around the place (docs/data-use.md), zooms 10-16, single pack. Never throws: offline is best-effort,
 // the live map must work identically without it.
 
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
-const HALF_SPAN_DEG = 0.06;
+const HALF_SPAN_DEG = 0.03;
 const MIN_ZOOM = 10;
 const MAX_ZOOM = 16;
 const TRIP_MARKER = "buds-trip";
