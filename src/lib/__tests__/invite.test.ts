@@ -1,7 +1,20 @@
 import { parseInviteCode } from "@/lib/ids";
-import { inviteHeadline, inviteMessage, inviteUrl, whatsappShareUrl } from "@/lib/invite";
+import { inviteHeadline, inviteMessage, inviteUrl, nudgeMessage, whatsappShareUrl } from "@/lib/invite";
 
 describe("invite links", () => {
+  it("say no app is needed when friends can join from a browser", () => {
+    const text = inviteMessage({ mode: "converge", name: "x", code: "ABC234", settings: { web_join: true } }, "Juhu Beach");
+    expect(text).toContain("it works in your browser");
+    expect(parseInviteCode(text)).toBe("ABC234");
+  });
+
+  it("send a browser guest back to their page, and the app a code it can read", () => {
+    const text = nudgeMessage("Sam Rao", "ABC234", true);
+    expect(text).toContain("/trip/ABC234");
+    expect(text).not.toContain("Open Buds");
+    expect(parseInviteCode(text)).toBe("ABC234");
+  });
+
   it("are https and parse back to the code", () => {
     const url = inviteUrl("ABC234");
     expect(url).toMatch(/^https:\/\/.+\/join\/ABC234$/);

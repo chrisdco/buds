@@ -69,6 +69,7 @@ export default function RoomSettingsScreen() {
   const isHost = room.host_id === myUserId;
   const emoji = roomEmoji(room.settings);
   const webView = room.settings?.web_view === true;
+  const webJoin = room.settings?.web_join === true;
   const me = myUserId ? membersMap[myUserId] : undefined;
   const members = Object.values(membersMap);
   const travelers = members.filter((m) => m.role === "traveler");
@@ -223,7 +224,8 @@ export default function RoomSettingsScreen() {
           <>
             <SectionHeader title="Leader" />
             <View style={styles.chips}>
-              {travelers.map((m) => (
+              {/* Not browser guests: a closed tab would leave the convoy without a leader. */}
+              {travelers.filter((m) => !m.viaWeb).map((m) => (
                 <Chip
                   key={m.userId}
                   label={m.name}
@@ -287,6 +289,24 @@ export default function RoomSettingsScreen() {
               />
             }
             divider
+          />
+          {/* Browser guests (0024): on for new trips; turning it off drops
+          the ones who are in. */}
+          <ListRow
+            title="Join from a browser"
+            sub="Friends without Buds share their location from the invite page, while it's open"
+            divider
+            trailing={
+              <Toggle
+                value={webJoin}
+                disabled={!isHost}
+                label="Let friends join from a browser"
+                testID="settings-web-join"
+                onValueChange={(on) =>
+                  void guard(() => roomsRpc.setMode(room.id, room.mode, { web_join: on }))
+                }
+              />
+            }
           />
           {/* Web viewer: people without Buds watch in a browser. Off by
           default; turning it off drops everyone watching (0017). */}
@@ -414,6 +434,7 @@ export default function RoomSettingsScreen() {
                   m.userId === room.host_id ? "Host" : null,
                   m.isCohost ? "Co-host" : null,
                   m.role === "spectator" ? "Spectator" : null,
+                  m.viaWeb ? "Browser" : null,
                 ]
                   .filter(Boolean)
                   .join(" · ") || null
@@ -428,7 +449,7 @@ export default function RoomSettingsScreen() {
                 isHost && m.userId !== myUserId ? (
                   <View style={styles.memberActions}>
                     {/* Event rooms: co-hosts run the itinerary with you. */}
-                    {room.kind === "event" && m.role === "traveler" && (
+                    {room.kind === "event" && m.role === "traveler" && !m.viaWeb && (
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={m.isCohost ? `Remove ${m.name} as co-host` : `Make ${m.name} a co-host`}

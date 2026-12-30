@@ -220,6 +220,7 @@ export type Database = {
           sos_at: string | null
           status: Json | null
           user_id: string
+          via_web: boolean
         }
         Insert: {
           arrived_at?: string | null
@@ -242,6 +243,7 @@ export type Database = {
           sos_at?: string | null
           status?: Json | null
           user_id: string
+          via_web?: boolean
         }
         Update: {
           arrived_at?: string | null
@@ -264,6 +266,7 @@ export type Database = {
           sos_at?: string | null
           status?: Json | null
           user_id?: string
+          via_web?: boolean
         }
         Relationships: [
           {

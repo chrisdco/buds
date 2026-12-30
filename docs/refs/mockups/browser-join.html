@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Join from a browser (31 Dec 2026)</title>
+<!-- Drawn inline in the chat, so its colour variables come from there. Built in web/invite; see docs/web-plan.md. -->
+<style>:root{--text-primary:#111;--text-secondary:#5e5e5e;--text-muted:#777;--border:#ddd;--surface-1:#f3f3f3;--surface-2:#fff;--color-text-primary:#111;--color-text-secondary:#5e5e5e;--color-text-tertiary:#777;--border-radius-lg:12px}body{font:16px/1.5 system-ui;margin:24px}</style>
+<h2 class="sr-only">Three phone screens: opening an invite link, sharing from the browser, and what friends see when the browser guest locks their phone.</h2>
+<style>
+.w{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;background:var(--bg-neutral);border-radius:12px;padding:16px}
+.p{background:#fff;color:#000;border-radius:22px;padding:18px 14px;height:372px;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+.b{background:#000;color:#fff;border-radius:99px;text-align:center;padding:11px;font-size:14px;font-weight:500}
+.g{background:#ececec;color:#000}
+.s{color:#5e5e5e;font-size:12px;line-height:1.45}
+.r{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:13px}
+.d{width:28px;height:28px;border-radius:50%;color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.m{margin:-18px -14px 12px;height:150px;flex:none}
+.c{font-size:12px;color:var(--text-secondary);text-align:center;margin:8px 0 0}
+.t{font-size:11px;background:#ececec;color:#444;border-radius:99px;padding:2px 7px;margin-left:auto;white-space:nowrap}
+</style>
+<div class="w">
+<div><div class="p"><div style="font-family:var(--font-voice);font-size:18px">buds</div><div style="font-size:21px;font-weight:500;line-height:1.2;margin:26px 0 6px">Asha is heading to Bandra Fort</div><div class="s">Meet up · 3 buds on the way</div><div style="flex:1"></div><div class="b">Join in browser</div><div class="b g" style="margin-top:8px">Just watch</div><div class="s" style="text-align:center;margin-top:12px">Nothing to install</div></div><p class="c">1. Opens the link</p></div>
+<div><div class="p"><svg class="m" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="150" fill="#ececec"/><path d="M0 110H200M60 0V150M140 0V150M0 45H200" stroke="#fff" stroke-width="7"/><path d="M35 112H140V46" stroke="#378ADD" stroke-width="5" fill="none"/><circle cx="35" cy="111" r="9" fill="#378ADD" stroke="#fff" stroke-width="3"/><circle cx="62" cy="46" r="9" fill="#1D9E75" stroke="#fff" stroke-width="3"/><rect x="131" y="34" width="18" height="18" rx="4" fill="#000"/></svg><div style="font-size:17px;font-weight:500">Bandra Fort</div><div class="r"><span class="d" style="background:#378ADD">S</span>Sam (you)<span style="margin-left:auto">12 min</span></div><div class="r"><span class="d" style="background:#1D9E75">A</span>Asha<span style="margin-left:auto">9 min</span></div><div style="flex:1"></div><div class="s" style="margin-bottom:9px">Stops when you lock your phone. The app keeps going.</div><div class="b g">Stop sharing</div></div><p class="c">2. Shares while the page is open</p></div>
+<div><div class="p"><div style="font-size:21px;font-weight:500;margin-top:8px">Bandra Fort</div><div class="s" style="margin-bottom:14px">1 of 3 arrived</div><div class="r"><span class="d" style="background:#1D9E75">A</span>Asha<span style="margin-left:auto">Arrived</span></div><div class="r"><span class="d" style="background:#D85A30">R</span>Ravi<span style="margin-left:auto">6 min</span></div><div class="r"><span class="d" style="background:#878787">S</span><span>Sam<br><span class="s">Paused, seen 3 min ago</span></span><span class="t">Browser</span></div><div style="flex:1"></div><div class="s">No "fell behind" alerts about Sam while the page is paused.</div></div><p class="c">3. What friends see in the app</p></div>
+</div>

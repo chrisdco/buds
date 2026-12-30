@@ -1,9 +1,9 @@
-// The web viewer: https://buds-join.vercel.app/watch/CODE
-// (docs/next-features.md §3). Someone without the app watches a room live
-// in a browser, once the host has turned on "watch in a browser".
+// The live trip in a browser (docs/web-plan.md):
+//   /trip/CODE   join and share your location while the page is open
+//   /watch/CODE  only watch, once the host has turned that on
 //
 // This only serves the page shell. The page (watch/app.js) signs in
-// anonymously, joins as a viewer and listens on the room's private channel,
+// anonymously, joins and uses the room's private channel,
 // exactly like the app. The Supabase URL and publishable key
 // (sb_publishable_…) are public by design (the app ships them too); the key
 // comes from the Vercel project's BUDS_SUPABASE_PUBLISHABLE_KEY so it isn't
@@ -12,15 +12,16 @@
 const SUPABASE_URL = "https://dswnnnzejegixtzlfpwn.supabase.co";
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
 
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-}
+const MARK = require("../lib/mark");
+const APK_URL = require("../lib/apk");
 
 module.exports = (req, res) => {
   const raw = String((req.query && req.query.code) || "").toUpperCase();
   const code = CODE_RE.test(raw) ? raw : "";
   const config = {
     code,
+    share: Boolean(req.query && req.query.share),
+    apkUrl: APK_URL,
     supabaseUrl: SUPABASE_URL,
     // The first name it was set up under still works.
     publishableKey: process.env.BUDS_SUPABASE_PUBLISHABLE_KEY || process.env.BUDS_SUPABASE_ANON_KEY || "",
@@ -36,19 +37,20 @@ module.exports = (req, res) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Watch a trip on Buds</title>
+<title>Live trip on Buds</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0B0B0C">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="/favicon.png">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
 <link rel="stylesheet" href="/watch/watch.css">
 </head>
 <body>
 <div id="map" aria-label="Live map"></div>
-<section id="panel" aria-live="polite">
-  <div class="grip" aria-hidden="true"></div>
-  <div id="view"><p class="dim">Loading${code ? ` ${esc(code)}` : ""}…</p></div>
+<a class="brand" href="/" aria-label="Buds">${MARK}</a>
+<section id="panel">
+  <div id="view"><p class="dim">Loading…</p></div>
 </section>
+<p id="say" class="sr" aria-live="polite"></p>
 <script>window.BUDS = ${json};</script>
 <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
 <script type="module" src="/watch/app.js"></script>

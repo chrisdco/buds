@@ -264,13 +264,21 @@ function valid(r: Route): boolean {
   );
 }
 
+// The live page in a browser (web/invite/watch) calls this too. Any origin is
+// fine: every call needs a signed-in user's token.
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+};
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...CORS },
   });
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json(405, { error: "POST only" });
 
   // verify_jwt (on by default) already rejected missing/invalid tokens;

@@ -1,6 +1,6 @@
 // Invite preview for the web invite page (web/invite, docs/product-plan.md).
 //
-// GET ?code=ABC234 -> 200 { ok: true, room: { name, mode, host, dest, buds, endsAt, webView } }
+// GET ?code=ABC234 -> 200 { ok: true, room: { name, mode, host, dest, buds, endsAt, webView, webJoin } }
 //                  -> 200 { ok: false, error: "not_found" }  (no active room with that code)
 //                  -> 400 { ok: false, error: "bad_code" }
 //
@@ -98,6 +98,8 @@ Deno.serve(async (req) => {
         endsAt: room.expires_at,
         // The host lets people watch in a browser (/watch/CODE).
         webView: (room.settings as { web_view?: boolean } | null)?.web_view === true,
+        // Friends can join and share from a browser (/trip/CODE).
+        webJoin: (room.settings as { web_join?: boolean } | null)?.web_join === true,
       },
     },
     30,

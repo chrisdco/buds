@@ -58,6 +58,7 @@ export default function InviteScreen() {
   const share = () => void Share.share({ message });
   // Web viewer: for people who won't install. Only the host can turn it on.
   const webView = room.settings.web_view === true;
+  const webJoin = room.settings.web_join === true;
   const isHost = room.host_id === myUserId;
   const shareWatch = () => {
     void (async () => {
@@ -81,7 +82,9 @@ export default function InviteScreen() {
       <NavHeader title="Invite your buds" />
       <View style={styles.header}>
         <Text style={styles.sub}>
-          Send the link to your group. Without Buds it opens a page to get the app.
+          {webJoin
+            ? "Send the link to your group. No app needed: friends can join from their browser."
+            : "Send the link to your group. Without Buds it opens a page to get the app."}
         </Text>
       </View>
 

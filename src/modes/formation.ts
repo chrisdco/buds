@@ -1,4 +1,5 @@
 import { formatDistanceM, haversineMeters } from "@/lib/geo";
+import { isPausedGuest } from "@/stores/membersStore";
 import { arrivalConditions, positionedTravelers, roomDest, travelers } from "@/modes/shared";
 import {
   DEFAULT_FORMATION_RADIUS_M,
@@ -10,11 +11,11 @@ import {
 
 const BREAKAWAY_SUSTAIN_MS = 60_000;
 
-/** Mean of all positioned travelers; fine at city scale, exported for tests. */
+/** Mean of all positioned travelers (paused browser guests aside: their old spot would drag it); fine at city scale, exported for tests. */
 export function formationCentroid(
   snap: ClientSnapshot,
 ): { lat: number; lng: number } | null {
-  const positioned = positionedTravelers(snap);
+  const positioned = positionedTravelers(snap).filter((m) => !isPausedGuest(m));
   if (positioned.length === 0) return null;
   let lat = 0;
   let lng = 0;
@@ -48,7 +49,7 @@ export const formationStrategy: ModeStrategy = {
 
     for (const m of travelers(snap)) {
       const insight: MemberInsight = { userId: m.userId };
-      if (centroid && m.pos) {
+      if (centroid && m.pos && !isPausedGuest(m)) {
         const d = haversineMeters(m.pos.lat, m.pos.lng, centroid.lat, centroid.lng);
         insight.distanceFromCentroidM = d;
         insight.outsideRadius = d > radius;
@@ -80,7 +81,7 @@ export const formationStrategy: ModeStrategy = {
       const isSelf = m.userId === viewerId;
       conditions.push({
         id: isSelf ? "breakaway:self" : `breakaway:${m.userId}`,
-        active: d != null && d > radius,
+        active: d != null && d > radius && !isPausedGuest(m),
         sustainMs: BREAKAWAY_SUSTAIN_MS,
         severity: "warn",
         title: isSelf ? "You've left the formation" : `${m.name} broke away`,

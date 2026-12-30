@@ -29,12 +29,12 @@ export function randomId(): string {
 
 /**
  * Extracts a room code from scanned/shared invite data: either a
- * "buds://join/CODE" (or https .../join/CODE) link, or input that is exactly
+ * "buds://join/CODE" (or https .../join, /trip or /watch/CODE) link, or input that is exactly
  * a bare code. Deliberately strict — arbitrary text/URLs must NOT melt down
  * into something code-shaped.
  */
 export function parseInviteCode(data: string): string | null {
-  const linkMatch = data.match(/join\/([A-Za-z0-9]{4,8})/);
+  const linkMatch = data.match(/(?:join|trip|watch)\/([A-Za-z0-9]{4,8})/);
   if (linkMatch) {
     const code = normalizeCode(linkMatch[1]);
     return code.length === CODE_LENGTH ? code : null;

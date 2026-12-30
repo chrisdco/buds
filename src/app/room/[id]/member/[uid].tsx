@@ -89,6 +89,7 @@ export default function MemberDetailScreen() {
             <Text style={styles.sub}>
               {[
                 member.role === "spectator" ? "Spectator" : presenceLabel(state, member, nowMs),
+                member.viaWeb ? "Browser" : null,
                 isHost ? "Host" : null,
                 isLeader ? "Leader" : null,
                 distanceToMe != null ? `${formatDistanceM(distanceToMe, units)} from you` : null,
@@ -139,7 +140,9 @@ export default function MemberDetailScreen() {
           </GroupedCard>
           {lost && (
             <Text style={styles.lost} testID="member-lost">
-              This is where they last were. Their phone may have no signal, or paused Buds to save battery.
+              {member.viaWeb
+                ? "This is where they last were. They joined from a browser, which shares only while the page is open."
+                : "This is where they last were. Their phone may have no signal, or paused Buds to save battery."}
             </Text>
           )}
         </View>
@@ -149,10 +152,10 @@ export default function MemberDetailScreen() {
         <View style={styles.actions}>
           {lost && room && (
             <Button
-              label="Ask them to open Buds"
+              label={member.viaWeb ? "Ask them to open the page" : "Ask them to open Buds"}
               variant="ghost"
               testID="member-nudge"
-              onPress={() => void Share.share({ message: nudgeMessage(member.name, room.code) }).catch(() => {})}
+              onPress={() => void Share.share({ message: nudgeMessage(member.name, room.code, member.viaWeb) }).catch(() => {})}
             />
           )}
           {member.pos && member.userId !== myUserId && (

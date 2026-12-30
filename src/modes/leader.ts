@@ -1,4 +1,5 @@
 import { formatDistanceM, haversineMeters } from "@/lib/geo";
+import { isPausedGuest } from "@/stores/membersStore";
 import { arrivalConditions, personalDest, travelers } from "@/modes/shared";
 import {
   DEFAULT_SEPARATION_ALERT_M,
@@ -60,7 +61,7 @@ export const leaderStrategy: ModeStrategy = {
     if (!leaderId || !snap.members[leaderId]) {
       headline = "No leader set — the host picks one in settings";
     } else if (viewerId === leaderId) {
-      const followers = travelers(snap).filter((m) => m.userId !== leaderId);
+      const followers = travelers(snap).filter((m) => m.userId !== leaderId && !isPausedGuest(m));
       const farthest = Math.max(
         0,
         ...followers
@@ -92,7 +93,7 @@ export const leaderStrategy: ModeStrategy = {
         const sep = separationM(snap, m.userId);
         conditions.push({
           id: `sep:${m.userId}`,
-          active: sep != null && sep > threshold,
+          active: sep != null && sep > threshold && !isPausedGuest(m),
           sustainMs: SEPARATION_SUSTAIN_MS,
           severity: "warn",
           title: `${m.name} is falling behind`,

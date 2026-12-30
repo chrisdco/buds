@@ -1,9 +1,10 @@
 # Buds in a browser: how far it goes
 
-Proposed 30 December 2026. The user's direction: the phone app is the best
-experience, so the browser version shouldn't give the whole thing away, and
-iPhone gets its own build. Not agreed in detail yet. The build list for the
-middle column is https://github.com/chrisdco/buds/issues/187.
+The direction: the phone app is the best experience, so the browser version
+doesn't give the whole thing away, and iPhone gets its own build. Joining
+from a browser, on by default, agreed 31 December 2026 and built the same day
+(https://github.com/chrisdco/buds/issues/187). The look it follows is
+`refs/mockups/browser-join.html`.
 
 ## The rule
 
@@ -56,19 +57,38 @@ same link opens Buds when it's installed and the browser page when it isn't.
 1. Done: the invite page no longer offers Android buttons on an iPhone or a
    computer, and leads with "Watch in browser" when it's on.
 2. 0.4.0 and a real trip on it.
-3. Share from the phone browser. No new APK: a migration, the page, an OTA.
+3. Done: share from the phone browser (below).
 4. iPhone app, once real trips show Buds is worth the membership.
+
+## How joining from a browser works
+
+- `/join/CODE` is the invite. `/trip/CODE` joins and shares, `/watch/CODE`
+  only watches. Both are `web/invite/watch/app.js`.
+- A guest is a normal traveler with `room_members.via_web` (migration 0024),
+  not a new role. Sending, arriving, the trip's limit and removing someone
+  needed no new rules, and an older Buds shows a normal bud.
+- They're never made host or convoy leader: a closed tab would leave the
+  trip without one. If only browser guests are left, the host stays as it is
+  and the trip runs out by itself.
+- `rooms.settings.web_join`: true on new trips, missing means off. Turning
+  it off drops the guests who are in.
+- The page sends the same ticks as the app and slows down the same way. It
+  asks the screen to stay on. Behind a lock it stops, so the app shows
+  "Browser · Paused, seen 3 min ago" and doesn't alert anyone that they fell
+  behind (`isPausedGuest`).
+- Minutes come from the `route` function, like in the app. If it doesn't
+  answer, the row shows the distance.
+- The name and session stay in that browser until they leave or the trip
+  ends, so a reload is the same person. Stopped stays stopped on a reload.
 
 ## Decisions
 
-Proposed answers to the open questions in the issue, plus one of our own:
-
 - **On or off by default?** On for new trips, with a switch for the host. The
-  issue says off. But a browser guest sees and shares what an app guest with
+  issue said off. But a browser guest sees and shares what an app guest with
   the same code already does, and off means the iPhone friend hits a wall
   until somebody finds a setting. Watch-only links stay off by default:
   watching without being seen on the map is the one that needs a yes.
-- **Installing halfway:** "Get Buds" on the page stops the browser's sharing
+- **Installing halfway:** "Get the app" on the page takes them off the trip
   first, so the same person is never on the map twice.
 - **Statuses from the browser:** not in the first version.
 - **A separate limit for browser guests:** no, the trip's limit covers them.

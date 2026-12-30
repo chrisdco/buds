@@ -19,6 +19,8 @@ export interface RoomSettings {
   stop_on_arrival?: boolean;
   /** Let people watch in a browser at /watch/CODE (0017). Off by default. */
   web_view?: boolean;
+  /** Friends can join and share from a browser at /trip/CODE (0024). On for new trips; missing means off. */
+  web_join?: boolean;
   /** Trip icon the host picked (lib/tripEmoji); null or missing: the trip type's icon. */
   emoji?: string | null;
 }
@@ -72,6 +74,8 @@ export interface MemberRow {
   status?: StatusRow | null;
   /** Co-host of an event room (0019). Optional for older payloads. */
   is_cohost?: boolean;
+  /** Joined from a browser (0024): shares only while their page is open. */
+  via_web?: boolean;
   car_id?: string | null;
   car_role?: string | null;
 }
@@ -295,6 +299,8 @@ export interface MemberLive {
   status?: MemberStatus | null;
   /** Co-host: manages the itinerary with the host (event rooms). */
   isCohost?: boolean;
+  /** Joined from a browser: shares only while their page is open. */
+  viaWeb?: boolean;
   /** Event car (E3) and whether I drive it. */
   carId?: string | null;
   carRole?: "driver" | "passenger" | null;
