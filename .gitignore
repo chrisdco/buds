@@ -51,5 +51,7 @@ supabase/.temp/
 
 # Firebase (push): app.config.js, docs/releases.md
 google-services.json
+# Firebase service account key: a secret, it can send as Buds.
+*firebase-adminsdk*.json
 *service-account*.json
 *firebase-adminsdk*.json

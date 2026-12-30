@@ -20,7 +20,12 @@
     },
     "android": {
       "package": "com.buds.app",
-      "permissions": ["android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"],
+      // SCHEDULE_EXACT_ALARM: trip reminders on the minute. Android 14+ also
+      // wants the user's OK, which Buds asks for with the first reminder.
+      "permissions": [
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ],
       // Trip photos come from the system picker and go back as new files:
       // neither needs to see the gallery, so what the photo packages add to
       // read it is taken out again (Play reviews apps that keep these).

@@ -1,7 +1,9 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 
 import {
   addPlannedTrip,
+  ASKED_EXACT_KEY,
   LEAD_CHOICES,
   getPlannedTrips,
   plannedTripId,
@@ -14,6 +16,8 @@ import {
 import {
   cancelPlannedReminder,
   ensureNotificationPermission,
+  remindersMayBeLate,
+  requestExactReminders,
   schedulePlannedReminder,
 } from "@/services/notifications";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -32,6 +36,8 @@ interface PlannedState {
   reschedule: (id: string, atMs: number, leadMin?: number) => Promise<void>;
   /** Turns on a reminder that was off; says why when it can't. */
   remind: (id: string) => Promise<"on" | "blocked" | "failed">;
+  /** Asks Android for exact times and moves the reminders already set onto them. */
+  remindOnTime: () => Promise<boolean>;
   cancel: (id: string) => Promise<void>;
 }
 
@@ -44,6 +50,20 @@ function schedule(trip: Pick<PlannedTrip, "id" | "place" | "atMs" | "leadMin">):
     body: "Tap to start the trip. Your destination is filled in.",
     atMs: when.atMs,
   });
+}
+
+/** Once, with the first reminder; after that the trip's page offers it. */
+async function offerExactTime(): Promise<void> {
+  if (!(await remindersMayBeLate()) || (await AsyncStorage.getItem(ASKED_EXACT_KEY))) return;
+  await AsyncStorage.setItem(ASKED_EXACT_KEY, "1");
+  const ok = await useUiStore.getState().requestConfirm({
+    title: "Get reminders on time?",
+    body: "To save battery, your phone can hold a reminder back by up to an hour. Turn on “Alarms & reminders” for Buds to get it on the minute.",
+    confirmLabel: "Open phone settings",
+    cancelLabel: "Not now",
+    destructive: false,
+  });
+  if (ok) await usePlannedStore.getState().remindOnTime();
 }
 
 export const usePlannedStore = create<PlannedState>()((set) => ({
@@ -75,6 +95,7 @@ export const usePlannedStore = create<PlannedState>()((set) => ({
     const id = plannedTripId();
     let notifId: string | null = null;
     if (reminder) {
+      await offerExactTime();
       notifId = await schedule({ id, place, atMs, leadMin });
     }
     const trip: PlannedTrip = { id, place, atMs, notifId, leadMin };
@@ -111,6 +132,21 @@ export const usePlannedStore = create<PlannedState>()((set) => ({
     const { trips } = await addPlannedTrip({ ...trip, notifId });
     set({ planned: soonestFirst(trips) });
     return "on";
+  },
+
+  remindOnTime: async () => {
+    if (!(await requestExactReminders())) return false;
+    // Android keeps the timing a reminder was set with: set them again. One
+    // that has already gone off stays quiet.
+    for (const trip of await getPlannedTrips()) {
+      if (!trip.notifId || trip.atMs - (trip.leadMin ?? 0) * 60_000 <= Date.now()) continue;
+      const notifId = await schedule(trip);
+      if (!notifId) continue;
+      await cancelPlannedReminder(trip.notifId);
+      await addPlannedTrip({ ...trip, notifId });
+    }
+    set({ planned: soonestFirst(await getPlannedTrips()) });
+    return true;
   },
 
   cancel: async (id) => {

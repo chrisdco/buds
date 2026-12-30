@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 
 import { randomId } from "@/lib/ids";
+import { ASKED_EXACT_KEY } from "@/lib/planned";
 import { ACTIVE_ROOM_KEY, RECENTS_KEY, getRecentRooms } from "@/lib/activeRoom";
 import { askServerAgain, storedUserId, supabase } from "@/lib/supabaseClient";
 import type { DistanceUnit } from "@/lib/geo";
@@ -323,6 +324,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       PRIMED_LOCATION_KEY,
       PRIMED_NOTIFICATIONS_KEY,
       PRIMED_BACKGROUND_KEY,
+      ASKED_EXACT_KEY,
       UNITS_KEY,
       NOTIFY_PREFS_KEY,
       AVATAR_KEY,

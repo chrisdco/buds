@@ -133,6 +133,28 @@ export async function notifyAlert(alert: LocalAlert): Promise<void> {
 }
 
 /**
+ * Whether Android may hold a reminder back (up to an hour, to save battery)
+ * and Buds can ask it not to. False on builds older than the permission.
+ */
+export async function remindersMayBeLate(): Promise<boolean> {
+  try {
+    const exact = await Notifications.getExactAlarmPermissionsAsync();
+    return !exact.granted && exact.canAskAgain;
+  } catch {
+    return false;
+  }
+}
+
+/** Opens Android's "Alarms & reminders" page for Buds; answers once you're back. */
+export async function requestExactReminders(): Promise<boolean> {
+  try {
+    return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Planned-trip reminder ("Later"): fires once at `atMs`, tapping it deep
  * into create-with-destination via `plannedId`. Returns the notification
  * identifier for later cancellation, or null when unscheduled.
