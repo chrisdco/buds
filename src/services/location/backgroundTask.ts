@@ -6,6 +6,7 @@ import { tripNotice } from "@/features/notice/tripNotice";
 import { clearActiveRoom, getActiveRoom } from "@/lib/activeRoom";
 import { supabase } from "@/lib/supabaseClient";
 import { disposePublisher, getPublisher } from "@/services/location/publisher";
+import { noteFix } from "@/services/location/sharingGap";
 import { toFix } from "@/services/location/tick";
 import { activeRoomId } from "@/services/realtime/roomChannel";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -27,6 +28,7 @@ TaskManager.defineTask(BG_LOCATION_TASK, async ({ data, error }) => {
   if (error || !data) return;
   const { locations } = data as LocationTaskData;
   if (!locations?.length) return;
+  noteFix();
 
   // Resolve room + identity, tolerating a cold background relaunch where the
   // in-memory stores/channel are empty (read durable storage / persisted auth).
