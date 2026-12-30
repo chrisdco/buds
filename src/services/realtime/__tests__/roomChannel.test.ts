@@ -18,6 +18,7 @@ import {
   disconnectRoomChannel,
   isRoomChannelLive,
   isSupportedVersion,
+  lookupEveryMs,
   sendEvt,
   sendLoc,
 } from "@/services/realtime/roomChannel";
@@ -267,6 +268,54 @@ describe("connect + subscribe", () => {
     expect(isRoomChannelLive()).toBe(true);
     fake.state = "closed";
     expect(isRoomChannelLive()).toBe(false);
+  });
+});
+
+describe("a bud who went quiet", () => {
+  const seen = (agoMs: number) => new Date(Date.now() - agoMs).toISOString();
+  const quietFor = (agoMs: number, over: Partial<MemberRow> = {}) => ({
+    ...snapshotOk(),
+    members: [memberRow(ME), memberRow(PEER, { last_seen_at: seen(agoMs), ...over })],
+  });
+  const state = Object.getOwnPropertyDescriptor(AppState, "currentState");
+  beforeEach(() => {
+    Object.defineProperty(AppState, "currentState", { value: "active", configurable: true });
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    if (state) Object.defineProperty(AppState, "currentState", state);
+  });
+
+  it("gets their saved position from the server, without waiting for a broadcast", async () => {
+    snapshotMock.mockResolvedValue(quietFor(3 * 60_000));
+    await connectRoomChannel(ROOM_ID);
+    fake.emitSubscribe("SUBSCRIBED");
+    await jest.advanceTimersByTimeAsync(0);
+    snapshotMock.mockClear();
+    snapshotMock.mockResolvedValue({ ...quietFor(0, { last_lat: 48.9 }) });
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(snapshotMock).toHaveBeenCalledTimes(1);
+    expect(useMembersStore.getState().members[PEER]?.pos?.lat).toBe(48.9);
+    // Fresh again: no more lookups.
+    await jest.advanceTimersByTimeAsync(40_000);
+    expect(snapshotMock).toHaveBeenCalledTimes(1);
+    await disconnectRoomChannel();
+    await jest.advanceTimersByTimeAsync(300_000);
+    expect(snapshotMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("only for people who should be moving, and less often once they're long gone", () => {
+    const at = (agoMs: number, over: Partial<MemberRow> = {}) => {
+      useMembersStore.getState().applySnapshot(quietFor(agoMs, over).members);
+      return lookupEveryMs(Object.values(useMembersStore.getState().members), ME, Date.now());
+    };
+    expect(at(30_000)).toBeNull();
+    expect(at(2 * 60_000)).toBe(30_000);
+    expect(at(30 * 60_000)).toBe(120_000);
+    expect(at(2 * 60_000, { sharing: false })).toBeNull();
+    expect(at(2 * 60_000, { arrived_at: seen(0) })).toBeNull();
+    expect(at(2 * 60_000, { role: "spectator" })).toBeNull();
   });
 });
 

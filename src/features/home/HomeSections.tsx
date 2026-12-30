@@ -38,7 +38,7 @@ export function IdeaCarousel({ onSelect }: { onSelect: (idea: TripIdea) => void 
           style={{ width: cardW }}
           accessibilityRole="button"
           accessibilityLabel={idea.title}
-          accessibilityHint={`${idea.sub}. Opens a new room, prefilled.`}
+          accessibilityHint={`${idea.sub}. Opens a new trip, prefilled.`}
           testID={`home-idea-${idea.id}`}
           onPress={() => onSelect(idea)}
         >

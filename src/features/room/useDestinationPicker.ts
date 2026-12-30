@@ -235,7 +235,7 @@ export function useDestinationPicker(args: {
       const ok = await useUiStore.getState().requestConfirm(
         roomLevel
           ? {
-              title: "Change room destination?",
+              title: "Change where you're all going?",
               body: sameName
                 ? "Everyone will head to the new pin instead."
                 : `Everyone will head to ${label} instead of ${current.label}.`,

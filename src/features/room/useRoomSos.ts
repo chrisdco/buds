@@ -59,8 +59,8 @@ export function useRoomSos(args: {
     if (!myUserId || !isTraveler || !roomId) return;
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm({
-        title: "Send SOS to the room?",
-        body: "Everyone in the room gets an urgent alert with your live location.",
+        title: "Send SOS to the group?",
+        body: "Everyone on the trip gets an urgent alert with your live location.",
         confirmLabel: "Send SOS",
         destructive: true,
       });
@@ -83,7 +83,7 @@ export function useRoomSos(args: {
       useMembersStore.getState().applyMemberRow(res.member);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       useUiStore.getState().pushAlerts([
-        { id: "sos-sent", severity: "warn", title: "SOS sent — your room can see you" },
+        { id: "sos-sent", severity: "warn", title: "SOS sent — your group can see you" },
       ]);
     })();
   }, [myUserId, isTraveler, roomId]);

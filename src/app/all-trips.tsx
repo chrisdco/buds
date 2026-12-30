@@ -73,7 +73,7 @@ export default function AllTripsScreen() {
               <Pair pose={typed.trim() ? "searching" : "waiting"} size={40} />
               <Text style={ts.rowTitle}>{typed.trim() ? "No trips match" : "No trips yet"}</Text>
               <Text style={[ts.rowSub, styles.emptySub]}>
-                {typed.trim() ? "Try a place, a trip name or a bud." : "Rooms you create or join show up here."}
+                {typed.trim() ? "Try a place, a trip name or a bud." : "Trips you start or join show up here."}
               </Text>
             </View>
           )

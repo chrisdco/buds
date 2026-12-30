@@ -24,7 +24,7 @@ const ACTION_LABEL: Record<PrimaryAction, string> = {
   setDest: "Set a destination",
   invite: "Invite buds",
   endTrip: "End trip",
-  leave: "Leave room",
+  leave: "Leave trip",
 };
 
 /** Title block: the room, then one line of live status, then progress. */
@@ -67,7 +67,7 @@ export const SheetHeader = memo(function SheetHeader({
           ) : null}
         </View>
         <CircleButton icon={icons.share} label="Invite buds" testID="room-invite" onPress={onInvite} />
-        <CircleButton icon={icons.settings} label="Room settings" testID="room-settings" onPress={onSettings} />
+        <CircleButton icon={icons.settings} label="Trip settings" testID="room-settings" onPress={onSettings} />
       </View>
       {ratio != null && (
         <View
@@ -194,12 +194,12 @@ export const RoomFacts = memo(function RoomFacts({
     <View style={styles.facts}>
       <ListRow
         icon={icons.code}
-        title="Room code"
+        title="Trip code"
         sub={copied ? "Copied" : "Tap to copy"}
         value={code}
         divider
         onPress={onCopyCode}
-        a11yLabel={`Room code ${code}, copy`}
+        a11yLabel={`Trip code ${code}, copy`}
         testID="room-copy-code"
       />
       <ListRow
@@ -212,10 +212,10 @@ export const RoomFacts = memo(function RoomFacts({
         divider
         onPress={onInvite}
       />
-      <ListRow icon={icons.settings} title="Room settings" chevron divider onPress={onSettings} />
+      <ListRow icon={icons.settings} title="Trip settings" chevron divider onPress={onSettings} />
       <ListRow
         icon={icons.back}
-        title="Leave room"
+        title="Leave trip"
         destructive
         onPress={onLeave}
         testID="room-leave-row"

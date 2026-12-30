@@ -149,7 +149,7 @@ export default function RoomSettingsScreen() {
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm({
         title: `Remove ${name}?`,
-        body: "They won't be able to rejoin this room.",
+        body: "They won't be able to rejoin this trip.",
         confirmLabel: "Remove",
         destructive: true,
       });
@@ -160,9 +160,9 @@ export default function RoomSettingsScreen() {
   const endRoom = () => {
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm({
-        title: "End room for everyone?",
-        body: "This closes the room for all members.",
-        confirmLabel: "End room",
+        title: "End trip for everyone?",
+        body: "This ends the trip for everyone in it.",
+        confirmLabel: "End trip",
         destructive: true,
       });
       if (!ok) return;
@@ -177,7 +177,7 @@ export default function RoomSettingsScreen() {
 
   return (
     <Screen>
-      <NavHeader title="Room settings" />
+      <NavHeader title="Trip settings" />
       <ScrollView showsVerticalScrollIndicator={false}>
         <Text style={ts.rowSub}>
           {room.name} · code {room.code}
@@ -275,13 +275,13 @@ export default function RoomSettingsScreen() {
         <SectionHeader title="Access" />
         <GroupedCard>
           <ListRow
-            title="Lock room"
+            title="Lock trip"
             sub={room.locked ? "Nobody new can join" : "Open to joiners with the code"}
             trailing={
               <Toggle
                 value={room.locked}
                 disabled={!isHost}
-                label="Lock room"
+                label="Lock trip"
                 testID="settings-lock"
                 onValueChange={(locked) => void guard(() => roomsRpc.lockRoom(room.id, locked))}
               />
@@ -385,7 +385,7 @@ export default function RoomSettingsScreen() {
               {destRoom && isHost && (
                 <ListRow
                   icon={icons.flag}
-                  title="Clear room destination"
+                  title="Clear the trip's destination"
                   sub={destRoom.label}
                   divider={!!myDest}
                   onPress={() => void guard(() => roomsRpc.clearDestination(room.id))}
@@ -441,7 +441,7 @@ export default function RoomSettingsScreen() {
                     )}
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Remove ${m.name} from the room`}
+                      accessibilityLabel={`Remove ${m.name} from the trip`}
                       testID={`settings-kick-${m.userId}`}
                       hitSlop={12}
                       onPress={() => kick(m.userId, m.name)}
@@ -459,7 +459,7 @@ export default function RoomSettingsScreen() {
         {/* Destructive action sits alone at the end, spaced off the rest. */}
         {isHost && (
           <View style={styles.end}>
-            <Button label="End room for everyone" variant="danger" testID="settings-end" onPress={endRoom} />
+            <Button label="End trip for everyone" variant="danger" testID="settings-end" onPress={endRoom} />
           </View>
         )}
         <View style={styles.bottom} />

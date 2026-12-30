@@ -7,15 +7,15 @@ import type { RpcError } from "@/types/contracts";
 export function joinErrorMessage(error: RpcError): string {
   switch (error) {
     case "bad_code":
-      return "Room not found — double-check the code.";
+      return "Trip not found. Double-check the code.";
     case "room_full":
       return "All traveler spots are taken.";
     case "room_locked":
-      return "The host has locked this room.";
+      return "The host has locked this trip.";
     case "room_ended":
-      return "That room has ended.";
+      return "That trip has ended.";
     case "kicked":
-      return "You were removed from this room.";
+      return "You were removed from this trip.";
     case "bad_display_name":
       return "Please enter a valid name (1–24 characters).";
     default:
@@ -34,5 +34,5 @@ export function isTerminalJoinError(error: RpcError): boolean {
 
 /** Rejoin copy: a remembered room that "isn't found" has ended, not been mistyped. */
 export function rejoinErrorMessage(error: RpcError): string {
-  return error === "bad_code" ? "That room has ended." : joinErrorMessage(error);
+  return error === "bad_code" ? "That trip has ended." : joinErrorMessage(error);
 }

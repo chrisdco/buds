@@ -90,9 +90,9 @@ export const CREATE_FLOWS: CreateFlow[] = [
     blurb: "Everyone has their own destination",
     how: "Each person sets where they're going. See everyone's progress at once.",
     art: LocationSearchArt,
-    cta: "Create room",
+    cta: "Create trip",
     defaultHours: 4,
-    nameFor: (n) => owned(n, "room", "Our room"),
+    nameFor: (n) => owned(n, "trip", "Our trip"),
   },
   {
     slug: "live",

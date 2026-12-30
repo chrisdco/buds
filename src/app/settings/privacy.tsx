@@ -30,7 +30,7 @@ export default function PrivacyScreen() {
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm({
         title: "Reset identity?",
-        body: "You'll get a fresh anonymous identity. Your rooms stay, but you'll rejoin as someone new.",
+        body: "You'll get a fresh anonymous identity. Your trips stay, but you'll rejoin as someone new.",
         confirmLabel: "Reset",
         destructive: true,
       });
@@ -54,7 +54,7 @@ export default function PrivacyScreen() {
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm({
         title: "Delete everything?",
-        body: "Leaves all your rooms and deletes your Buds data from this phone and our servers. This can't be undone.",
+        body: "Leaves all your trips and deletes your Buds data from this phone and our servers. This can't be undone.",
         confirmLabel: "Delete everything",
         destructive: true,
       });
@@ -98,7 +98,7 @@ export default function PrivacyScreen() {
             plainIcon
             icon={icons.reset}
             title="Reset identity"
-            sub={busyAction === "reset" ? "Resetting…" : "Rejoin rooms as someone new"}
+            sub={busyAction === "reset" ? "Resetting…" : "Rejoin trips as someone new"}
             divider
             testID="profile-reset-identity"
             onPress={busy ? undefined : resetIdentity}
@@ -120,7 +120,7 @@ export default function PrivacyScreen() {
 }
 
 const FACTS = [
-  { icon: icons.group, title: "Only your room sees you", body: "And only while you share. Leave, and it stops." },
+  { icon: icons.group, title: "Only your group sees you", body: "And only while you share. Leave, and it stops." },
   { icon: icons.profile, title: "No account", body: "No email or phone number. This phone just gets an anonymous ID." },
   { icon: icons.trips, title: "Your trip routes stay here", body: "The path you drove is kept on this phone only." },
 ] as const;

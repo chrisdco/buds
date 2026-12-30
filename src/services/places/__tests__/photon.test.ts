@@ -90,6 +90,17 @@ describe("rankPlaces", () => {
     expect(rankPlaces([p("a", "Mall", 0, null), p("b", "mall", 0.0005, null)]).map((r) => r.id)).toEqual(["a"]);
   });
 
+  it("drops a twin a little further off, but keeps two branches of a chain", () => {
+    const ids = (a: string, b: string) =>
+      rankPlaces([
+        { ...p("a", "Café Mondegar", 0, null), address: a },
+        { ...p("b", "Cafe Mondegar.", 0.003, null), address: b },
+      ]).map((r) => r.id);
+    expect(ids("Colaba, Mumbai", "Colaba Mumbai")).toEqual(["a"]);
+    expect(ids("Colaba, Mumbai", "")).toEqual(["a"]);
+    expect(ids("12 Hill Road", "80 Linking Road")).toEqual(["a", "b"]);
+  });
+
   it("lets a near result pass a far namesake", () => {
     const far = p("far", "Central", 1, 900_000);
     const near = p("near", "Central", 2, 1_000);

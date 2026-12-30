@@ -59,7 +59,7 @@ export default function ItineraryScreen() {
     return (
       <Screen>
         <NavHeader title="Itinerary" />
-        <Text style={ts.body}>This room has no itinerary.</Text>
+        <Text style={ts.body}>This trip has no itinerary.</Text>
       </Screen>
     );
   }

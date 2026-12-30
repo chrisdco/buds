@@ -34,7 +34,7 @@ export function InvitesCard() {
           sub={inv.room_name}
           value="Join"
           testID={`home-invite-${inv.code}`}
-          a11yHint="Joins their room"
+          a11yHint="Joins their trip"
           onPress={() => router.push(`/join/${inv.code}`)}
           trailing={
             <Pressable

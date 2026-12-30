@@ -50,6 +50,6 @@ describe("buds store", () => {
     const err = await useBudsStore.getState().invite("r", "a");
     expect(err).toBe("rate_limited");
     expect(inviteErrorText(err!)).toMatch(/lot of invites/);
-    expect(inviteErrorText("already_member")).toMatch(/already in this room/);
+    expect(inviteErrorText("already_member")).toMatch(/already on this trip/);
   });
 });

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { startLowBatteryWatch } from "@/features/room/lowBattery";
-import { checkSharingGap } from "@/features/room/sharingGapPrompt";
+import { checkSharingGap, offerKeepRunning } from "@/features/room/sharingGapPrompt";
 import { startRoomSession } from "@/features/room/session/roomSession";
 import { clearActiveRoom, finishTrip } from "@/lib/activeRoom";
 import { roomExitMessage } from "@/lib/roomExit";
@@ -41,6 +41,7 @@ import { useColors } from "@/theme";
 // The room reconnects often (network flaps, app switches); each reconnect
 // re-runs the sharing setup, and re-asking every time is a nag loop.
 const explained = new Set<string>();
+const KEEP_RUNNING_ASK_MS = 20_000;
 
 /** True the first time `key` is seen while the app is on screen. */
 function explainOnce(key: string): boolean {
@@ -130,7 +131,7 @@ export default function RoomLayout() {
             .getState()
             .requestConfirm({
               title: "Location is off",
-              body: "Without location access your buds can't see you on the map. You can still watch the room.",
+              body: "Without location access your buds can't see you on the map. You can still watch the trip.",
               confirmLabel: "Open Settings",
               cancelLabel: "Not now",
               destructive: false,
@@ -149,7 +150,7 @@ export default function RoomLayout() {
             .getState()
             .requestConfirm({
               title: "Location services are off",
-              body: "Turn on location on this device so your buds can see you on the map. You can still watch the room.",
+              body: "Turn on location on this device so your buds can see you on the map. You can still watch the trip.",
               confirmLabel: "Open Settings",
               cancelLabel: "Not now",
               destructive: false,
@@ -198,9 +199,17 @@ export default function RoomLayout() {
       if (state === "background") markAway(id);
       if (state !== "active") return;
       start();
-      void checkSharingGap(id);
+      void checkSharingGap(id).then((asked) => {
+        if (!asked) void offerKeepRunning();
+      });
     });
-    return () => sub.remove();
+    // Someone who joins and never leaves the map gets asked too, once the
+    // permission questions and the invite are behind them.
+    const offer = setTimeout(() => void offerKeepRunning(), KEEP_RUNNING_ASK_MS);
+    return () => {
+      clearTimeout(offer);
+      sub.remove();
+    };
   }, [id, myRole, backgroundSharing, sharingReady]);
 
   useEffect(() => {
@@ -223,8 +232,8 @@ export default function RoomLayout() {
         const ms = m.arrivedAt ? Date.parse(m.arrivedAt) : NaN;
         if (Number.isFinite(ms)) arrivals[m.userId] = ms;
       }
-      const title = endedByMe ? "Trip ended" : msg.title === "Room closed" ? "Trip over" : msg.title;
-      const body = endedByMe ? "" : msg.title === "Room closed" ? "The host ended this trip." : msg.body;
+      const title = endedByMe ? "Trip ended" : msg.title === "Trip over" ? "Trip over" : msg.title;
+      const body = endedByMe ? "" : msg.title === "Trip over" ? "The host ended this trip." : msg.body;
       void (async () => {
         await Promise.all([finishTrip(id, Date.now(), arrivals), flushTracks()]);
         await useRecentsStore.getState().refresh();

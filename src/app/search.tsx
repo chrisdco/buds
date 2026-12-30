@@ -415,8 +415,8 @@ export default function PlanTripScreen() {
         {planning && <ListRow
           leading={<IconTile icon={icons.pin} round />}
           title="Set location on map"
-          sub="Starts a room — then long-press the map"
-          a11yLabel="Create a room first, then place the pin on the map"
+          sub="Starts the trip, then long-press the map"
+          a11yLabel="Start the trip first, then place the pin on the map"
           testID="plan-map"
           onPress={() => router.push(createHref({ mode: "converge" }))}
         />}

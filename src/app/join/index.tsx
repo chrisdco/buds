@@ -35,6 +35,7 @@ export default function JoinRoomScreen() {
   const [role, setRole] = useState<MemberRole>("traveler");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<RpcError | null>(null);
+  const [nameMissing, setNameMissing] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const [clipboardCode, setClipboardCode] = useState<string | null>(null);
@@ -60,13 +61,17 @@ export default function JoinRoomScreen() {
 
   const join = async (joinCode: string, joinRole: MemberRole) => {
     if (busyRef.current) return;
+    if (!displayName.trim()) {
+      setNameMissing(true);
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     setError(null);
     try {
       const result = await roomsRpc.joinRoom({
         code: joinCode,
-        displayName: displayName.trim() || "Anonymous",
+        displayName: displayName.trim(),
         role: joinRole,
       });
       if (!result.ok) {
@@ -125,7 +130,7 @@ export default function JoinRoomScreen() {
   return (
     <Screen>
       <NavHeader
-        title={scanning ? "Scan invite" : "Join a room"}
+        title={scanning ? "Scan invite" : "Join a trip"}
         onBack={scanning ? () => setScanning(false) : undefined}
       />
       {scanning ? (
@@ -148,7 +153,10 @@ export default function JoinRoomScreen() {
               <View style={styles.nameBlock}>
                 <TextField
                   value={displayName}
-                  onChangeText={(t) => useSessionStore.getState().setDisplayName(t)}
+                  onChangeText={(t) => {
+                    setNameMissing(false);
+                    useSessionStore.getState().setDisplayName(t);
+                  }}
                   placeholder="Your name"
                   maxLength={24}
                   autoCapitalize="words"
@@ -169,7 +177,7 @@ export default function JoinRoomScreen() {
                   setError(null);
                   if (next === clipboardCode) setClipboardCode(null);
                 }}
-                placeholder="Room code"
+                placeholder="Trip code"
                 placeholderTextColor={colors.textDim}
                 autoCapitalize="characters"
                 autoCorrect={false}
@@ -180,7 +188,7 @@ export default function JoinRoomScreen() {
                   if (code.length === CODE_LENGTH) void join(code, role);
                 }}
                 style={[styles.codeInput, code.length > 0 && styles.codeInputFilled]}
-                accessibilityLabel="Room code"
+                accessibilityLabel="Trip code"
                 testID="join-code"
               />
               <PressScale
@@ -229,7 +237,7 @@ export default function JoinRoomScreen() {
             <View accessibilityRole="radiogroup">
               <SelectableRow
                 title="Traveler"
-                meta="Share your live location with the room (max 10)."
+                meta="Share your live location with the group (max 10)."
                 selected={role === "traveler"}
                 leading={<IconTile icon={icons.navigate} round />}
                 testID="join-role-traveler"
@@ -247,7 +255,7 @@ export default function JoinRoomScreen() {
               />
             </View>
 
-            <ErrorText>{error ? joinErrorMessage(error) : null}</ErrorText>
+            <ErrorText>{nameMissing ? "Add your name so your buds know who you are." : error ? joinErrorMessage(error) : null}</ErrorText>
             {error === "room_full" && role === "traveler" && (
               <Button
                 label="Join as spectator instead"
@@ -259,7 +267,7 @@ export default function JoinRoomScreen() {
           </ScrollView>
           <StickyFooter>
             <Button
-              label={role === "spectator" ? "Join as spectator" : "Join room"}
+              label={role === "spectator" ? "Join as spectator" : "Join trip"}
               busy={busy}
               disabled={code.length !== CODE_LENGTH}
               testID="join-submit"

@@ -95,7 +95,7 @@ export function StatusSheet({
       <Column spacing={space.sm} style={{ padding: space.md }}>
         {page === "top" && (
           <>
-            {title("Tell the room")}
+            {title("Tell the group")}
             <StatusChips items={topSixFor(mode).map(chip)} />
             {mine && !topSixFor(mode).includes(mine.k as StatusKind) && (
               <StatusChips

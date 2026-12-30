@@ -18,7 +18,7 @@ import { useRouteStore } from "@/stores/routeStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
 import { useWatchStore } from "@/stores/watchStore";
-import type { LocTick, PresenceMeta, RoomEvt } from "@/types/contracts";
+import type { LocTick, MemberLive, PresenceMeta, RoomEvt } from "@/types/contracts";
 import { PROTOCOL_VERSION } from "@/types/contracts";
 
 export { isSupportedVersion } from "@/services/realtime/roomDispatch";
@@ -33,6 +33,7 @@ let transport: RoomTransport | null = null;
 let transportFactory: RoomTransportFactory = createSupabaseTransport;
 let currentRoomId: string | null = null;
 let appStateSub: { remove: () => void } | null = null;
+let quietTimer: ReturnType<typeof setInterval> | null = null;
 // Bumped on every connect/disconnect. Async steps (open, snapshot fetch)
 // compare their captured generation against this and bail: leaving a room
 // mid-connect must not resurrect a connection for it or write its snapshot
@@ -57,6 +58,55 @@ function presenceMeta(): PresenceMeta {
     appState: AppState.currentState === "active" ? "fg" : "bg",
     dev: session.deviceId,
   };
+}
+
+// A phone that lost its live connection keeps saving its position on the
+// server (update_last_seen), and those saves are not broadcast. So when
+// someone who should be sharing goes quiet, look the saved position up.
+const QUIET_CHECK_MS = 10_000;
+/** Heartbeats come every 30-40 s, so this is really quiet. */
+export const QUIET_AFTER_MS = 75_000;
+const LOOKUP_EVERY_MS = 30_000;
+/** Quiet this long: likely off or out of battery, so look less often. */
+const LONG_QUIET_MS = 10 * 60_000;
+const LONG_LOOKUP_EVERY_MS = 2 * 60_000;
+
+/** Pure: how long to leave between lookups now, or null when nobody is quiet. */
+export function lookupEveryMs(members: MemberLive[], selfId: string | null, nowMs: number): number | null {
+  const quiet = members
+    .filter((m) => m.userId !== selfId && m.role === "traveler" && m.sharing && !m.arrivedAt)
+    .map((m) => (m.pos ? nowMs - m.pos.atMs : LONG_QUIET_MS - 1))
+    .filter((age) => age > QUIET_AFTER_MS);
+  if (quiet.length === 0) return null;
+  return quiet.some((age) => age < LONG_QUIET_MS) ? LOOKUP_EVERY_MS : LONG_LOOKUP_EVERY_MS;
+}
+
+function startQuietLookup(roomId: string, gen: number): ReturnType<typeof setInterval> {
+  let lastMs = 0;
+  let busy = false;
+  return setInterval(() => {
+    if (busy || AppState.currentState !== "active") return;
+    // A dropped connection fetches a full snapshot by itself on return.
+    if (useRoomStore.getState().connection !== "connected") return;
+    const now = Date.now();
+    const every = lookupEveryMs(
+      Object.values(useMembersStore.getState().members),
+      useSessionStore.getState().userId,
+      now,
+    );
+    if (every == null || now - lastMs < every) return;
+    lastMs = now;
+    busy = true;
+    void roomsRpc
+      .getRoomSnapshot(roomId)
+      .then((r) => {
+        if (r.ok && gen === generation) useMembersStore.getState().applySnapshot(r.members);
+      })
+      .catch(() => {})
+      .finally(() => {
+        busy = false;
+      });
+  }, QUIET_CHECK_MS);
 }
 
 async function refreshSnapshot(roomId: string, gen: number): Promise<void> {
@@ -133,6 +183,7 @@ export async function connectRoomChannel(roomId: string): Promise<void> {
   appStateSub = AppState.addEventListener("change", () => {
     if (gen === generation) t.track(presenceMeta());
   });
+  quietTimer = startQuietLookup(roomId, gen);
 }
 
 let onReconnected: (() => void) | null = null;
@@ -168,6 +219,8 @@ export async function disconnectRoomChannel(): Promise<void> {
   generation++;
   appStateSub?.remove();
   appStateSub = null;
+  if (quietTimer) clearInterval(quietTimer);
+  quietTimer = null;
   currentRoomId = null;
   const t = transport;
   transport = null;

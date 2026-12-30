@@ -65,7 +65,7 @@ export default function CarsScreen() {
     return (
       <Screen>
         <NavHeader title="Cars" />
-        <Text style={ts.body}>Cars are for event rooms.</Text>
+        <Text style={ts.body}>Cars are for event trips.</Text>
       </Screen>
     );
   }

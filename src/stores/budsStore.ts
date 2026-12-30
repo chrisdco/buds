@@ -67,12 +67,12 @@ export function isBud(buds: BudRef[] | null, userId: string): boolean {
 export function inviteErrorText(error: RpcError): string {
   switch (error) {
     case "already_member":
-      return "They're already in this room.";
+      return "They're already on this trip.";
     case "rate_limited":
       return "That's a lot of invites. Try again in a bit.";
     case "not_member":
     case "room_ended":
-      return "This room isn't open any more.";
+      return "This trip isn't open any more.";
     case "not_bud":
       return "Add them as a bud first.";
     default:

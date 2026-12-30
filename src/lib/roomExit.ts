@@ -3,9 +3,9 @@ import type { RoomRow } from "@/types/contracts";
 export type ExitReason = "ended" | "kicked" | "not_member";
 
 const EXIT_MESSAGES: Record<ExitReason, string> = {
-  ended: "This room has ended.",
-  kicked: "The host removed you from this room.",
-  not_member: "You're no longer a member of this room.",
+  ended: "This trip has ended.",
+  kicked: "The host removed you from this trip.",
+  not_member: "You're no longer a member of this trip.",
 };
 
 /**
@@ -27,5 +27,5 @@ export function roomExitMessage(
       ? { title: "You're home", body: "Sharing stopped." }
       : { title: "Home safe", body: `${hostName ?? "Your bud"} got home, so sharing stopped.` };
   }
-  return { title: "Room closed", body: EXIT_MESSAGES[reason] };
+  return { title: "Trip over", body: EXIT_MESSAGES[reason] };
 }

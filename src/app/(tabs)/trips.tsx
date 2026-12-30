@@ -123,12 +123,12 @@ export default function TripsScreen() {
               <WaitingPeepArt width={120} />
               <Text style={typeScale.rowTitle}>No trips yet</Text>
               <Text style={[typeScale.rowSub, styles.emptySub]}>
-                Rooms you create or join show up here so you can jump back in.
+                Trips you start or join show up here so you can jump back in.
               </Text>
               <View style={styles.emptyActions}>
                 <View style={styles.emptyBtn}>
                   <Button
-                    label="New room"
+                    label="New trip"
                     size="compact"
                     testID="trips-empty-create"
                     onPress={() => router.push("/create")}

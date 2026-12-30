@@ -53,7 +53,7 @@ export default function BudScreen() {
     setError(null);
     const err = await useBudsStore.getState().add(id);
     setBusy(false);
-    if (err) setError(err === "no_shared_room" ? "You can add people you've been in a room with." : "Couldn't add them. Check your connection.");
+    if (err) setError(err === "no_shared_room" ? "You can add people you've been on a trip with." : "Couldn't add them. Check your connection.");
   };
   const invite = async () => {
     if (!activeRoom) return;
@@ -82,7 +82,7 @@ export default function BudScreen() {
         <NavHeader />
         <View style={styles.center}>
           <Text style={ts.section}>No trips together</Text>
-          <Text style={[ts.rowSub, styles.centerSub]}>Rooms you share show up here.</Text>
+          <Text style={[ts.rowSub, styles.centerSub]}>Trips you share show up here.</Text>
         </View>
       </Screen>
     );
@@ -146,12 +146,12 @@ export default function BudScreen() {
       <StickyFooter
         summary={
           !added
-            ? `Add ${name} to invite them from any room`
+            ? `Add ${name} to invite them from any trip`
             : activeRoom
               ? invitedTo === activeRoom.id
                 ? `It's on ${name}'s Home screen in Buds`
                 : null
-              : `Start a room, then invite ${name} from here`
+              : `Start a trip, then invite ${name} from here`
         }
       >
         {!added ? (
@@ -166,7 +166,7 @@ export default function BudScreen() {
           />
         ) : null}
         <Button
-          label="New room"
+          label="New trip"
           variant={added && !activeRoom ? "primary" : "ghost"}
           testID="bud-new-room"
           onPress={() => router.push("/create")}

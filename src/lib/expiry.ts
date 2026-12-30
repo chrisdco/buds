@@ -22,7 +22,7 @@ export function expiryInfo(expiresAt: string | null, nowMs: number): ExpiryInfo 
 
   const remainingMs = parsed - nowMs;
   if (remainingMs <= 0) {
-    return { remainingMs: 0, expired: true, warning: true, label: "Room expired" };
+    return { remainingMs: 0, expired: true, warning: true, label: "Trip expired" };
   }
 
   const totalSec = Math.floor(remainingMs / 1000);

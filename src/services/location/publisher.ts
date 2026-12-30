@@ -17,6 +17,8 @@ import type { LocTick } from "@/types/contracts";
 // broadcast when the realtime channel is live, else a last_seen HTTPS upsert.
 
 const LAST_SEEN_INTERVAL_MS = 60_000;
+/** With no live connection the saved position is all anyone gets: save it more often. */
+const LAST_SEEN_ALONE_MS = 20_000;
 /** After a failed last_seen write, wait this long before trying again (no signal = no burst). */
 const LAST_SEEN_RETRY_MS = 15_000;
 /** On reconnect, re-send the latest position only if it's this fresh. */
@@ -111,15 +113,16 @@ export function createPublisher(ctx: PublishContext): Publisher {
 
       const tick = buildTick(ctx.userId, fix, moving, serverNowMs());
 
-      // The last_seen upsert is a coarse ~60s recovery snapshot in BOTH lanes:
+      // The last_seen upsert is a coarse recovery snapshot in BOTH lanes:
       // while broadcasting it backstops late joiners; while the socket is down
       // (typical in background) it's the only lane out. Floor it either way so
       // a reconnect flap can't burst one HTTPS write per tick.
       const now = Date.now();
+      const live = isRoomChannelLive();
       const dueForLastSeen =
-        now - lastSeenSentAt > LAST_SEEN_INTERVAL_MS && now - lastSeenFailedAt > LAST_SEEN_RETRY_MS;
+        now - lastSeenSentAt > (live ? LAST_SEEN_INTERVAL_MS : LAST_SEEN_ALONE_MS) && now - lastSeenFailedAt > LAST_SEEN_RETRY_MS;
       latest = tick;
-      if (isRoomChannelLive()) {
+      if (live) {
         sendLoc(tick);
         markSent();
         if (dueForLastSeen) upsertLastSeen(tick);

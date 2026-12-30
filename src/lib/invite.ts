@@ -48,6 +48,11 @@ export function inviteMessage(
   return `${inviteHeadline(room.mode, room.name, dest, room.settings?.stop_on_arrival === true)} ${follow}\n${inviteUrl(room.code)}\n(or enter code ${room.code} in Buds)`;
 }
 
+/** For a bud whose dot stopped moving: opening the app is what brings it back. */
+export function nudgeMessage(name: string, code: string): string {
+  return `${name.split(" ")[0]}, we can't see you on the map any more. Open Buds and it picks up again:\n${inviteUrl(code)}`;
+}
+
 /** Opens WhatsApp's share picker with the text; a browser page if WhatsApp is missing. */
 export function whatsappShareUrl(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;

@@ -403,7 +403,7 @@ export function MoreOptions({
               </View>
             </View>
           )}
-          <Text style={[ts.rowTitle, styles.endsTitle]}>Room ends after</Text>
+          <Text style={[ts.rowTitle, styles.endsTitle]}>Trip ends after</Text>
           <View style={styles.chips}>
             {hourOptions.map((d) => (
               <Chip
@@ -416,7 +416,7 @@ export function MoreOptions({
               />
             ))}
           </View>
-          <Text style={[ts.meta, styles.caption]}>Location sharing stops for everyone when the room ends.</Text>
+          <Text style={[ts.meta, styles.caption]}>Location sharing stops for everyone when the trip ends.</Text>
         </View>
       )}
     </View>

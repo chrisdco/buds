@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { isTerminalJoinError, joinErrorMessage } from "@/lib/joinErrors";
-import { Button, LoadingView, Screen, Title } from "@/components/ui";
+import { Button, LoadingView, Screen, TextField, Title } from "@/components/ui";
 
 import { fontFamily } from "@/constants/fonts";
 import { activeRefFrom, setActiveRoom } from "@/lib/activeRoom";
@@ -19,6 +19,10 @@ export default function DeepLinkJoinScreen() {
   const router = useRouter();
   const { code: rawCode } = useLocalSearchParams<{ code: string }>();
   const ready = useSessionStore((s) => s.ready);
+  // An invite is often the first thing someone opens: ask who they are, so
+  // the group doesn't get an "Anonymous". Typed here, saved on Join.
+  const displayName = useSessionStore((s) => s.displayName);
+  const [nameDraft, setNameDraft] = useState("");
   // Kept with its code, so a new invite never shows the last one's error.
   const [failure, setFailure] = useState<{ code: string; error: RpcError } | null>(null);
   const [retryBusy, setRetryBusy] = useState(false);
@@ -31,6 +35,8 @@ export default function DeepLinkJoinScreen() {
   const raw = Array.isArray(rawCode) ? (rawCode[0] ?? "") : (rawCode ?? "");
   const code = normalizeCode(raw);
   const codeValid = code.length === CODE_LENGTH;
+
+  const needsName = ready && codeValid && displayName.trim().length === 0;
 
   const join = useCallback(
     async (role: MemberRole) => {
@@ -51,7 +57,7 @@ export default function DeepLinkJoinScreen() {
   );
 
   useEffect(() => {
-    if (!ready || attemptedCode.current === code) return;
+    if (!ready || needsName || attemptedCode.current === code) return;
     attemptedCode.current = code;
     // Malformed links (buds://join/!!!) normalize to empty/short — skip the
     // join and let the render path show a typed error (no spinner forever,
@@ -59,7 +65,7 @@ export default function DeepLinkJoinScreen() {
     if (!codeValid) return;
     // Deferred: join() sets state, which an effect must not do in its body.
     void Promise.resolve().then(() => join("traveler"));
-  }, [ready, code, codeValid, join]);
+  }, [ready, needsName, code, codeValid, join]);
 
   const again = (role: MemberRole) => {
     if (retryBusy) return;
@@ -76,7 +82,31 @@ export default function DeepLinkJoinScreen() {
   return (
     <Screen>
       <View style={styles.center}>
-        {!shownError && <LoadingView label={`Joining ${code}…`} />}
+        {needsName && (
+          <>
+            <Title>Your name</Title>
+            <Text style={styles.nameHint}>Your buds see it on the map.</Text>
+            <TextField
+              value={nameDraft}
+              onChangeText={setNameDraft}
+              placeholder="Your name"
+              maxLength={24}
+              autoCapitalize="words"
+              autoFocus
+              accessibilityLabel="Your name"
+              testID="deeplink-join-name"
+            />
+            <View style={styles.nameBtn}>
+              <Button
+                label="Join trip"
+                disabled={nameDraft.trim().length === 0}
+                testID="deeplink-join-submit"
+                onPress={() => useSessionStore.getState().setDisplayName(nameDraft.trim())}
+              />
+            </View>
+          </>
+        )}
+        {!needsName && !shownError && <LoadingView label={`Joining ${code}…`} />}
         {shownError && <Title>{"Couldn't join"}</Title>}
         {shownError && (
           <>
@@ -103,6 +133,8 @@ export default function DeepLinkJoinScreen() {
 
 const useStyles = makeStyles((colors) => ({
   center: { flex: 1, justifyContent: "center" },
+  nameHint: { color: colors.textDim, fontSize: 15, fontFamily: fontFamily.regular, marginTop: 4, marginBottom: 16 },
+  nameBtn: { marginTop: 16 },
   error: {
     color: colors.dangerText,
     fontSize: 15,

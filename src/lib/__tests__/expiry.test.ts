@@ -32,7 +32,7 @@ describe("expiryInfo", () => {
     const info = expiryInfo(past, NOW)!;
     expect(info.expired).toBe(true);
     expect(info.warning).toBe(true);
-    expect(info.label).toBe("Room expired");
+    expect(info.label).toBe("Trip expired");
   });
 
   it("treats the warn boundary inclusively", () => {

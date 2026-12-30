@@ -85,7 +85,7 @@ export default function HomeScreen() {
     session.setPrimed("location");
     await useUiStore.getState().requestConfirm({
       title: "Share your live location?",
-      body: "Buds shares your position with members of rooms you join — nothing leaves the room.",
+      body: "Buds shares your position with people on trips you join, and nobody else.",
       confirmLabel: "Continue",
       cancelLabel: "Not now",
       destructive: false,
@@ -193,7 +193,7 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.searchMain, pressed && styles.pressed]}
             accessibilityRole="search"
             accessibilityLabel="Where to? Search for a destination"
-            accessibilityHint="Searches places, then creates a room around the pick"
+            accessibilityHint="Searches places, then starts a trip around the pick"
             testID="home-search"
             onPress={() => router.push("/search")}
           >
@@ -293,15 +293,15 @@ export default function HomeScreen() {
               key: "join",
               title: "Join",
               icon: icons.code,
-              a11yHint: "Enter a room code or scan an invite",
+              a11yHint: "Enter a trip code or scan an invite",
               testID: "home-join",
               onPress: () => pressJoin(),
             },
             {
               key: "new",
-              title: "New room",
+              title: "New trip",
               icon: icons.plus,
-              a11yHint: "Start a blank room and pick everything yourself",
+              a11yHint: "Start a blank trip and pick everything yourself",
               testID: "home-create",
               onPress: () => pressCreate(),
             },
@@ -309,7 +309,7 @@ export default function HomeScreen() {
               key: "share",
               title: "Share live",
               icon: icons.navigate,
-              a11yHint: "Start a room that only shares your location",
+              a11yHint: "Start a trip that only shares your location",
               testID: "home-share-live",
               onPress: () =>
                 guardedPush(() => router.push(createHref({ mode: "solo" }))),
