@@ -34,6 +34,8 @@ export interface Palette {
   onStatus: string;
   /** Notices: over the map and over any screen, so a step above cards. */
   scrim: string;
+  /** Dims the screen behind a sheet. */
+  shade: string;
   /** Selected wash on glass (a solid fill would punch a hole). */
   wash: string;
   /** Accent-tinted backgrounds (saved-place icon, my-location halo). */
@@ -73,6 +75,7 @@ export const palettes: Record<Scheme, Palette> = {
     onWarning: "#1A1300",
     onStatus: "#FFFFFF",
     scrim: "rgba(47,47,50,0.97)",
+    shade: "rgba(0,0,0,0.5)",
     wash: "rgba(255,255,255,0.14)",
     accentWash: "rgba(79,142,247,0.2)",
     artInk: "#F0F0F0",
@@ -101,6 +104,7 @@ export const palettes: Record<Scheme, Palette> = {
     onWarning: "#1A1300",
     onStatus: "#FFFFFF",
     scrim: "rgba(255,255,255,0.94)",
+    shade: "rgba(0,0,0,0.5)",
     wash: "rgba(0,0,0,0.07)",
     accentWash: "rgba(39,110,241,0.14)",
     artInk: "#000000",

@@ -3,14 +3,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { GroupedCard, IconTile, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
+import { GroupedCard, IconTile, ListRow, NavHeader, StickyFooter } from "@/components/layout";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { Button, Screen } from "@/components/ui";
 import { space } from "@/constants/theme";
 
 import { createHref } from "@/features/create/flows";
-import { countdownLabel, whenLabel } from "@/lib/planned";
-import { WhenPicker } from "@/features/planned/WhenPicker";
+import { countdownLabel, LEAD_CHOICES, whenLabel } from "@/lib/planned";
+import { WhenSheet } from "@/features/planned/WhenSheet";
 import { placeCreateParams } from "@/lib/tripPresets";
 import { usePlannedStore } from "@/stores/plannedStore";
 import { showNotice, useUiStore } from "@/stores/uiStore";
@@ -29,6 +29,7 @@ export default function PlannedTripScreen() {
   const trip = usePlannedStore((s) => s.planned?.find((t) => t.id === id));
   const [nowMs] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   if (!trip) {
     return (
@@ -43,13 +44,15 @@ export default function PlannedTripScreen() {
   }
 
   const when = whenLabel(trip.atMs, nowMs);
+  const countdown = countdownLabel(trip.atMs, nowMs);
 
-  const move = (atMs: number) => {
+  const move = (atMs: number, leadMin: number) => {
+    setPicking(false);
     if (busy) return;
     setBusy(true);
     void usePlannedStore
       .getState()
-      .reschedule(trip.id, atMs)
+      .reschedule(trip.id, atMs, leadMin)
       .finally(() => setBusy(false));
   };
 
@@ -108,24 +111,36 @@ export default function PlannedTripScreen() {
             {trip.place.name}
           </Text>
           <Text style={ts.rowSub}>
-            {countdownLabel(trip.atMs, nowMs)} · {when}
+            {/* Days away, the countdown is already the date. */}
+            {countdown === when ? when : `${countdown} · ${when}`}
           </Text>
         </View>
 
         <GroupedCard>
           {trip.place.address ? <ListRow icon={icons.pin} title={trip.place.address} sub="Address" divider /> : null}
           <ListRow
+            icon={icons.clock}
+            title="Change time"
+            chevron
+            divider
+            testID="planned-when"
+            onPress={() => setPicking(true)}
+          />
+          <ListRow
             icon={icons.bell}
             title="Reminder"
             value={trip.notifId ? "On" : "Off"}
-            sub={trip.notifId ? null : "Tap to get a nudge when it's time"}
+            sub={
+              trip.notifId
+                ? trip.leadMin
+                  ? `${LEAD_CHOICES.find((c) => c.min === trip.leadMin)?.label ?? `${trip.leadMin} min`} before`
+                  : "When it's time to go"
+                : "Tap to get a nudge"
+            }
             testID="planned-reminder"
             onPress={trip.notifId ? undefined : turnOnReminder}
           />
         </GroupedCard>
-
-        <SectionHeader title="Change time" />
-        <WhenPicker atMs={trip.atMs} testID="planned-when" onChange={move} />
 
         <GroupedCard style={styles.cancelCard}>
           <ListRow icon={icons.trash} title="Cancel plan" destructive testID="planned-cancel" onPress={cancel} />
@@ -135,6 +150,15 @@ export default function PlannedTripScreen() {
       <StickyFooter>
         <Button label="Start now" testID="planned-start" onPress={startNow} />
       </StickyFooter>
+      <WhenSheet
+        open={picking}
+        title="When are you going?"
+        testID="planned-when"
+        atMs={trip.atMs}
+        leadMin={trip.leadMin ?? 0}
+        onClose={() => setPicking(false)}
+        onSet={move}
+      />
     </Screen>
   );
 }

@@ -498,3 +498,33 @@ Mockup: `docs/refs/mockups/trip-photos.html`.
 - **Not kept.** A message that can't be sent now is dropped and says so:
   "turn left here" is no use in five minutes.
 - **Screen readers can't hold**: activate starts, activate again sends.
+
+## Picking a time (30 Dec 2026)
+
+Mockup: `docs/refs/mockups/when-sheet.html`.
+
+- **One sheet everywhere** (`features/planned/WhenSheet`): planning a trip,
+  moving one, and the time for an event stop.
+- **Days, then a wheel.** The next four days are buttons; a calendar covers
+  the rest of the 30 days. The time is a wheel in 5-minute steps, 12 or 24
+  hours like the rest of the app. It replaced two strips of up to 48 half
+  hours that scrolled sideways.
+- **The line under the title is the answer**, in words, and updates while the
+  wheel turns. A time that can't be used says why in the same place.
+- **Nothing changes until "Set time".** Closing the sheet keeps what was set.
+- **Reminders can come early** (15 minutes unless changed). If that moment has
+  already passed, it comes on time instead.
+
+## Home's last line (30 Dec 2026)
+
+- "Private by design" was three cards, cut off at the edge and half under the
+  tab bar. It is one sentence now, and opens the privacy page.
+
+## When the phone pauses Buds (30 Dec 2026)
+
+- **Measured, not guessed** (`services/location/sharingGap`): the longest
+  silence between locations from leaving Buds to coming back. Three minutes
+  or more is mentioned once per trip, with how long it was.
+- **Then the fix**: Android's own battery question, and on makers known for
+  closing apps (Xiaomi, Oppo, Vivo, Samsung, Huawei) where their extra switch
+  is. Nobody whose phone behaves sees any of it.
