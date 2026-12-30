@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 
 import { startLowBatteryWatch } from "@/features/room/lowBattery";
+import { checkSharingGap } from "@/features/room/sharingGapPrompt";
 import { startRoomSession } from "@/features/room/session/roomSession";
 import { clearActiveRoom, finishTrip } from "@/lib/activeRoom";
 import { roomExitMessage } from "@/lib/roomExit";
@@ -20,6 +21,7 @@ import {
   stopForegroundPipeline,
 } from "@/services/location/pipeline";
 import { disposePublisher } from "@/services/location/publisher";
+import { forgetAway, markAway } from "@/services/location/sharingGap";
 import { clearTripPack } from "@/services/map/offlinePacks";
 import { ensureNotificationPermission } from "@/services/notifications";
 import {
@@ -93,6 +95,7 @@ export default function RoomLayout() {
       void stopBackgroundUpdates().catch(() => {});
       pipelineRunning.current = false;
       disposePublisher();
+      forgetAway();
       resetRouteManager();
       void clearTripPack();
       void disconnectRoomChannel().catch(() => {});
@@ -178,6 +181,7 @@ export default function RoomLayout() {
   useEffect(() => {
     if (!id || myRole !== "traveler" || sharingReady === 0) return;
     if (!backgroundSharing) {
+      forgetAway();
       void stopBackgroundUpdates();
       return;
     }
@@ -187,8 +191,14 @@ export default function RoomLayout() {
         // watcher still shares, and the next return to the app retries.
       });
     start();
+    // Also catches a trip reopened after the phone closed Buds.
+    if (AppState.currentState === "active") void checkSharingGap(id);
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active" && pipelineRunning.current) start();
+      if (!pipelineRunning.current) return;
+      if (state === "background") markAway(id);
+      if (state !== "active") return;
+      start();
+      void checkSharingGap(id);
     });
     return () => sub.remove();
   }, [id, myRole, backgroundSharing, sharingReady]);

@@ -1,11 +1,21 @@
 import Constants from "expo-constants";
+import * as Battery from "expo-battery";
 import * as IntentLauncher from "expo-intent-launcher";
 import { Platform } from "react-native";
 
 // Best-effort prompt to exempt Buds from Android battery optimization (Doze),
 // the main cause of background location being killed on OEM skins. No-op on
-// iOS; never throws. There is NO JS API to read the current exemption status,
-// so callers drive UI off their own "asked" flag, not a real check.
+// iOS; never throws.
+/** Android may still pause Buds to save battery. False when it can't tell. */
+export async function isPausedByBattery(): Promise<boolean> {
+  if (Platform.OS !== "android") return false;
+  try {
+    return await Battery.isBatteryOptimizationEnabledAsync();
+  } catch {
+    return false;
+  }
+}
+
 export async function requestBatteryOptimizationExemption(): Promise<void> {
   if (Platform.OS !== "android") return;
 
