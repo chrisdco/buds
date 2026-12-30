@@ -20,9 +20,11 @@ export async function openHome(app: Opens, screen: Screen) {
   }
 }
 
-// Home -> New room -> the chooser's row for that kind of trip.
+// Home -> search -> "Set location on map" -> the chooser's row for that kind of trip.
 export async function startFlow(screen: Screen, kind: string) {
-  await screen.getByTestId("home-create").tap();
+  await screen.getByTestId("home-search").tap();
+  await screen.scrollUntilVisible(screen.getByTestId("plan-map"));
+  await screen.getByTestId("plan-map").tap();
   await expect(screen.getByText("What's the plan?")).toBeVisible();
   await screen.getByTestId(`create-mode-${kind}`).tap();
 }

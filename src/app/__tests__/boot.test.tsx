@@ -52,7 +52,7 @@ it("boots to Home and switches tabs", async () => {
   // The app directory itself, so every route module is imported.
   await renderRouter("src/app", { initialUrl: "/" });
   expect(await screen.findByText("Where to?")).toBeTruthy();
-  expect(screen.getByTestId("home-create")).toBeTruthy();
+  expect(screen.getByTestId("home-share-live")).toBeTruthy();
 
   await fireEvent.press(screen.getByTestId("tab-trips"));
   expect(await screen.findByText("Past")).toBeTruthy();
@@ -69,7 +69,8 @@ it("creates a room and lands on its map", async () => {
   await screen.findByText("Where to?");
   // Location consent already given (its prompt is a native sheet).
   useSessionStore.setState({ primedLocation: true });
-  await fireEvent.press(screen.getByTestId("home-create"));
+  await fireEvent.press(screen.getByTestId("home-search"));
+  await fireEvent.press(await screen.findByTestId("plan-map"));
   expect(await screen.findByText("What's the plan?")).toBeTruthy();
   await fireEvent.press(screen.getByTestId("create-mode-converge"));
   expect(await screen.findByText("Where are you meeting?")).toBeTruthy();

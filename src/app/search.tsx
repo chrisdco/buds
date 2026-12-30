@@ -14,7 +14,7 @@ import { fontFamily } from "@/constants/fonts";
 
 import { formatDistanceM } from "@/lib/geo";
 import { recentsWithDistance } from "@/lib/placeCategories";
-import { destCreateParams } from "@/lib/tripPresets";
+import { placeCreateParams } from "@/lib/tripPresets";
 import { createHref } from "@/features/create/flows";
 import { DEFAULT_LEAD_MIN, MAX_PLANNED, planTimeError, whenLabel } from "@/lib/planned";
 import { WhenSheet } from "@/features/planned/WhenSheet";
@@ -201,13 +201,7 @@ export default function PlanTripScreen() {
       })();
       return;
     }
-    router.push(
-      createHref({
-        mode: "converge",
-        name: place.name.slice(0, 60),
-        ...destCreateParams({ lat: place.lat, lng: place.lng, label: place.name }),
-      }),
-    );
+    router.push(createHref(placeCreateParams(place)));
   };
 
   const pickSaved = (ref: PlaceRef) => pick({ ...ref, id: `saved-${ref.lat}-${ref.lng}`, distanceM: null });
@@ -418,7 +412,7 @@ export default function PlanTripScreen() {
           sub="Starts the trip, then long-press the map"
           a11yLabel="Start the trip first, then place the pin on the map"
           testID="plan-map"
-          onPress={() => router.push(createHref({ mode: "converge" }))}
+          onPress={() => router.push(createHref())}
         />}
         <View style={{ height: space.xl }} />
       </ScrollView>

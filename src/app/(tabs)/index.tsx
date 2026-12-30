@@ -15,16 +15,15 @@ import { ErrorText, Screen } from "@/components/ui";
 import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 import { createHref } from "@/features/create/flows";
-import { IdeaCarousel, PrivacyLine } from "@/features/home/HomeSections";
+import { IdeaCarousel, PrivacyLine, QuickTiles } from "@/features/home/HomeSections";
 import { InvitesCard } from "@/features/home/InvitesCard";
 import { ideaCreateParams, type TripIdea } from "@/features/home/tripIdeas";
-import { PresetCircles } from "@/features/trips/PresetCircles";
 import { TripIcon } from "@/features/trips/TripIcon";
 import { TabScrollView } from "@/features/nav/TabScrollView";
 import { clearActiveRoom, getActiveRoom, type ActiveRoomRef } from "@/lib/activeRoom";
 import { isTerminalJoinError, rejoinErrorMessage } from "@/lib/joinErrors";
 import { countdownLabel } from "@/lib/planned";
-import { TRIP_PRESETS, placeCreateParams, presetCreateParams, type TripPresetId } from "@/lib/tripPresets";
+import { placeCreateParams } from "@/lib/tripPresets";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useBudsStore } from "@/stores/budsStore";
 import { usePlacesStore } from "@/stores/placesStore";
@@ -36,11 +35,11 @@ import { makeStyles, useColors } from "@/theme";
 import { hasLocationPermission } from "@/services/location/permissions";
 
 // Uber home grammar (ref: Uber Home): the "Where to?" box is the one primary
-// entry with Later nested inside it; one grouped card holds the live room +
-// recent places + planned trips; "For you" is a circle grid of trip presets
-// and shortcuts (join, new room, share live); each action has one home
-// here (Later only in the box, scanning inside Join). No form fields; your name is
-// asked where it's needed (create / join).
+// entry with Later nested inside it. Your places come next (one tap each),
+// then the two things that need no place: share live, or join a trip. The
+// kind of trip is asked after the place ("How are you going?"), the way
+// Uber asks for the ride. No form fields; your name is asked where it's
+// needed (start / join).
 export default function HomeScreen() {
   const styles = useStyles();
   const colors = useColors();
@@ -105,21 +104,13 @@ export default function HomeScreen() {
     })();
   };
 
-  const pressCreate = () => guardedPush(() => router.push("/create"));
   const pressJoin = () => guardedPush(() => router.push("/join"));
-
-  const startFromPreset = (presetId: TripPresetId) => {
-    const preset = TRIP_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    // Same location priming as every other way into a trip.
-    guardedPush(() => router.push(createHref(presetCreateParams(preset))));
-  };
 
   const startFromIdea = (idea: TripIdea) =>
     guardedPush(() => router.push(createHref(ideaCreateParams(idea, displayName))));
 
   const planToPlace = (place: { lat: number; lng: number; name: string }) =>
-    router.push(createHref(placeCreateParams(place)));
+    guardedPush(() => router.push(createHref(placeCreateParams(place))));
 
   const rejoin = async () => {
     // Same double-tap guard as create/join: the RPC round-trip outlives the
@@ -285,36 +276,9 @@ export default function HomeScreen() {
         )}
         <ErrorText>{rejoinError}</ErrorText>
 
-        <SectionHeader title="For you" />
-        <PresetCircles
-          onSelect={startFromPreset}
-          extras={[
-            {
-              key: "join",
-              title: "Join",
-              icon: icons.code,
-              a11yHint: "Enter a trip code or scan an invite",
-              testID: "home-join",
-              onPress: () => pressJoin(),
-            },
-            {
-              key: "new",
-              title: "New trip",
-              icon: icons.plus,
-              a11yHint: "Start a blank trip and pick everything yourself",
-              testID: "home-create",
-              onPress: () => pressCreate(),
-            },
-            {
-              key: "share",
-              title: "Share live",
-              icon: icons.navigate,
-              a11yHint: "Start a trip that only shares your location",
-              testID: "home-share-live",
-              onPress: () =>
-                guardedPush(() => router.push(createHref({ mode: "solo" }))),
-            },
-          ]}
+        <QuickTiles
+          onShare={() => guardedPush(() => router.push(createHref({ mode: "solo" })))}
+          onJoin={pressJoin}
         />
 
         <SectionHeader title="Ideas for your next trip" />

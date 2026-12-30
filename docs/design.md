@@ -546,3 +546,26 @@ Mockup: `docs/refs/mockups/when-sheet.html`.
   link asks before it joins.
 - **Messages rise above the tab bar** on Home, Trips and Profile, where the
   top of the screen is the search box. Everywhere else they drop from the top.
+
+## Home, then "How are you going?" (30 Dec 2026)
+
+Mocks: `docs/refs/mockups/home-simpler.html`, `how-are-you-going.html`.
+
+- **Home asks one thing: "Where to?"** Under it, your places (one tap each),
+  then two tiles for what needs no place: Share live and Join a trip. The
+  six "For you" circles are gone: people had to choose between kinds of
+  trip before they had said where, and three of the six were kinds.
+- **The place first, then how** (Uber's order: where, then which ride).
+  Every picked place (search, saved, recent, planned, shared from a maps
+  app) lands on "How are you going?" at `/create`: Meet there, Drive
+  together, Stay close. Before, a place always became a meet-up, so few
+  people would have found the others.
+- **One tap starts it.** The step sends the same settings the full form
+  would (`WAYS` in `GoTogether.tsx`; a test compares the two). The form is
+  one row away as "Trip details"; Several stops and Different places sit
+  behind "More ways to go".
+- No place yet: "Set location on map" at the end of search opens the full
+  list of trip types.
+- **Invite links** (needs the 0.4.0 build): the icon plugin copied the link
+  filter onto every icon alias, so Android asked "Open with Buds or Buds?".
+  `plugins/with-one-link-target.js` leaves it on the main activity only.

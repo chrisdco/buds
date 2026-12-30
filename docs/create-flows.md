@@ -1,6 +1,6 @@
 # Create flows
 
-Each trip type now has its own screen (`src/app/create/<slug>.tsx`) instead of one form with a mode switch. `/create` is a chooser ("What's the plan?"). Home presets, ideas, places and Share live go straight to the matching flow through `createHref`.
+Each trip type now has its own screen (`src/app/create/<slug>.tsx`) instead of one form with a mode switch. `/create` is a chooser ("What's the plan?"). Ideas and Share live go straight to the matching flow through `createHref`; a picked place goes to `/create` with the place set, which asks "How are you going?" (docs/design.md).
 
 Every flow screen follows the same order (`src/features/create/parts.tsx`), in line with `docs/design.md`:
 

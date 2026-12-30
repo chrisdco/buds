@@ -122,7 +122,14 @@ export function useCreateForm(flow: CreateFlow) {
       }
       // A room with nobody in it is the most common dead end: the room
       // opens its invite as soon as it has loaded.
-      router.replace(`/room/${room.id}?invite=1`);
+      // Back from the map means Home, not the search that led here.
+      const href = `/room/${room.id}?invite=1` as const;
+      if (router.canDismiss()) {
+        router.dismissAll();
+        router.push(href);
+      } else {
+        router.replace(href);
+      }
     } finally {
       busyRef.current = false;
       setBusy(false);

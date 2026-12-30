@@ -1,19 +1,8 @@
-import { TRIP_PRESETS, parseCreateParams, presetCreateParams } from "@/lib/tripPresets";
+import { parseCreateParams, placeCreateParams } from "@/lib/tripPresets";
 
-describe("presetCreateParams", () => {
-  it("serializes mode, limit and duration, leaving the name to the flow", () => {
-    const preset = TRIP_PRESETS.find((p) => p.id === "meet-up")!;
-    expect(presetCreateParams(preset)).toEqual({
-      preset: "meet-up",
-      mode: "converge",
-      limit: "10",
-      duration: "4",
-    });
-  });
-
-  it("keeps experimental modes off the cards", () => {
-    expect(TRIP_PRESETS.map((p) => p.mode)).toEqual(["converge", "leader", "formation"]);
-  });
+it("a picked place leaves the kind of trip open", () => {
+  const params = placeCreateParams({ lat: 19.1, lng: 72.8, name: "Juhu Beach" });
+  expect(params).toEqual({ destLat: "19.1", destLng: "72.8", destLabel: "Juhu Beach" });
 });
 
 describe("parseCreateParams", () => {

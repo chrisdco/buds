@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { Text } from "react-native";
 
-import MeetUpScreen from "@/app/create/meet";
+import CreateChooser from "@/app/create";
 import PlannedTripScreen from "@/app/planned/[id]";
 import SearchScreen from "@/app/search";
 import type { PlannedTrip } from "@/lib/planned";
@@ -28,7 +28,7 @@ const plan = (id: string, inMs: number, notifId: string | null = null): PlannedT
 const routes = {
   index: () => <Text>home</Text>,
   "planned/[id]": PlannedTripScreen,
-  "create/meet": MeetUpScreen,
+  "create/index": CreateChooser,
   "room/[id]/index": () => <Text>room map</Text>,
   search: SearchScreen,
 };
@@ -89,7 +89,8 @@ it("Start now keeps the plan until the room exists", async () => {
   jest.spyOn(roomsRpc, "setDestination").mockResolvedValue({ ok: true } as never);
   const app = await open("/planned/a", [plan("a", 2 * HOUR, "n1")]);
   await press("planned-start");
-  expect(app.pathname()).toBe("/create/meet");
+  expect(app.pathname()).toBe("/create");
+  expect(screen.getByText("How are you going?")).toBeTruthy();
   await press("create-submit");
   expect(ids()).toEqual(["a"]);
 
