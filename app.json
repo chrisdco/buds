@@ -240,15 +240,18 @@
       // Leaner APK (was 182 MB universal). Build settings only, no runtime
       // native code, so no version bump needed.
       //  - CPU types are per build profile (eas.json): the preview APK carries
-      //    arm64-v8a + x86_64 only; the production AAB keeps all four and Play
-      //    serves each phone its own.
-      //  - Compressed native libs: much smaller download, unpacked on install.
+      //    arm64-v8a only; the production AAB keeps all four and Play serves
+      //    each phone its own.
+      //  - Compressed native libs: about 27 MB less to download, unpacked on
+      //    install (about 15 MB more on the phone). People get Buds from a
+      //    link, often on mobile data, so the download wins. Set it back to
+      //    false for a Play release: Play compresses downloads itself.
       //  - R8 minify + resource shrinking in release builds.
       [
         "expo-build-properties",
         {
           "android": {
-            "useLegacyPackaging": false,
+            "useLegacyPackaging": true,
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true
           }
