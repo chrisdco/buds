@@ -206,6 +206,8 @@
       // off (SENTRY_DISABLE_AUTO_UPLOAD in eas.json) until a Sentry auth token
       // is added as an EAS secret.
       ["@sentry/react-native", { "organization": "chris-sc", "project": "buds" }],
+      // One "Buds" for an invite link; must stay above expo-alternate-app-icons.
+      "./plugins/with-one-link-target",
       // In-app icon choice (Profile -> App icon). Default stays the
       // top-level icon (Geist Serif "buds"); these are the alternates.
       // Rendered by scripts/render-icons.mjs from assets/icons/src/.

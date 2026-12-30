@@ -1,6 +1,7 @@
 import { haversineMeters } from "@/lib/geo";
 import { serverNowMs } from "@/lib/time";
 import type { ClientSnapshot, ModeStrategy } from "@/modes/types";
+import type { LatLng } from "@/services/routing/types";
 import { routeTargetFor } from "@/modes/stop";
 import { travelers } from "@/modes/shared";
 import { DEVIATION_THRESHOLD_M, distanceFromRouteM } from "@/services/routing/deviation";
@@ -22,6 +23,10 @@ const OTHERS_STALE_MS = 300_000;
 const BACKGROUND_STALE_MS = 600_000;
 const LEADER_TARGET_STALE_MS = 60_000;
 const DEST_MOVED_REFETCH_M = 50;
+// Off their route: ask again only after a pause and some real movement.
+// Someone standing far from any road is "off route" for good.
+const REROUTE_GAP_MS = 10_000;
+const REROUTE_MOVED_M = 30;
 // >1000ms keeps us under the OSRM demo ~1 req/s courtesy limit (plus jitter
 // from fetch latency itself); the old 400ms could burst at 2.5 req/s on join.
 const FETCH_GAP_MS = 1_100;
@@ -29,6 +34,11 @@ const FETCH_GAP_MS = 1_100;
 let running = false;
 let selfDeviating = false;
 let selfDeviatingRoom: string | null = null;
+
+// What each person's current route was asked for. A road route ends at the
+// nearest road, which can be far from the place itself (a fort, a beach), so
+// "the destination moved" is judged against this, never the route's last point.
+const asked = new Map<string, { from: LatLng; to: LatLng; atMs: number }>();
 
 interface FetchTask {
   userId: string;
@@ -77,12 +87,13 @@ function collectTasks(
     if (!route || route.coords.length < 2) {
       needsFetch = true;
     } else {
+      const last = asked.get(m.userId);
       const end = route.coords[route.coords.length - 1];
+      const aim = last?.to ?? { lat: end[1], lng: end[0] };
       const destMoved =
-        !end ||
-        !Number.isFinite(end[0]) ||
-        !Number.isFinite(end[1]) ||
-        haversineMeters(end[1], end[0], dest.lat, dest.lng) > DEST_MOVED_REFETCH_M;
+        !Number.isFinite(aim.lat) ||
+        !Number.isFinite(aim.lng) ||
+        haversineMeters(aim.lat, aim.lng, dest.lat, dest.lng) > DEST_MOVED_REFETCH_M;
       const stale = Date.now() - route.fetchedAt > staleMs;
 
       let deviated = false;
@@ -98,7 +109,13 @@ function collectTasks(
         }
       }
 
-      needsFetch = destMoved || stale || deviated;
+      const reroute =
+        deviated &&
+        (!last ||
+          (Date.now() - last.atMs > REROUTE_GAP_MS &&
+            haversineMeters(last.from.lat, last.from.lng, m.pos.lat, m.pos.lng) > REROUTE_MOVED_M));
+
+      needsFetch = destMoved || stale || reroute;
     }
 
     if (needsFetch) {
@@ -132,6 +149,7 @@ export async function ensureRoutes(
     for (let i = 0; i < tasks.length; i++) {
       const task = tasks[i];
       const route = await fetchRoute(task.from, task.to);
+      asked.set(task.userId, { from: task.from, to: task.to, atMs: Date.now() });
       useRouteStore.getState().setRoute(task.userId, route);
       // Pace all but the trailing fetch; don't hold `running` an extra gap
       // after the last task.
@@ -147,5 +165,6 @@ export async function ensureRoutes(
 export function resetRouteManager(): void {
   selfDeviating = false;
   selfDeviatingRoom = null;
+  asked.clear();
   useRouteStore.getState().reset();
 }

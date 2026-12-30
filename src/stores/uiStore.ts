@@ -55,12 +55,15 @@ interface UiState {
   destDraft: DestDraft | null;
   /** Place picked on /search for a create flow (search?pick=1); taken once. */
   createPick: DestDraft | null;
+  /** Room just created here: its map opens the invite once, then clears this. */
+  freshRoom: string | null;
   /** Active in-app navigation; null when not navigating. */
   nav: NavTarget | null;
   /** Start (heading-up follow camera) or end in-app navigation. */
   setNav: (nav: NavTarget | null) => void;
   setDestDraft: (draft: DestDraft | null) => void;
   setCreatePick: (pick: DestDraft | null) => void;
+  setFreshRoom: (id: string | null) => void;
   pushAlerts: (alerts: LocalAlert[]) => void;
   dismissToast: (key: string) => void;
   setCameraMode: (mode: CameraMode) => void;
@@ -102,6 +105,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
   confirm: null,
   destDraft: null,
   createPick: null,
+  freshRoom: null,
   nav: null,
 
   pushAlerts: (alerts) => {
@@ -147,6 +151,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
 
   setDestDraft: (destDraft) => set({ destDraft }),
   setCreatePick: (createPick) => set({ createPick }),
+  setFreshRoom: (freshRoom) => set({ freshRoom }),
 
   // Starting takes the camera back (auto) and clears focus: guidance owns
   // the view until you pan or end it.

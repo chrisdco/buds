@@ -29,7 +29,7 @@ import { startWidgets } from "@/features/widgets/post";
 import { loadAppConfig } from "@/lib/appConfig";
 import { initMonitoring, registerNavigation, reportError, withMonitoring } from "@/lib/monitoring";
 import { supabaseConfigured } from "@/lib/supabaseClient";
-import { destCreateParams } from "@/lib/tripPresets";
+import { placeCreateParams } from "@/lib/tripPresets";
 import { getPlannedTrips } from "@/lib/planned";
 import { setupNotifications } from "@/services/notifications";
 import { pushHref, registerForPush } from "@/services/push";
@@ -226,19 +226,7 @@ function AppRoot() {
         const trips = await getPlannedTrips();
         const trip = trips.find((t) => t.id === plannedId);
         if (!trip) return;
-        router.push(
-          createHref({
-            mode: "converge",
-            limit: "10",
-            duration: "12",
-            name: trip.place.name.slice(0, 60),
-            ...destCreateParams({
-              lat: trip.place.lat,
-              lng: trip.place.lng,
-              label: trip.place.name,
-            }),
-          }),
-        );
+        router.push(createHref({ ...placeCreateParams(trip.place), plan: trip.id }));
       })();
     },
     [router],

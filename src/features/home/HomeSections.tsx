@@ -8,7 +8,7 @@ import { radius, space } from "@/constants/theme";
 import { TRIP_IDEAS, type TripIdea } from "@/features/home/tripIdeas";
 import { makeStyles, useCardTints, useColors, useTypeScale } from "@/theme";
 
-// Below-the-fold Home sections (Uber's carousels under "For you"). Both
+// Below-the-fold Home sections (Uber's carousels). Both
 // bleed to the screen edge: the Screen gutter is cancelled on the scroller
 // and re-added as content padding, so the first card lines up with the
 // rest of the page and the next one peeks in from the right.
@@ -57,6 +57,41 @@ export function IdeaCarousel({ onSelect }: { onSelect: (idea: TripIdea) => void 
   );
 }
 
+/** The two ways in that need no place: share where you are, or join. */
+export function QuickTiles({ onShare, onJoin }: { onShare: () => void; onJoin: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const ts = useTypeScale();
+  const tiles = [
+    { id: "share-live", title: "Share live", sub: "Show where you are", icon: icons.navigate, onPress: onShare },
+    { id: "join", title: "Join a trip", sub: "Code or QR", icon: icons.code, onPress: onJoin },
+  ];
+  return (
+    <View style={styles.tiles}>
+      {tiles.map((t) => (
+        <PressScale
+          key={t.id}
+          style={styles.tile}
+          accessibilityRole="button"
+          accessibilityLabel={`${t.title}. ${t.sub}`}
+          testID={`home-${t.id}`}
+          onPress={t.onPress}
+        >
+          <AppSymbol name={t.icon} fallback={t.icon.fallback} size={26} tintColor={colors.text} />
+          <View>
+            <Text style={ts.rowTitle} numberOfLines={1}>
+              {t.title}
+            </Text>
+            <Text style={ts.rowSub} numberOfLines={1}>
+              {t.sub}
+            </Text>
+          </View>
+        </PressScale>
+      ))}
+    </View>
+  );
+}
+
 /** One quiet line where Home ends; the details live on the privacy page. */
 export function PrivacyLine({ onPress }: { onPress: () => void }) {
   const styles = useStyles();
@@ -88,6 +123,15 @@ const useStyles = makeStyles((colors) => ({
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
+  },
+  tiles: { flexDirection: "row", gap: space.sm + 4, marginTop: space.lg },
+  tile: {
+    flex: 1,
+    minHeight: 112,
+    justifyContent: "space-between",
+    padding: space.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
   },
   cardTitle: { marginTop: space.sm + 2 },
   privacy: {

@@ -13,6 +13,7 @@ import ShareLiveScreen from "@/app/create/live";
 import MeetUpScreen from "@/app/create/meet";
 import OwnWayScreen from "@/app/create/own-way";
 import { createHref } from "@/features/create/flows";
+import { placeCreateParams } from "@/lib/tripPresets";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { usePlacesStore } from "@/stores/placesStore";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -96,8 +97,57 @@ it("meet up with a place: named after it, pin set on create, arrival radius sent
   );
   expect(setDestination).toHaveBeenCalledWith({ roomId: "r1", lat: 19.1, lng: 72.9, label: "Phoenix Mall", memberId: null });
   expect(useUiStore.getState().destDraft).toBeNull();
-  // Lands on the room, which opens the invite once loaded (?invite=1).
+  // Lands on the room, told to open the invite once it has loaded.
+  expect(useUiStore.getState().freshRoom).toBe("r1");
   expect(app.pathname()).toBe("/room/r1");
+});
+
+describe("a picked place asks how you're going", () => {
+  const juhu = { lat: 19.1, lng: 72.8, name: "Juhu Beach" };
+
+  it("starts a meet-up there in one tap, with the place already set", async () => {
+    const app = await open(createHref(placeCreateParams(juhu)));
+    expect(screen.getByText("How are you going?")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("create-submit"));
+    expect(createRoom).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Juhu Beach", mode: "converge", settings: { arrival_radius_m: 75 } }),
+    );
+    expect(setDestination).toHaveBeenCalledWith(expect.objectContaining({ label: "Juhu Beach", memberId: null }));
+    expect(app.pathname()).toBe("/room/r1");
+  });
+
+  // The quick start must match what each full form would have sent.
+  it.each([
+    ["convoy", "leader"],
+    ["group", "formation"],
+    ["meet", "converge"],
+  ])("%s: same settings and end time as its own form", async (slug, mode) => {
+    await open(createHref({ mode, ...placeCreateParams(juhu) }));
+    await fireEvent.press(screen.getByTestId("create-submit"));
+    const form = createRoom.mock.calls[0][0];
+    await act(() => router.replace(createHref(placeCreateParams(juhu))));
+    await fireEvent.press(screen.getByTestId(`go-${slug}`));
+    await fireEvent.press(screen.getByTestId("create-submit"));
+    const quick = createRoom.mock.calls[1][0];
+    expect({ ...quick, expiresAt: 0 }).toEqual({ ...form, expiresAt: 0 });
+    expect(Math.abs(Date.parse(quick.expiresAt) - Date.parse(form.expiresAt))).toBeLessThan(60_000);
+  });
+
+  it("Trip details opens the chosen kind's form with the place", async () => {
+    const app = await open(createHref(placeCreateParams(juhu)));
+    await fireEvent.press(screen.getByTestId("go-convoy"));
+    await fireEvent.press(screen.getByTestId("go-details"));
+    expect(app.pathname()).toBe("/create/convoy");
+    expect(screen.getByTestId("create-dest-chosen")).toBeTruthy();
+  });
+
+  it("the rarer kinds are behind More", async () => {
+    const app = await open(createHref(placeCreateParams(juhu)));
+    expect(screen.queryByTestId("go-own-way")).toBeNull();
+    await fireEvent.press(screen.getByTestId("go-more"));
+    await fireEvent.press(screen.getByTestId("go-own-way"));
+    expect(app.pathname()).toBe("/create/own-way");
+  });
 });
 
 it("meet up: a recent place is one tap, and the name follows it", async () => {

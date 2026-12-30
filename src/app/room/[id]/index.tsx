@@ -1,9 +1,9 @@
 import type { CameraRef, MapRef } from "@maplibre/maplibre-react-native";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Text, View, useWindowDimensions } from "react-native";
+import { BackHandler, Text, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -532,6 +532,25 @@ export default function RoomScreen() {
     })();
   };
 
+  // The phone's back button: Home, still on the trip (its Rejoin row is
+  // there), never the search this trip was started from. While moving the
+  // destination pin it cancels that instead.
+  const adjusting = adjust != null;
+  const cancelAdjust = useRef(picker.cancel);
+  useEffect(() => {
+    cancelAdjust.current = picker.cancel;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (adjusting) cancelAdjust.current();
+        else router.dismissTo("/");
+        return true;
+      });
+      return () => sub.remove();
+    }, [router, adjusting]),
+  );
+
   const onSelectMember = useCallback(
     (userId: string) => {
       if (room) router.push(`/room/${room.id}/member/${userId}`);
@@ -541,18 +560,17 @@ export default function RoomScreen() {
   const onInvite = useCallback(() => {
     if (room) router.push(`/room/${room.id}/invite`);
   }, [room, router]);
-  // Fresh from create (?invite=1): open the invite once the room has loaded,
-  // so the host shares it while still holding the phone. Once per room: the
-  // param stays on the route, and coming back must not reopen it.
-  const { id: routeId, invite } = useLocalSearchParams<{ id: string; invite?: string }>();
-  const invitedFor = useRef<string | null>(null);
+  // Fresh from create: open the invite once the room has loaded, so the host
+  // shares it while still holding the phone. A note that's used up, not a
+  // route param, so coming back to the map can't reopen it.
+  const { id: routeId } = useLocalSearchParams<{ id: string }>();
   useWatchAsks();
   useEffect(() => {
     // The store can still hold the last room for a moment: wait for this one.
-    if (invite !== "1" || !room || room.id !== routeId || invitedFor.current === room.id) return;
-    invitedFor.current = room.id;
+    if (!room || room.id !== routeId || useUiStore.getState().freshRoom !== room.id) return;
+    useUiStore.getState().setFreshRoom(null);
     router.push(`/room/${room.id}/invite`);
-  }, [invite, room, routeId, router]);
+  }, [room, routeId, router]);
   const onSettings = useCallback(() => {
     if (room) router.push(`/room/${room.id}/settings`);
   }, [room, router]);

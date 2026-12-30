@@ -6,7 +6,9 @@ import { NavHeader } from "@/components/layout";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { Screen } from "@/components/ui";
 import { radius, space } from "@/constants/theme";
+import { GoTogether } from "@/features/create/GoTogether";
 import { CREATE_FLOWS, createHref, type CreateFlow } from "@/features/create/flows";
+import { parseCreateParams } from "@/lib/tripPresets";
 import { makeStyles, useColors, useTypeScale } from "@/theme";
 
 // "What's the plan?": the one place every trip type is listed. Picking one
@@ -18,6 +20,9 @@ export default function CreateChooser() {
   const router = useRouter();
   const raw = useLocalSearchParams<Record<string, string>>();
   if (typeof raw.mode === "string" && raw.mode) return <Redirect href={createHref(raw)} />;
+  // The place is already picked: only "how" is left to ask.
+  const place = parseCreateParams(raw).dest?.label;
+  if (place) return <GoTogether place={place} />;
 
   return (
     <Screen>
