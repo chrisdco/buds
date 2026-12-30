@@ -25,6 +25,9 @@ const saved = (() => {
 const android = /Android/i.test(navigator.userAgent);
 
 const PALETTE = ["#F94144", "#F3722C", "#F8961E", "#F9C74F", "#90BE6D", "#43AA8B", "#577590", "#9B5DE5", "#F15BB5", "#00BBF9"];
+// Black letters on the light ones: white on yellow can't be read.
+const DARK = new Set(["#F94144", "#577590", "#9B5DE5"]);
+const inkOn = (color) => (DARK.has(color) ? "#FFFFFF" : "#000000");
 // Same hash as the app (colorForUser), so a person has one colour everywhere.
 function colorFor(userId) {
   let h = 0;
@@ -277,6 +280,7 @@ function faceEl(userId, name) {
   const el = document.createElement("div");
   el.className = "face";
   el.style.background = colorFor(userId);
+  el.style.color = inkOn(colorFor(userId));
   el.textContent = initial(name);
   el.title = name;
   return el;
@@ -364,7 +368,7 @@ function render() {
       const uid = m.row.user_id;
       const name = esc(m.row.display_name);
       return `<li${isAway(m) ? ` class="away"` : ""}><button type="button" data-u="${esc(uid)}">
-        <span class="initial" style="background:${colorFor(uid)}" aria-hidden="true">${esc(initial(m.row.display_name))}</span>
+        <span class="initial" style="background:${colorFor(uid)};color:${inkOn(colorFor(uid))}" aria-hidden="true">${esc(initial(m.row.display_name))}</span>
         <span class="who"><span class="name">${name}${uid === state.me ? " (you)" : ""}</span>
         ${sub ? `<span class="dim">${esc(sub)}</span>` : ""}${status ? `<span class="pill">${esc(status)}</span>` : ""}</span>
         <span class="value">${esc(value)}</span>
