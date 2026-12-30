@@ -15,7 +15,7 @@ import { ErrorText, Screen } from "@/components/ui";
 import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 import { createHref } from "@/features/create/flows";
-import { IdeaCarousel, PrivacyRow } from "@/features/home/HomeSections";
+import { IdeaCarousel, PrivacyLine } from "@/features/home/HomeSections";
 import { InvitesCard } from "@/features/home/InvitesCard";
 import { ideaCreateParams, type TripIdea } from "@/features/home/tripIdeas";
 import { PresetCircles } from "@/features/trips/PresetCircles";
@@ -320,8 +320,7 @@ export default function HomeScreen() {
         <SectionHeader title="Ideas for your next trip" />
         <IdeaCarousel onSelect={startFromIdea} />
 
-        <SectionHeader title="Private by design" />
-        <PrivacyRow />
+        <PrivacyLine onPress={() => guardedPush(() => router.push("/settings/privacy"))} />
 
         <TabBarClearance />
       </TabScrollView>

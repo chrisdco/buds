@@ -1,13 +1,12 @@
-import { ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 
 import { PressScale } from "@/components/PressScale";
-import { IconTile } from "@/components/layout";
 import { fitWidth } from "@/components/illustrations/scene";
-import { icons } from "@/components/Symbol";
+import { AppSymbol, icons } from "@/components/Symbol";
 import { radius, space } from "@/constants/theme";
 
 import { TRIP_IDEAS, type TripIdea } from "@/features/home/tripIdeas";
-import { makeStyles, useCardTints, useTypeScale } from "@/theme";
+import { makeStyles, useCardTints, useColors, useTypeScale } from "@/theme";
 
 // Below-the-fold Home sections (Uber's carousels under "For you"). Both
 // bleed to the screen edge: the Screen gutter is cancelled on the scroller
@@ -58,38 +57,23 @@ export function IdeaCarousel({ onSelect }: { onSelect: (idea: TripIdea) => void 
   );
 }
 
-const PROMISES = [
-  { key: "room", icon: icons.group, title: "Only your room", sub: "Nobody outside the room sees you" },
-  { key: "expire", icon: icons.clock, title: "Rooms expire", sub: "Sharing stops when the trip ends" },
-  { key: "account", icon: icons.profile, title: "No account", sub: "Anonymous to this device" },
-] as const;
-
-/** Uber "Ways to save" slot: three compact promise tiles, not a wall of text. */
-export function PrivacyRow() {
+/** One quiet line where Home ends; the details live on the privacy page. */
+export function PrivacyLine({ onPress }: { onPress: () => void }) {
   const styles = useStyles();
+  const colors = useColors();
   const ts = useTypeScale();
-  const { width } = useWindowDimensions();
-  // Two tiles and a peek of the third, so the row reads as scrollable.
-  const tileW = Math.round((width - GUTTER * 2) * 0.42);
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.bleed}
-      contentContainerStyle={styles.row}
+    <Pressable
+      style={({ pressed }) => [styles.privacy, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityHint="Opens what Buds stores and who sees it"
+      testID="home-privacy"
+      onPress={onPress}
     >
-      {PROMISES.map((p) => (
-        <View key={p.key} style={[styles.promise, { width: tileW }]} accessible accessibilityLabel={`${p.title}. ${p.sub}`}>
-          <IconTile icon={p.icon} round />
-          <Text style={[ts.rowTitle, styles.promiseTitle]} numberOfLines={1}>
-            {p.title}
-          </Text>
-          <Text style={ts.meta} numberOfLines={2}>
-            {p.sub}
-          </Text>
-        </View>
-      ))}
-    </ScrollView>
+      <AppSymbol name={icons.shield} fallback={icons.shield.fallback} size={20} tintColor={colors.textDim} />
+      <Text style={[ts.rowSub, styles.privacyText]}>Only your group sees you, and only during the trip.</Text>
+      <AppSymbol name={icons.chevron} fallback={icons.chevron.fallback} size={18} tintColor={colors.textDim} />
+    </Pressable>
   );
 }
 
@@ -106,11 +90,15 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: "center",
   },
   cardTitle: { marginTop: space.sm + 2 },
-  promise: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: space.md,
-    gap: space.xs,
+  privacy: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.md,
+    marginTop: space.xl,
+    paddingVertical: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
-  promiseTitle: { marginTop: space.sm },
+  privacyText: { flex: 1 },
+  pressed: { opacity: 0.6 },
 }));
