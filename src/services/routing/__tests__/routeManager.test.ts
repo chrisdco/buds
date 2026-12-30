@@ -73,3 +73,50 @@ describe("route refresh paced by tier", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+// The room session checks again on every route change, so a check that never
+// settles spins the whole app (seen on a trip to Bandra Fort, 30 Dec 2026).
+describe("a road that doesn't reach", () => {
+  const T0 = 1_000_000_000;
+  const solo = (dest = DEST, pos = POS): ClientSnapshot => ({
+    ...snap(useRouteStore.getState().routes),
+    members: { me: { ...traveler("me"), pos: { ...pos, atMs: 0 } as MemberLive["pos"] } },
+    destRoom: { ...dest, label: "Fort" } as unknown as ClientSnapshot["destRoom"],
+  });
+  const check = (dest = DEST, pos = POS) => ensureRoutes(solo(dest, pos), modeRegistry.converge, "me");
+  const road = (from: [number, number], to: [number, number]) => () =>
+    Promise.resolve({ ...routeAged(0), coords: [from, to], fetchedAt: Date.now() });
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: T0 });
+    resetRouteManager();
+    fetchMock.mockReset();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("asks once when the road stops short of the place", async () => {
+    fetchMock.mockImplementation(road([POS.lng, POS.lat], [DEST.lng - 0.005, DEST.lat]));
+    for (let i = 0; i < 5; i++) await check();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("still asks again when the place really changes", async () => {
+    fetchMock.mockImplementation(road([POS.lng, POS.lat], [DEST.lng - 0.005, DEST.lat]));
+    await check();
+    await check({ lat: DEST.lat + 0.01, lng: DEST.lng });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks once for someone standing far from any road, again once they move", async () => {
+    fetchMock.mockImplementation(road([POS.lng + 0.005, POS.lat], [DEST.lng, DEST.lat]));
+    for (let i = 0; i < 5; i++) {
+      await check();
+      jest.setSystemTime(T0 + (i + 1) * 11_000);
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await check(DEST, { lat: POS.lat + 0.001, lng: POS.lng });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

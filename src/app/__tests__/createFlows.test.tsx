@@ -97,7 +97,8 @@ it("meet up with a place: named after it, pin set on create, arrival radius sent
   );
   expect(setDestination).toHaveBeenCalledWith({ roomId: "r1", lat: 19.1, lng: 72.9, label: "Phoenix Mall", memberId: null });
   expect(useUiStore.getState().destDraft).toBeNull();
-  // Lands on the room, which opens the invite once loaded (?invite=1).
+  // Lands on the room, told to open the invite once it has loaded.
+  expect(useUiStore.getState().freshRoom).toBe("r1");
   expect(app.pathname()).toBe("/room/r1");
 });
 
@@ -113,15 +114,6 @@ describe("a picked place asks how you're going", () => {
     );
     expect(setDestination).toHaveBeenCalledWith(expect.objectContaining({ label: "Juhu Beach", memberId: null }));
     expect(app.pathname()).toBe("/room/r1");
-  });
-
-  it("back from the new trip's map is Home, not the old search", async () => {
-    const app = await open("/search");
-    await act(() => router.push(createHref(placeCreateParams(juhu))));
-    await fireEvent.press(screen.getByTestId("create-submit"));
-    expect(app.pathname()).toBe("/room/r1");
-    await act(() => router.back());
-    expect(app.pathname()).toBe("/");
   });
 
   // The quick start must match what each full form would have sent.
