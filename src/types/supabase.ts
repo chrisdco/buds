@@ -121,6 +121,27 @@ export type Database = {
           },
         ]
       }
+      faces: {
+        Row: {
+          face: string
+          photo: string | null
+          user_id: string
+          v: number
+        }
+        Insert: {
+          face: string
+          photo?: string | null
+          user_id: string
+          v: number
+        }
+        Update: {
+          face?: string
+          photo?: string | null
+          user_id?: string
+          v?: number
+        }
+        Relationships: []
+      }
       push_outbox: {
         Row: {
           created_at: string
@@ -476,6 +497,7 @@ export type Database = {
       end_room: { Args: { p_room_id: string }; Returns: Json }
       finish_trip_photo: { Args: { p_id: string }; Returns: Json }
       generate_room_code: { Args: never; Returns: string }
+      get_faces: { Args: { p_have: Json }; Returns: Json }
       get_room_snapshot: { Args: { p_room_id: string }; Returns: Json }
       invite_bud: {
         Args: { p_room_id: string; p_user_id: string }
@@ -515,7 +537,6 @@ export type Database = {
       }
       remove_trip_photo: { Args: { p_id: string }; Returns: Json }
       report_trip_photo: { Args: { p_id: string }; Returns: Json }
-      get_faces: { Args: { p_have: Json }; Returns: Json }
       save_face: { Args: { p_face: string; p_photo?: string }; Returns: Json }
       save_push_token: { Args: { p_token: string }; Returns: Json }
       set_cohost: {
