@@ -104,6 +104,32 @@ it("Start now keeps the plan until the room exists", async () => {
   expect(notifications.cancelPlannedReminder).toHaveBeenCalledWith("n1");
 });
 
+it("sets a time from the sheet, with an early reminder", async () => {
+  await open({ pathname: "/search", params: { when: "later" } }, []);
+  // From "Later" the sheet is already up; nothing is saved by opening it.
+  expect(screen.getByText("When are you going?")).toBeTruthy();
+  const tomorrow = new Date();
+  tomorrow.setHours(24, 0, 0, 0);
+  await press(`plan-when-day-${tomorrow.getTime()}`);
+  await press("plan-when-lead-30");
+  await press("plan-when-set");
+  await press("plan-recent-0");
+  const trip = usePlannedStore.getState().planned?.[0];
+  expect(new Date(trip!.atMs).getDate()).toBe(tomorrow.getDate());
+  expect(trip!.leadMin).toBe(30);
+  expect(schedule).toHaveBeenCalledWith(
+    expect.objectContaining({ atMs: trip!.atMs - 30 * 60_000, title: "Corner Cafe in 30 min" }),
+  );
+});
+
+it("moving a plan keeps its reminder setting", async () => {
+  await open("/planned/a", [{ ...plan("a", 5 * HOUR, "n0"), leadMin: 60 }]);
+  await press("planned-when");
+  await press("planned-when-set");
+  expect(usePlannedStore.getState().planned?.[0]).toMatchObject({ notifId: "n1", leadMin: 60 });
+  expect(notifications.cancelPlannedReminder).toHaveBeenCalledWith("n0");
+});
+
 it("asks before cancelling a plan", async () => {
   const app = await open("/planned/a", [plan("a", 2 * HOUR)]);
   await press("planned-cancel");

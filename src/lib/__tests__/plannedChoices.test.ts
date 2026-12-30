@@ -1,34 +1,50 @@
-import { dayChoices, dayStart, MIN_LEAD_MS, timeChoices } from "@/lib/planned";
+import { clockOf, dayStart, firstPlanTime, nextDays, planTimeError, reminderFor, timeOn } from "@/lib/planned";
 
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
 
-describe("custom when choices", () => {
-  const now = new Date("2026-10-01T18:10:00").getTime();
+const at = (s: string) => new Date(s).getTime();
+const MIN = 60_000;
 
-  it("offers today's remaining half hours, at least the lead time out", () => {
-    const today = timeChoices(dayStart(now), now);
-    expect(today[0].atMs).toBe(new Date("2026-10-01T18:30:00").getTime());
-    expect(today[today.length - 1].atMs).toBe(new Date("2026-10-01T23:30:00").getTime());
-    expect(today.every((t) => t.atMs >= now + MIN_LEAD_MS)).toBe(true);
-  });
-
-  it("offers a full day tomorrow", () => {
-    expect(timeChoices(dayStart(now + 86_400_000), now)).toHaveLength(48);
-  });
-
-  it("labels days Today / Tomorrow, then by date, and spans the 30-day window", () => {
-    const days = dayChoices(now);
-    expect(days[0].label).toBe("Today");
+describe("nextDays", () => {
+  it("starts today and names the day after for screen readers", () => {
+    const days = nextDays(at("2026-10-01T18:10:00"), 4);
+    expect(days.map((d) => d.bottom)).toEqual(["1", "2", "3", "4"]);
+    expect(days[0].top).toBe("Today");
     expect(days[1].label).toBe("Tomorrow");
-    expect(days[2].label).not.toMatch(/Today|Tomorrow/);
-    expect(days.length).toBeGreaterThanOrEqual(30);
-    expect(days.length).toBeLessThanOrEqual(31);
   });
 
-  it("drops today once no slot is left", () => {
-    const late = new Date("2026-10-01T23:50:00").getTime();
-    expect(dayChoices(late)[0].label).toBe("Tomorrow");
+  it("starts tomorrow when today has no time left", () => {
+    expect(nextDays(at("2026-10-01T23:57:00"), 4)[0].dayMs).toBe(at("2026-10-02T00:00:00"));
+  });
+
+  it("crosses the end of a year", () => {
+    expect(nextDays(at("2026-12-30T10:00:00"), 4).map((d) => d.bottom)).toEqual(["30", "31", "1", "2"]);
+  });
+});
+
+describe("firstPlanTime", () => {
+  const now = at("2026-10-01T10:02:30");
+  it("opens an hour out on a 5-minute mark", () => {
+    expect(firstPlanTime(null, now)).toBe(at("2026-10-01T11:05:00"));
+  });
+  it("keeps a time already set, and drops one that has gone stale", () => {
+    expect(firstPlanTime(at("2026-10-03T19:15:00"), now)).toBe(at("2026-10-03T19:15:00"));
+    expect(firstPlanTime(at("2026-10-01T09:00:00"), now)).toBe(at("2026-10-01T11:05:00"));
+  });
+  it("survives a trip through the wheel", () => {
+    const t = firstPlanTime(null, at("2026-10-01T23:20:00"));
+    const { hour, minute } = clockOf(t);
+    expect(timeOn(dayStart(t), hour, minute)).toBe(t);
+    expect(planTimeError(t, now)).toBeNull();
+  });
+});
+
+describe("reminderFor", () => {
+  const now = at("2026-10-01T10:00:00");
+  it("comes early when there's room, else on time", () => {
+    expect(reminderFor(now + 60 * MIN, 15, now)).toEqual({ atMs: now + 45 * MIN, leadMin: 15 });
+    expect(reminderFor(now + 10 * MIN, 15, now)).toEqual({ atMs: now + 10 * MIN, leadMin: 0 });
   });
 });

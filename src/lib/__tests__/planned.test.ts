@@ -4,7 +4,6 @@ import {
   addPlannedTrip,
   countdownLabel,
   planTimeError,
-  timeSlots,
   whenLabel,
   type PlannedTrip,
 } from "@/lib/planned";
@@ -12,21 +11,6 @@ import {
 jest.mock("@react-native-async-storage/async-storage", () =>
   jest.requireActual("@react-native-async-storage/async-storage/jest/async-storage-mock"),
 );
-
-describe("timeSlots", () => {
-  it("offers soon, tonight, morning and weekend on a weekday morning", () => {
-    const now = new Date("2026-10-01T10:00:00").getTime(); // Thursday
-    const slots = timeSlots(now);
-    expect(slots.map((s) => s.id)).toEqual(["30m", "1h", "tonight", "morning", "weekend"]);
-    for (const s of slots) expect(s.atMs).toBeGreaterThan(now);
-    expect(new Date(slots.find((s) => s.id === "weekend")!.atMs).getDay()).toBe(6);
-  });
-
-  it("drops tonight once evening is near and skips weekend on weekends", () => {
-    const satEvening = new Date("2026-10-03T18:30:00").getTime();
-    expect(timeSlots(satEvening).map((s) => s.id)).toEqual(["30m", "1h", "morning"]);
-  });
-});
 
 describe("whenLabel / planTimeError", () => {
   const now = new Date("2026-10-01T10:00:00").getTime();
@@ -52,16 +36,7 @@ describe("countdownLabel", () => {
   });
 });
 
-describe("slot day labels", () => {
-  it("labels the morning slot by calendar day", () => {
-    expect(timeSlots(new Date("2026-10-01T21:00:00").getTime()).find((s) => s.id === "morning")!.label).toBe(
-      "Tomorrow 9 AM",
-    );
-    expect(timeSlots(new Date("2026-10-01T06:00:00").getTime()).find((s) => s.id === "morning")!.label).toBe(
-      "Today 9 AM",
-    );
-  });
-
+describe("far countdowns", () => {
   it("names the day on far countdowns", () => {
     const now = new Date("2026-10-01T10:00:00").getTime();
     const tomorrow = new Date("2026-10-02T08:00:00").getTime();

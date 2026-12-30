@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Pair } from "@/components/Pair";
 import { PressScale } from "@/components/PressScale";
 import { IconTile, ListRow, NavHeader } from "@/components/layout";
-import { Button, Chip, ErrorText, Screen } from "@/components/ui";
+import { Button, ErrorText, Screen } from "@/components/ui";
 import { SearchResultSkeleton } from "@/components/Skeleton";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { radius, space } from "@/constants/theme";
@@ -16,8 +16,8 @@ import { formatDistanceM } from "@/lib/geo";
 import { recentsWithDistance } from "@/lib/placeCategories";
 import { destCreateParams } from "@/lib/tripPresets";
 import { createHref } from "@/features/create/flows";
-import { MAX_PLANNED, planTimeError, whenLabel } from "@/lib/planned";
-import { WhenPicker } from "@/features/planned/WhenPicker";
+import { DEFAULT_LEAD_MIN, MAX_PLANNED, planTimeError, whenLabel } from "@/lib/planned";
+import { WhenSheet } from "@/features/planned/WhenSheet";
 import type { PlaceRef } from "@/lib/places";
 import { searchPlaces, isAbortError, type PlaceResult } from "@/services/places/search";
 import { usePlacesStore } from "@/stores/placesStore";
@@ -65,10 +65,11 @@ export default function PlanTripScreen() {
   const [saveSlot, setSaveSlot] = useState<"home" | "work" | null>(saveOnly);
   const [later, setLater] = useState(whenParam === "later");
   // Later's instant. Defaults to an hour out the moment Later is armed, so
-  // picking a place always has a time; WhenPicker changes it.
+  // picking a place always has a time; WhenSheet changes it.
   const [laterAt, setLaterAt] = useState<number | null>(() =>
     whenParam === "later" ? Date.now() + 3_600_000 : null,
   );
+  const [lead, setLead] = useState(DEFAULT_LEAD_MIN);
   // Day words ("Today"/"Tomorrow") are read against screen open time.
   const [mountMs] = useState(() => Date.now());
   // "Later" from Home arrives with the time picker already open.
@@ -183,6 +184,7 @@ export default function PlanTripScreen() {
         const trip = await usePlannedStore.getState().plan(
           { name: place.name, address: place.address, lat: place.lat, lng: place.lng },
           atMs,
+          lead,
         );
         if (trip) {
           useUiStore.getState().pushAlerts([
@@ -190,7 +192,7 @@ export default function PlanTripScreen() {
               id: `planned-${trip.id}`,
               severity: "info",
               title: trip.notifId
-                ? `Reminder set — ${whenLabel(atMs, Date.now())}`
+                ? `Trip saved for ${whenLabel(atMs, Date.now())}`
                 : "Saved — reminders are off, enable them in Settings",
             },
           ]);
@@ -241,55 +243,18 @@ export default function PlanTripScreen() {
             accessibilityHint="Choose now or a reminder time"
             accessibilityState={{ expanded: whenOpen }}
             testID="plan-when"
-            onPress={() => setWhenOpen((o) => !o)}
+            onPress={() => setWhenOpen(true)}
           >
             <AppSymbol name={icons.clock} fallback={icons.clock.fallback} size={18} tintColor={colors.text} />
             <Text style={styles.whenText}>{slotLabel}</Text>
             <AppSymbol
-              name={whenOpen ? icons.collapse : icons.expand}
-              fallback={(whenOpen ? icons.collapse : icons.expand).fallback}
+              name={icons.expand}
+              fallback={icons.expand.fallback}
               size={18}
               tintColor={colors.text}
             />
           </PressScale>
         </View>}
-        {whenOpen && (
-          <View style={styles.slotRow}>
-            <Chip
-              label="Now"
-              selected={!later}
-              testID="plan-when-now"
-              a11yLabel="Plan for now"
-              onPress={() => {
-                setLater(false);
-                setWhenOpen(false);
-              }}
-            />
-            <Chip
-              label="Later"
-              selected={later}
-              testID="plan-when-later"
-              a11yLabel="Schedule for later"
-              onPress={() => {
-                setLater(true);
-                setLaterAt((t) => t ?? Date.now() + 3_600_000);
-              }}
-            />
-          </View>
-        )}
-        {whenOpen && later && (
-          <View style={styles.whenPicker}>
-            <WhenPicker
-              atMs={laterAt}
-              testID="plan-when"
-              onChange={(at) => {
-                setLaterAt(at);
-                setWhenOpen(false);
-              }}
-            />
-          </View>
-        )}
-
         {saveSlot && (
           <Text style={[typeScale.meta, styles.arming]}>
             Pick a place to save as {saveSlot === "home" ? "Home" : "Work"}
@@ -315,7 +280,8 @@ export default function PlanTripScreen() {
             onBlur={() => setFieldFocused(false)}
             placeholder="Where to?"
             placeholderTextColor={colors.textDim}
-            autoFocus
+            // Not under the time sheet: the keyboard would cover it.
+            autoFocus={whenParam !== "later"}
             returnKeyType="search"
             style={styles.fieldInput}
             accessibilityLabel="Where to?"
@@ -456,6 +422,26 @@ export default function PlanTripScreen() {
         />}
         <View style={{ height: space.xl }} />
       </ScrollView>
+      {planning && (
+        <WhenSheet
+          open={whenOpen}
+          title="When are you going?"
+          testID="plan-when"
+          atMs={laterAt}
+          leadMin={lead}
+          onClose={() => setWhenOpen(false)}
+          onNow={() => {
+            setLater(false);
+            setWhenOpen(false);
+          }}
+          onSet={(at, leadMin) => {
+            setLater(true);
+            setLaterAt(at);
+            setLead(leadMin);
+            setWhenOpen(false);
+          }}
+        />
+      )}
     </Screen>
   );
 }
@@ -526,8 +512,6 @@ const useStyles = makeStyles((colors) => ({
     paddingVertical: 10,
   },
   whenText: { color: colors.text, fontSize: 16, fontFamily: fontFamily.semiBold },
-  slotRow: { flexDirection: "row", flexWrap: "wrap", marginTop: space.md },
-  whenPicker: { marginTop: space.md },
   arming: { marginTop: space.md, color: colors.text },
   field: {
     flexDirection: "row",

@@ -2,11 +2,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
-import { NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
+import { GroupedCard, ListRow, NavHeader, StickyFooter } from "@/components/layout";
+import { icons } from "@/components/Symbol";
 import { Button, ErrorText, Screen } from "@/components/ui";
 import { space } from "@/constants/theme";
 import { eventState } from "@/features/event/itinerary";
-import { WhenPicker } from "@/features/planned/WhenPicker";
+import { WhenSheet } from "@/features/planned/WhenSheet";
+import { whenLabel } from "@/lib/planned";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useRoomStore } from "@/stores/roomStore";
 import { makeStyles, useTypeScale } from "@/theme";
@@ -22,6 +24,9 @@ export default function StopTimeScreen() {
   const room = useRoomStore((s) => s.room);
   const stop = eventState(room)?.stops[idx];
   const [atMs, setAtMs] = useState<number | null>(stop?.atMs ?? null);
+  // Nothing set yet: the wheel is what they came for.
+  const [picking, setPicking] = useState(stop != null && stop.atMs == null);
+  const [nowMs] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,8 +58,15 @@ export default function StopTimeScreen() {
         <Text style={[ts.body, styles.lead]}>
           When should everyone be there? Buds works out when each person needs to leave and reminds them.
         </Text>
-        <SectionHeader title="Time" />
-        <WhenPicker atMs={atMs} testID="stop-time" onChange={setAtMs} />
+        <GroupedCard style={styles.card}>
+          <ListRow
+            icon={icons.clock}
+            title={atMs != null ? whenLabel(atMs, nowMs) : "Pick a time"}
+            chevron
+            testID="stop-time"
+            onPress={() => setPicking(true)}
+          />
+        </GroupedCard>
         <ErrorText>{error}</ErrorText>
         {stop.atMs != null && (
           <View style={styles.actions}>
@@ -63,13 +75,25 @@ export default function StopTimeScreen() {
         )}
       </ScrollView>
       <StickyFooter>
-        <Button label="Save time" busy={busy} testID="stop-time-save" onPress={() => void save(atMs)} />
+        <Button label="Save time" busy={busy} disabled={atMs == null} testID="stop-time-save" onPress={() => void save(atMs)} />
       </StickyFooter>
+      <WhenSheet
+        open={picking}
+        title="When should everyone be there?"
+        testID="stop-time"
+        atMs={atMs}
+        onClose={() => setPicking(false)}
+        onSet={(at) => {
+          setAtMs(at);
+          setPicking(false);
+        }}
+      />
     </Screen>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   lead: { color: colors.textDim, marginTop: space.sm },
+  card: { marginTop: space.lg },
   actions: { gap: space.sm, marginTop: space.lg },
 }));

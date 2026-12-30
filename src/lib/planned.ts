@@ -14,22 +14,12 @@ export interface PlannedTrip {
   atMs: number;
   /** expo-notifications identifier, when a reminder was scheduled. */
   notifId: string | null;
+  /** Reminded this many minutes early; missing = when it's time to go. */
+  leadMin?: number;
 }
 
 const KEY = "buds.plannedTrips";
 export const MAX_PLANNED = 5;
-
-export interface TimeSlot {
-  id: string;
-  label: string;
-  atMs: number;
-}
-
-function atHour(base: Date, h: number): Date {
-  const d = new Date(base);
-  d.setHours(h, 0, 0, 0);
-  return d;
-}
 
 function fmtTime(atMs: number): string {
   return new Date(atMs).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -51,31 +41,23 @@ function dayWord(atMs: number, nowMs: number): "Today" | "Tomorrow" | null {
 export const MIN_LEAD_MS = 5 * 60_000;
 export const MAX_AHEAD_MS = 30 * 86_400_000;
 
+/** How early a reminder can come. */
+export const LEAD_CHOICES = [
+  { min: 0, label: "On time", a11y: "Remind me on time" },
+  { min: 15, label: "15 min", a11y: "Remind me 15 minutes before" },
+  { min: 30, label: "30 min", a11y: "Remind me 30 minutes before" },
+  { min: 60, label: "1 hour", a11y: "Remind me 1 hour before" },
+] as const;
+export const DEFAULT_LEAD_MIN = 15;
+
 /**
- * Smart presets for "Later": the common intents in one tap, all strictly
- * future. Presets that make no sense right now drop out (no "Tonight" at
- * 11 PM, no "This weekend" when it already is). Anything else goes through
- * "Pick a time".
+ * When the reminder goes off and how early that really is. Leaving in ten
+ * minutes with a 15-minute reminder means one at the time itself, never
+ * one in the past that wouldn't fire.
  */
-export function timeSlots(nowMs: number): TimeSlot[] {
-  const now = new Date(nowMs);
-  const slots: TimeSlot[] = [
-    { id: "30m", label: "In 30 min", atMs: nowMs + 30 * 60_000 },
-    { id: "1h", label: "In 1 hour", atMs: nowMs + 3_600_000 },
-  ];
-  const tonight = atHour(now, 19).getTime();
-  if (tonight > nowMs + 60 * 60_000) slots.push({ id: "tonight", label: "Tonight 7 PM", atMs: tonight });
-  let am = atHour(now, 9).getTime();
-  if (am <= nowMs + 30 * 60_000) am += 86_400_000;
-  // Labels come from the calendar day: at 9 PM the 9 AM slot is
-  // tomorrow's even though it is only 12 hours away.
-  slots.push({ id: "morning", label: `${dayWord(am, nowMs)} 9 AM`, atMs: am });
-  const dow = now.getDay(); // 0 Sun .. 6 Sat
-  if (dow >= 1 && dow <= 5) {
-    const sat = atHour(new Date(nowMs + (6 - dow) * 86_400_000), 10).getTime();
-    slots.push({ id: "weekend", label: "Saturday 10 AM", atMs: sat });
-  }
-  return slots;
+export function reminderFor(atMs: number, leadMin: number, nowMs: number): { atMs: number; leadMin: number } {
+  const early = atMs - leadMin * 60_000;
+  return early > nowMs + 60_000 ? { atMs: early, leadMin } : { atMs, leadMin: 0 };
 }
 
 /** "Today 7:00 PM", "Tomorrow 9:00 AM", or "Sat 8 Nov, 10:00 AM". */
@@ -177,41 +159,45 @@ export function dayStart(ms: number): number {
   return d.getTime();
 }
 
-/** Day pills for the custom picker: every day a plan can still land on. */
-export function dayChoices(nowMs: number): { dayMs: number; label: string }[] {
-  const out: { dayMs: number; label: string }[] = [];
-  const first = dayStart(nowMs);
-  for (let i = 0; i <= 31; i++) {
-    // Noon then back to midnight: steps whole calendar days across DST.
-    const d = new Date(first + i * 86_400_000 + 12 * 3_600_000);
-    d.setHours(0, 0, 0, 0);
-    const dayMs = d.getTime();
-    if (out.some((o) => o.dayMs === dayMs)) continue;
-    // Skip days with no valid time left (late tonight) or past the window.
-    if (validSlots(dayMs, nowMs).length === 0) continue;
-    const word = dayWord(dayMs, nowMs);
-    out.push({
-      dayMs,
-      label: word ?? d.toLocaleDateString([], { weekday: "short", day: "numeric" }),
-    });
-  }
-  return out;
+/** The next `count` days a plan can start on, as calendar buttons. */
+export function nextDays(
+  nowMs: number,
+  count: number,
+): { dayMs: number; top: string; bottom: string; label: string }[] {
+  const first = new Date(dayStart(nowMs + MIN_LEAD_MS));
+  return Array.from({ length: count }, (_, i) => {
+    // By calendar date, so DST days don't shift it.
+    const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+    const word = dayWord(d.getTime(), nowMs);
+    return {
+      dayMs: d.getTime(),
+      top: word === "Today" ? word : d.toLocaleDateString([], { weekday: "short" }),
+      bottom: String(d.getDate()),
+      label: word ?? d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" }),
+    };
+  });
 }
 
-/** Half-hour instants on a day that a plan may use. */
-function validSlots(dayMs: number, nowMs: number): number[] {
-  const out: number[] = [];
-  for (let slot = 0; slot < 48; slot++) {
-    const d = new Date(dayMs);
-    d.setHours(Math.floor(slot / 2), (slot % 2) * 30, 0, 0);
-    const atMs = d.getTime();
-    // setHours stays on this calendar day, DST included.
-    if (planTimeError(atMs, nowMs) == null) out.push(atMs);
-  }
-  return out;
+const STEP_MS = 5 * 60_000;
+
+/** Where the wheel opens: the time already set, or an hour from now, on a 5-minute mark. */
+export function firstPlanTime(atMs: number | null, nowMs: number): number {
+  const usable = atMs != null && planTimeError(atMs, nowMs) == null;
+  return Math.ceil((usable ? atMs : nowMs + 3_600_000) / STEP_MS) * STEP_MS;
 }
 
-/** Half-hour time pills on a day, only the ones a plan may use. */
-export function timeChoices(dayMs: number, nowMs: number): { atMs: number; label: string }[] {
-  return validSlots(dayMs, nowMs).map((atMs) => ({ atMs, label: fmtTime(atMs) }));
+export function clockOf(ms: number): { hour: number; minute: number } {
+  const d = new Date(ms);
+  return { hour: d.getHours(), minute: Math.floor(d.getMinutes() / 5) * 5 };
+}
+
+export function timeOn(dayMs: number, hour: number, minute: number): number {
+  const d = new Date(dayMs);
+  d.setHours(hour, minute, 0, 0);
+  return d.getTime();
+}
+
+/** Same clock as every other time in the app, which follows the locale. */
+export function uses24h(): boolean {
+  return /13/.test(fmtTime(new Date(2026, 0, 1, 13, 0).getTime()));
 }
