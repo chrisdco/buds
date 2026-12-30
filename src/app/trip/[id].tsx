@@ -4,7 +4,7 @@ import { ScrollView, Text, View } from "react-native";
 
 import { GroupedCard, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
 import { Pair } from "@/components/Pair";
-import { PeepAvatar } from "@/components/PeepAvatar";
+import { BudFace } from "@/features/faces/BudFace";
 import { icons } from "@/components/Symbol";
 import { Button, ErrorText, Screen } from "@/components/ui";
 import { colorForUser, space } from "@/constants/theme";
@@ -137,7 +137,7 @@ export default function TripDetailScreen() {
             {buds.map((b, i) => (
               <ListRow
                 key={b.userId}
-                leading={<PeepAvatar seed={b.userId} size={36} />}
+                leading={<BudFace userId={b.userId} name={b.name} size={36} />}
                 title={b.name}
                 sub={arrivalLabel(b.arrivedAtMs, trip.startedAtMs) ?? undefined}
                 chevron

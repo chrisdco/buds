@@ -33,6 +33,8 @@ import { placeCreateParams } from "@/lib/tripPresets";
 import { getPlannedTrips } from "@/lib/planned";
 import { setupNotifications } from "@/services/notifications";
 import { pushHref, registerForPush } from "@/services/push";
+import { syncMyFace } from "@/features/faces/myFace";
+import { useFacesStore } from "@/stores/facesStore";
 import { useRecentsStore } from "@/stores/recentsStore";
 import { startPhotos } from "@/stores/photosStore";
 import { usePlacesStore } from "@/stores/placesStore";
@@ -218,6 +220,21 @@ function AppRoot() {
     });
     return () => sub.remove();
   }, [settled, userId]);
+
+  // Your face goes to the server when you pick one, or on the next look at
+  // the app if there was no signal; that's also when others' are checked.
+  const avatar = useSessionStore((s) => s.avatar);
+  const photo = useSessionStore((s) => s.photo);
+  useEffect(() => {
+    if (!settled || !userId) return;
+    void syncMyFace();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      void syncMyFace();
+      useFacesStore.getState().recheck();
+    });
+    return () => sub.remove();
+  }, [settled, userId, avatar, photo]);
 
   // Taps on a push (an invite, an SOS) go straight there.
   // Planned-trip reminder taps ("Later"): cold or warm, they land on

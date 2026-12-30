@@ -2,7 +2,7 @@ import { Marker } from "@maplibre/maplibre-react-native";
 import { memo, useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { PeepAvatar } from "@/components/PeepAvatar";
+import { BudFace } from "@/features/faces/BudFace";
 import { colorForUser, onHue } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 import { formatAgo, presenceOf, staleAge } from "@/stores/membersStore";
@@ -37,11 +37,11 @@ const FACE = 30;
 const RING = 3;
 const DOT = FACE + RING * 2 + 4; // face + color ring + white edge
 
-// The same Open Peeps face a member has in every list, ringed in their map
+// The same face a member has in every list, ringed in their map
 // color so face, ring and route line all say "this is Asha". Memoized: the
-// face SVG is heavy and only depends on who it is, not on position ticks.
-const Face = memo(function Face({ userId }: { userId: string }) {
-  return <PeepAvatar seed={userId} size={FACE} />;
+// face is heavy and only depends on who it is, not on position ticks.
+const Face = memo(function Face({ userId, name }: { userId: string; name: string }) {
+  return <BudFace userId={userId} name={name} size={FACE} />;
 });
 
 export function MemberMarkers({
@@ -168,7 +168,7 @@ const MemberMarker = memo(function MemberMarker({
             </View>
           )}
           <View style={[styles.dot, { backgroundColor: color }, (isSelf || isSelected) && styles.dotEmphasis]}>
-            <Face userId={m.userId} />
+            <Face userId={m.userId} name={m.name} />
           </View>
         </View>
         <View style={styles.pill}>
@@ -207,7 +207,7 @@ const MemberMarker = memo(function MemberMarker({
         )}
       </Pressable>
     ),
-    [styles, faded, dimmed, onToggleFocus, onLongPressMember, label, shortLabel, isSelected, m.userId, isSelf, heading, state, color, etaS, ageText, statusText, statusHelp],
+    [styles, faded, dimmed, onToggleFocus, onLongPressMember, label, shortLabel, isSelected, m.userId, m.name, isSelf, heading, state, color, etaS, ageText, statusText, statusHelp],
   );
   return (
     <Marker id={m.userId} lngLat={lngLat} anchor="center">

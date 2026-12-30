@@ -18,6 +18,8 @@ const PRIMED_BACKGROUND_KEY = "buds.primedBackground";
 const UNITS_KEY = "buds.units";
 const NOTIFY_PREFS_KEY = "buds.notifyPrefs";
 const AVATAR_KEY = "buds.avatar";
+const PHOTO_KEY = "buds.myPhoto";
+const FACE_SENT_KEY = "buds.faceSent";
 const FOCUS_SHOWS_ME_KEY = "buds.focusShowsMe";
 const SHOW_PAIR_KEY = "buds.showPair";
 const TRIP_PREFS_KEY = "buds.tripPrefs";
@@ -42,6 +44,8 @@ export const ALL_NOTIFY_CATEGORIES: Exclude<NotifyCategory, "other">[] = [
   "reconnections",
 ];
 
+export type Avatar = number | "initial" | "photo" | null;
+
 interface SessionState {
   userId: string | null;
   displayName: string;
@@ -61,16 +65,20 @@ interface SessionState {
   notifyPrefs: Record<Exclude<NotifyCategory, "other">, boolean>;
   tripPrefs: TripPrefs;
   /**
-   * Self avatar choice (profile only — member cards stay hash-deterministic
-   * so every viewer sees the same face without backend support): a peep face
-   * index, "initial" for the name letter, null = auto (deviceId hash).
+   * The face you picked, shared with people you travel with
+   * (features/faces/myFace.ts): a drawn face's index, "initial" for the name
+   * letter, "photo", or null = the one your id gives.
    */
-  avatar: number | "initial" | null;
+  avatar: Avatar;
+  /** Your photo as a data: address, only while avatar is "photo". */
+  photo: string | null;
   ready: boolean;
   error: string | null;
   init: () => Promise<void>;
   setDisplayName: (name: string) => void;
-  setAvatar: (avatar: number | "initial" | null) => void;
+  /** A drawn face, your initial, or null; a photo goes away. */
+  setAvatar: (avatar: Exclude<Avatar, "photo">) => void;
+  setPhoto: (photo: string) => void;
   setBackgroundSharing: (enabled: boolean) => void;
   setPrimed: (key: "location" | "notifications" | "background") => void;
   setUnits: (units: DistanceUnit) => void;
@@ -130,6 +138,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   notifyPrefs: { arrivals: true, separation: true, detours: true, reconnections: true },
   tripPrefs: DEFAULT_TRIP_PREFS,
   avatar: null,
+  photo: null,
   ready: false,
   error: null,
 
@@ -139,7 +148,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       if (get().error) askServerAgain();
       set({ error: null });
       try {
-      const [storedName, storedDevice, storedBg, primedLoc, primedNotif, primedBg, units, prefs, storedAvatar, focusMe, pairOn, storedTrip, savedId] =
+      const [storedName, storedDevice, storedBg, primedLoc, primedNotif, primedBg, units, prefs, storedAvatar, focusMe, pairOn, storedTrip, savedId, storedPhoto] =
         await Promise.all([
           AsyncStorage.getItem(NAME_KEY),
           AsyncStorage.getItem(DEVICE_KEY),
@@ -154,6 +163,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
           AsyncStorage.getItem(SHOW_PAIR_KEY),
           AsyncStorage.getItem(TRIP_PREFS_KEY),
           storedUserId(),
+          AsyncStorage.getItem(PHOTO_KEY),
         ]);
 
       let deviceId = storedDevice;
@@ -195,9 +205,11 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       // Avatar: "initial" or a peep face index; anything else = auto hash.
       // Clamp out-of-range indices (older builds could persist any number):
       // without this the picker would show no selection.
-      let avatar: number | "initial" | null = null;
+      let avatar: Avatar = null;
       if (storedAvatar === "initial") {
         avatar = "initial";
+      } else if (storedAvatar === "photo" && storedPhoto) {
+        avatar = "photo";
       } else if (storedAvatar != null && /^\d+$/.test(storedAvatar)) {
         const n = Number(storedAvatar);
         avatar = Number.isInteger(n) && n >= 0 && n < 7 ? n : null;
@@ -217,6 +229,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
         notifyPrefs,
         tripPrefs,
         avatar,
+        photo: avatar === "photo" ? storedPhoto : null,
         ready: true,
         error: userId ? null : sessionErrorMessage(null),
       });
@@ -240,12 +253,21 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   },
 
   setAvatar: (avatar) => {
-    set({ avatar });
+    set({ avatar, photo: null });
+    void AsyncStorage.removeItem(PHOTO_KEY);
     if (avatar === null) {
       void AsyncStorage.removeItem(AVATAR_KEY);
     } else {
       void AsyncStorage.setItem(AVATAR_KEY, String(avatar));
     }
+  },
+
+  setPhoto: (photo) => {
+    set({ avatar: "photo", photo });
+    void AsyncStorage.multiSet([
+      [PHOTO_KEY, photo],
+      [AVATAR_KEY, "photo"],
+    ]);
   },
 
   setBackgroundSharing: (enabled) => {
@@ -328,6 +350,8 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       UNITS_KEY,
       NOTIFY_PREFS_KEY,
       AVATAR_KEY,
+      PHOTO_KEY,
+      FACE_SENT_KEY,
       SHOW_PAIR_KEY,
       TRIP_PREFS_KEY,
       FOCUS_SHOWS_ME_KEY,
@@ -351,6 +375,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       notifyPrefs: { arrivals: true, separation: true, detours: true, reconnections: true },
       tripPrefs: DEFAULT_TRIP_PREFS,
       avatar: null,
+      photo: null,
       showPair: true,
       focusShowsMe: true,
     });

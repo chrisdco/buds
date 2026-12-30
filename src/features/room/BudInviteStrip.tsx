@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { PressScale } from "@/components/PressScale";
-import { PeepAvatar } from "@/components/PeepAvatar";
+import { BudFace } from "@/features/faces/BudFace";
 import { space } from "@/constants/theme";
 import { inviteErrorText, useBudsStore } from "@/stores/budsStore";
 import { useMembersStore } from "@/stores/membersStore";
@@ -56,7 +56,7 @@ export function BudInviteStrip({ roomId }: { roomId: string }) {
               testID={`bud-invite-${b.user_id}`}
               style={styles.chip}
             >
-              <PeepAvatar seed={b.user_id} size={44} />
+              <BudFace userId={b.user_id} name={b.name} size={44} />
               <Text style={ts.meta} numberOfLines={1}>
                 {b.name.split(" ")[0]}
               </Text>

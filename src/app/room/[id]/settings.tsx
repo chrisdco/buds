@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Platform, Pressable, ScrollView, Share, Switch, Text, View } from "react-native";
 
 import { GroupedCard, IconTile, ListRow, NavHeader, SectionHeader, SelectableRow } from "@/components/layout";
-import { PeepAvatar } from "@/components/PeepAvatar";
+import { BudFace } from "@/features/faces/BudFace";
 import { icons } from "@/components/Symbol";
 import { Button, Chip, ErrorText, Screen } from "@/components/ui";
 import { colorForUser, space } from "@/constants/theme";
@@ -442,7 +442,7 @@ export default function RoomSettingsScreen() {
               divider={i < members.length - 1}
               leading={
                 <View style={[styles.avatarRing, { borderColor: colorForUser(m.userId) }]}>
-                  <PeepAvatar seed={m.userId} size={36} />
+                  <BudFace userId={m.userId} name={m.name} size={36} />
                 </View>
               }
               trailing={

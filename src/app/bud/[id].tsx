@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { GroupedCard, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
-import { PeepAvatar } from "@/components/PeepAvatar";
+import { BudFace } from "@/features/faces/BudFace";
 import { icons } from "@/components/Symbol";
 import { Button, ErrorText, Screen } from "@/components/ui";
 import { colorForUser, space } from "@/constants/theme";
@@ -94,7 +94,7 @@ export default function BudScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <View style={[styles.ring, { borderColor: colorForUser(id) }]}>
-            <PeepAvatar seed={id} size={88} />
+            <BudFace userId={id} name={name} size={88} />
           </View>
           <Text style={ts.display} accessibilityRole="header" numberOfLines={1}>
             {name}

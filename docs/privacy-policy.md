@@ -29,6 +29,10 @@ explains what Buds collects, why, and what you control.
   are made smaller and their location and camera details are removed on your
   phone before they are sent. The shared album is deleted from our servers 7
   days after the trip ends, and you can take a photo back at any time.
+- **Your profile picture**, if you choose one: a photo, a drawn face or your
+  initial. A photo is cut to a small square and its location and camera
+  details are removed on your phone before it is sent. We keep it until you
+  remove it or delete your data.
 - **A push address for your phone**, if you allow notifications, so an
   invite or an SOS reaches you while Buds is closed. The message holds the
   sender's name and the trip's name, never a location.
@@ -40,6 +44,8 @@ explains what Buds collects, why, and what you control.
 
 - **Members of your trip room** see your name, your location while you
   share, and the room's destinations. Nobody else does.
+- **People you have been on a trip with**, or have invited, can see your
+  profile picture. Their phones keep a small copy.
 - **People who were on the trip** see the photos added to it. They can save
   them, and phones that opened the album keep small copies with that trip,
   so a photo you take back may already have been saved by someone.
@@ -58,8 +64,8 @@ explains what Buds collects, why, and what you control.
 - Revoke location access in your phone's settings.
 - Take back a photo you added, or report one of someone else's.
 - Delete your data: Settings → "Delete my data" leaves all your rooms and
-  deletes your memberships, names, positions, destinations and trip photos
-  from our servers, then wipes Buds from this phone. If you no longer have the app,
+  deletes your memberships, names, positions, destinations, profile picture
+  and trip photos from our servers, then wipes Buds from this phone. If you no longer have the app,
   email [contact] and we will delete it for you.
 
 ## Children

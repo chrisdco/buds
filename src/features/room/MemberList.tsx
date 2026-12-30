@@ -2,7 +2,7 @@ import { memo, useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Pair } from "@/components/Pair";
-import { PeepAvatar } from "@/components/PeepAvatar";
+import { BudFace } from "@/features/faces/BudFace";
 import { WaitingPeepArt } from "@/components/illustrations/WaitingPeepArt";
 import { colorForUser, radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
@@ -211,7 +211,7 @@ const MemberRow = memo(function MemberRow({
         testID={onToggleFocus ? `member-face-${m.userId}` : undefined}
         onPress={onToggleFocus ? () => onToggleFocus(m.userId) : undefined}
       >
-        <PeepAvatar seed={m.userId} size={40} />
+        <BudFace userId={m.userId} name={m.name} size={40} />
       </Pressable>
       <View style={styles.body}>
         <Text style={typeScale.rowTitle} numberOfLines={1}>

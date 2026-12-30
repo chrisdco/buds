@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { AppState, Pressable } from "react-native";
 
 import { GroupedCard, ListRow } from "@/components/layout";
-import { PeepAvatar } from "@/components/PeepAvatar";
+import { BudFace } from "@/features/faces/BudFace";
 import { AppSymbol, icons } from "@/components/Symbol";
 import { space } from "@/constants/theme";
 import { useBudsStore } from "@/stores/budsStore";
@@ -29,7 +29,7 @@ export function InvitesCard() {
       {invites.map((inv, i) => (
         <ListRow
           key={inv.id}
-          leading={<PeepAvatar seed={inv.from_id} size={36} />}
+          leading={<BudFace userId={inv.from_id} name={inv.from_name} size={36} />}
           title={`${inv.from_name.split(" ")[0]} invited you`}
           sub={inv.room_name}
           value="Join"

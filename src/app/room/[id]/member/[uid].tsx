@@ -6,7 +6,7 @@ import { GroupedCard, ListRow, NavHeader } from "@/components/layout";
 import { Button, Screen } from "@/components/ui";
 import { icons } from "@/components/Symbol";
 
-import { PeepAvatar } from "@/components/PeepAvatar";
+import { BudFace } from "@/features/faces/BudFace";
 import { space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 import { formatDistanceM, haversineMeters } from "@/lib/geo";
@@ -84,7 +84,7 @@ export default function MemberDetailScreen() {
       <View style={styles.body}>
         <View>
           <View style={styles.header}>
-            <PeepAvatar seed={member.userId} size={72} />
+            <BudFace userId={member.userId} name={member.name} size={72} />
             <Text style={typeScale.display}>{member.name}</Text>
             <Text style={styles.sub}>
               {[
