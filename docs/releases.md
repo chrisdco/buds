@@ -78,7 +78,7 @@ The manual `npm run update:preview` still works for one-off updates.
      private key. Upload that file at expo.dev → project → Credentials →
      Android → `com.buds.app` → FCM V1 service account key. Then delete it
      from the computer: it can send as Buds.
-  4. Deploy the server half, not live as of 30 December 2026: the `push`
+  4. The server half, live since 31 December 2026: the `push`
      function (`verify_jwt` off), then the `push` row (see migration 0022).
   The server half is migration 0022 and `supabase/functions/push`. It is
   switched on by the `push` row in `app_config`; delete the row to stop
