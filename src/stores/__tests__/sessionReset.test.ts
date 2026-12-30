@@ -3,7 +3,9 @@ import { useSessionStore } from "@/stores/sessionStore";
 
 jest.mock("@/lib/supabaseClient", () => ({
   supabaseConfigured: true,
-  supabase: { auth: { signOut: jest.fn(), signInAnonymously: jest.fn(), getSession: jest.fn() } },
+  askServerAgain: jest.fn(),
+  storedUserId: jest.fn(async () => null),
+  supabase: { auth: { signOut: jest.fn(), signInAnonymously: jest.fn(), getSession: jest.fn(), onAuthStateChange: jest.fn() } },
 }));
 const auth = jest.mocked(supabase.auth);
 const session = (id: string) => ({ data: { session: { user: { id } } }, error: null }) as never;

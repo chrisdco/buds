@@ -29,6 +29,13 @@ export function useLocationGranted(): boolean {
 }
 
 /**
+ * Every frame of the puck redraws the whole map, and the compass never sits
+ * still: without a limit the map draws non-stop, all trip long. Plenty for a
+ * small beak and a glide between fixes.
+ */
+const PUCK_FPS = 15;
+
+/**
  * "You" on the map, Google Maps style: MapLibre's native puck (blue dot,
  * accuracy ring, direction cone). It reads the phone's GPS and compass
  * directly and animates between fixes on the native side, so it glides
@@ -37,5 +44,5 @@ export function useLocationGranted(): boolean {
  * compass is unreliable in a moving vehicle.
  */
 export function SelfPuck({ navigating }: { navigating: boolean }) {
-  return <NativeUserLocation mode={navigating ? "course" : "heading"} />;
+  return <NativeUserLocation mode={navigating ? "course" : "heading"} androidPreferredFramesPerSecond={PUCK_FPS} />;
 }
