@@ -84,7 +84,7 @@ test("meet up: create, search, route, arrive, end", async ({ app, device, screen
     await screen.getByTestId("dest-search-here").tap();
     await screen.getByTestId("adjust-confirm").tap();
     // Replacing one asks once more.
-    await expect(screen.getByText("Change room destination?")).toBeVisible();
+    await expect(screen.getByText("Change where you're all going?")).toBeVisible();
     await screen.getByTestId("confirm-ok").tap();
     // Inside the radius you arrive on your own; "I'm here" covers a pin
     // that landed a little off.

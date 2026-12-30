@@ -55,7 +55,7 @@ describe("arrivalMoment", () => {
   it("everyone's in: the wrap-up line per viewer", () => {
     const all = { kind: "all", key: "k", total: 2 } as const;
     expect(arrivalBody(all, "host")).toBe("End the trip so everyone stops sharing their location.");
-    expect(arrivalBody(all, "traveler")).toBe("Leave the room to stop sharing your location.");
+    expect(arrivalBody(all, "traveler")).toBe("Leave the trip to stop sharing your location.");
   });
 
   it("words the first arrival naturally", () => {

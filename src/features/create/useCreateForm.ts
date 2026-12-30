@@ -64,6 +64,10 @@ export function useCreateForm(flow: CreateFlow) {
 
   const create = async (settings?: RoomSettings) => {
     if (busyRef.current) return;
+    if (!displayName.trim()) {
+      setError("Add your name so your buds know who you are.");
+      return;
+    }
     // An event starts at its first stop; later stops are added in the room.
     if (flow.kind === "event" && !dest) {
       setError("Pick the first stop.");
@@ -76,7 +80,7 @@ export function useCreateForm(flow: CreateFlow) {
       const expiresAt = hours != null ? new Date(Date.now() + hours * 3_600_000).toISOString() : null;
       const result = await roomsRpc.createRoom({
         name: name.trim() || flow.nameFor(""),
-        displayName: displayName.trim() || "Anonymous",
+        displayName: displayName.trim(),
         mode: flow.mode,
         travelerLimit: limit,
         expiresAt,

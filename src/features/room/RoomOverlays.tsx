@@ -22,7 +22,7 @@ export function BackCircle({ top, onPress }: { top: number; onPress: () => void 
     <PressScale
       style={[styles.backCircle, { top }]}
       accessibilityRole="button"
-      accessibilityLabel="Leave room"
+      accessibilityLabel="Leave trip"
       accessibilityHint="Asks before leaving and returning home"
       testID="room-leave"
       hitSlop={6}
@@ -142,7 +142,7 @@ export function RoomFabs(props: {
           ]}
           accessibilityRole="button"
           accessibilityLabel={
-            props.status.label ? `Your status: ${props.status.label}. Change or clear it` : "Tell the room your status"
+            props.status.label ? `Your status: ${props.status.label}. Change or clear it` : "Tell the group your status"
           }
           testID="room-status"
           onPress={props.status.onPress}
@@ -158,7 +158,7 @@ export function RoomFabs(props: {
         <PressScale
           style={[styles.fab, props.sos!.active && styles.fabSosActive]}
           accessibilityRole="button"
-          accessibilityLabel={props.sos.active ? "Cancel your SOS alert" : "Send SOS alert to the room"}
+          accessibilityLabel={props.sos.active ? "Cancel your SOS alert" : "Send SOS alert to the group"}
           accessibilityHint={props.sos.active ? "Clears the alert for everyone" : "Asks for confirm first"}
           testID="room-sos"
           onPress={props.sos.onPress}

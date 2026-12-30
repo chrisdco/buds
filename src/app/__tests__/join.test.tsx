@@ -71,7 +71,7 @@ it("Android back closes the scanner, not the screen", async () => {
     handled = handlers[handlers.length - 1]();
   });
   expect(handled).toBe(true);
-  expect(screen.getByText("Join a room")).toBeTruthy();
+  expect(screen.getByText("Join a trip")).toBeTruthy();
   expect(app.pathname()).toBe("/join");
 });
 
@@ -86,8 +86,29 @@ it("an invite link that hit a bad connection can be tried again", async () => {
 it("doesn't offer a retry when the room has ended", async () => {
   joinRoom.mockResolvedValue({ ok: false, error: "room_ended" });
   await open("/join/ABC234");
-  expect(screen.getByText("That room has ended.")).toBeTruthy();
+  expect(screen.getByText("That trip has ended.")).toBeTruthy();
   expect(screen.queryByTestId("deeplink-join-retry")).toBeNull();
+});
+
+it("an invite asks a newcomer's name before joining, and only joins on Join", async () => {
+  useSessionStore.setState({ displayName: "" });
+  joinRoom.mockResolvedValue(joined("r1"));
+  const app = await open("/join/ABC234");
+  await act(async () => fireEvent.changeText(screen.getByTestId("deeplink-join-name"), "Ravi"));
+  expect(joinRoom).not.toHaveBeenCalled();
+  await press("deeplink-join-submit");
+  expect(joinRoom).toHaveBeenCalledTimes(1);
+  expect(joinRoom).toHaveBeenCalledWith(expect.objectContaining({ displayName: "Ravi" }));
+  expect(app.pathname()).toBe("/room/r1");
+});
+
+it("typing a code without a name says so instead of joining as nobody", async () => {
+  useSessionStore.setState({ displayName: "" });
+  await open("/join");
+  await act(async () => fireEvent.changeText(screen.getByTestId("join-code"), "ABC234"));
+  await press("join-submit");
+  expect(screen.getByText(/Add your name/)).toBeTruthy();
+  expect(joinRoom).not.toHaveBeenCalled();
 });
 
 it("a full room still offers a spectator spot", async () => {

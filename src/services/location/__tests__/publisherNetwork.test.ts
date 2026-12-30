@@ -70,6 +70,26 @@ it("does not re-send a position older than two minutes", () => {
   expect(mockSendLoc).not.toHaveBeenCalled();
 });
 
+it("saves the position more often when there is no live connection", async () => {
+  mockUpdateLastSeen.mockResolvedValue({ ok: true });
+  const p = getPublisher("r1", { isBackground: () => true })!;
+  const at = async (ms: number, lat: number) => {
+    jest.setSystemTime(1_000_000 + ms);
+    p.publish(fix(lat));
+    await flush();
+  };
+  await at(0, 12.9);
+  await at(25_000, 12.91);
+  expect(mockUpdateLastSeen).toHaveBeenCalledTimes(1); // live: once a minute
+  mockLive = false;
+  await at(30_000, 12.92);
+  expect(mockUpdateLastSeen).toHaveBeenCalledTimes(2);
+  await at(45_000, 12.93);
+  expect(mockUpdateLastSeen).toHaveBeenCalledTimes(2);
+  await at(51_000, 12.94);
+  expect(mockUpdateLastSeen).toHaveBeenCalledTimes(3);
+});
+
 it("waits before retrying a failed last_seen write instead of hammering", async () => {
   mockLive = false;
   mockUpdateLastSeen.mockRejectedValue(new Error("offline"));

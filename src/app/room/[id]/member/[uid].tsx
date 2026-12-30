@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Share, Text, View } from "react-native";
 
 import { GroupedCard, ListRow, NavHeader } from "@/components/layout";
 import { Button, Screen } from "@/components/ui";
@@ -10,8 +10,9 @@ import { PeepAvatar } from "@/components/PeepAvatar";
 import { space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 import { formatDistanceM, haversineMeters } from "@/lib/geo";
+import { nudgeMessage } from "@/lib/invite";
 import { formatDurationS } from "@/lib/time";
-import { presenceLabel, presenceOf, useMembersStore } from "@/stores/membersStore";
+import { formatAgo, presenceLabel, presenceOf, staleAge, STALE_POS_MS, useMembersStore } from "@/stores/membersStore";
 import { useRoomStore } from "@/stores/roomStore";
 import { useRouteStore } from "@/stores/routeStore";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -48,7 +49,7 @@ export default function MemberDetailScreen() {
         <NavHeader />
         <View style={styles.center}>
           <Text style={typeScale.section}>Member not found</Text>
-          <Text style={styles.sub}>They may have left the room.</Text>
+          <Text style={styles.sub}>They may have left the trip.</Text>
         </View>
       </Screen>
     );
@@ -62,6 +63,10 @@ export default function MemberDetailScreen() {
     myPos && member.pos && myUserId !== member.userId
       ? haversineMeters(myPos.lat, myPos.lng, member.pos.lat, member.pos.lng)
       : null;
+
+  // Their phone, not ours: say what likely happened and give the one fix.
+  const lost =
+    member.userId !== myUserId && member.role === "traveler" && (staleAge(member, nowMs) ?? 0) > STALE_POS_MS;
 
   const toggleFollow = () => {
     if (isFocused) {
@@ -118,7 +123,7 @@ export default function MemberDetailScreen() {
               icon={icons.pin}
               title={
                 member.pos
-                  ? `Updated ${Math.max(0, Math.round((nowMs - member.pos.atMs) / 1000))}s ago`
+                  ? `Updated ${formatAgo(Math.max(0, nowMs - member.pos.atMs))}`
                   : "No position yet"
               }
               sub={
@@ -132,11 +137,24 @@ export default function MemberDetailScreen() {
               }
             />
           </GroupedCard>
+          {lost && (
+            <Text style={styles.lost} testID="member-lost">
+              This is where they last were. Their phone may have no signal, or paused Buds to save battery.
+            </Text>
+          )}
         </View>
 
         {/* Bottom-anchored: primary action lands in the thumb zone and the
             layout stays balanced instead of top-packing into a void. */}
         <View style={styles.actions}>
+          {lost && room && (
+            <Button
+              label="Ask them to open Buds"
+              variant="ghost"
+              testID="member-nudge"
+              onPress={() => void Share.share({ message: nudgeMessage(member.name, room.code) }).catch(() => {})}
+            />
+          )}
           {member.pos && member.userId !== myUserId && (
             <Button
               label="Navigate to them"
@@ -172,5 +190,13 @@ const useStyles = makeStyles((colors) => ({
     textAlign: "center",
   },
   card: { marginTop: space.lg },
+  lost: {
+    color: colors.textDim,
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: fontFamily.regular,
+    marginTop: space.md,
+    textAlign: "center",
+  },
   actions: { marginTop: "auto", paddingTop: space.md },
 }));

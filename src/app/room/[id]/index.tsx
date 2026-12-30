@@ -496,7 +496,7 @@ export default function RoomScreen() {
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm({
         title: "End trip for everyone?",
-        body: "Everyone stops sharing their location and the room closes.",
+        body: "Everyone stops sharing their location and the trip closes.",
         confirmLabel: "End trip",
         destructive: false,
       });
@@ -520,7 +520,7 @@ export default function RoomScreen() {
   const leave = () => {
     void (async () => {
       const ok = await useUiStore.getState().requestConfirm({
-        title: "Leave room?",
+        title: "Leave trip?",
         body: "Your buds will see you go offline.",
         confirmLabel: "Leave",
         destructive: true,
@@ -784,7 +784,7 @@ export default function RoomScreen() {
   const endsLabel = room?.settings.stop_on_arrival ? "Until home" : expiryLabel;
   // Events run on the meet-up mode; name them as what people created.
   const kindLabel = event ? "Event" : strategy.label;
-  const meta = [kindLabel, endsLabel, `${members.length} in room`].filter(Boolean).join(" · ");
+  const meta = [kindLabel, endsLabel, `${members.length} on this trip`].filter(Boolean).join(" · ");
   const etaByUser = useMemo(() => {
     const out: Record<string, number> = {};
     // ETA chips ride on emphasized faces only (and on everyone in the
@@ -834,7 +834,7 @@ export default function RoomScreen() {
       : arrivalViewer === "host"
         ? { label: "End trip", onPress: endTrip }
         : arrivalViewer === "traveler"
-          ? { label: "Leave room", onPress: leave }
+          ? { label: "Leave trip", onPress: leave }
           : null;
   const showArrival = moment != null && !adjust;
   // Never while anyone is still driving: only once the whole group is in.
@@ -890,7 +890,7 @@ export default function RoomScreen() {
       {/* First paint before the snapshot: honest loading state, not a world map. */}
       {!room && (
         <View style={styles.loadingOverlay}>
-          <LoadingView label="Loading room…" />
+          <LoadingView label="Loading trip…" />
         </View>
       )}
 

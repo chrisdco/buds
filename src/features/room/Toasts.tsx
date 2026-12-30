@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
-import Animated, { Easing, FadeInUp, FadeOutUp, LinearTransition } from "react-native-reanimated";
+import Animated, { Easing, FadeInDown, FadeInUp, FadeOutDown, FadeOutUp, LinearTransition } from "react-native-reanimated";
 
 import { radius } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
@@ -17,9 +17,13 @@ const TOAST_TTL_MS = 6_000;
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const TOAST_ENTER = FadeInUp.duration(300).easing(EASE_OUT);
 const TOAST_EXIT = FadeOutUp.duration(250).easing(EASE_OUT);
+const RISE_ENTER = FadeInDown.duration(300).easing(EASE_OUT);
+const RISE_EXIT = FadeOutDown.duration(250).easing(EASE_OUT);
 const TOAST_MOVE = LinearTransition.duration(200).easing(EASE_OUT);
 
-export function Toasts({ topOffset }: { topOffset: number }) {
+/** Hangs from the top, or rises from the bottom where the top has the search box. */
+export function Toasts({ topOffset, bottomOffset }: { topOffset?: number; bottomOffset?: number }) {
+  const rise = bottomOffset != null;
   const styles = useStyles();
   const toasts = useUiStore((s) => s.toasts);
   const dismissToast = useUiStore((s) => s.dismissToast);
@@ -41,12 +45,12 @@ export function Toasts({ topOffset }: { topOffset: number }) {
   return (
     // A plain column, so each toast sits below the last at any text size.
     // Always mounted: removing it with the last toast would skip its exit.
-    <View style={[styles.stack, { top: topOffset }]} pointerEvents="box-none">
+    <View style={[styles.stack, rise ? { bottom: bottomOffset } : { top: topOffset }]} pointerEvents="box-none">
       {visible.map((t) => (
         <Animated.View
           key={t.key}
-          entering={TOAST_ENTER}
-          exiting={TOAST_EXIT}
+          entering={rise ? RISE_ENTER : TOAST_ENTER}
+          exiting={rise ? RISE_EXIT : TOAST_EXIT}
           layout={TOAST_MOVE}
           // Toasts announce themselves (native-ui Behavior): the container
           // is the live region, the nested Pressable stays the dismissal
@@ -56,19 +60,19 @@ export function Toasts({ topOffset }: { topOffset: number }) {
           accessibilityLiveRegion="polite"
           style={styles.slot}
         >
-          <Toast toast={t} />
+          <Toast toast={t} rise={rise} />
         </Animated.View>
       ))}
     </View>
   );
 }
 
-function Toast({ toast: t }: { toast: ToastItem }) {
+function Toast({ toast: t, rise }: { toast: ToastItem; rise: boolean }) {
   const styles = useStyles();
   const dismissToast = useUiStore((s) => s.dismissToast);
   const dismiss = useCallback(() => dismissToast(t.key), [dismissToast, t.key]);
   return (
-    <SwipeUpDismiss onDismiss={dismiss} style={[styles.toast, t.severity === "warn" && styles.warn]}>
+    <SwipeUpDismiss onDismiss={dismiss} down={rise} style={[styles.toast, t.severity === "warn" && styles.warn]}>
       <Pressable onPress={dismiss} accessibilityRole="button" accessibilityHint="Dismisses this notification">
         <Text style={styles.title} numberOfLines={1}>
           {t.title}

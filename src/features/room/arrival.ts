@@ -67,7 +67,7 @@ export type ArrivalViewer = "host" | "traveler" | "watcher";
 export function arrivalBody(m: ArrivalMoment, viewer: ArrivalViewer): string {
   if (m.kind === "all") {
     if (viewer === "host") return "End the trip so everyone stops sharing their location.";
-    if (viewer === "traveler") return "Leave the room to stop sharing your location.";
+    if (viewer === "traveler") return "Leave the trip to stop sharing your location.";
     return "The host can end the trip.";
   }
   // Alone in the room: nobody has joined yet (a meetup made on the spot

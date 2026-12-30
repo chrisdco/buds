@@ -528,3 +528,21 @@ Mockup: `docs/refs/mockups/when-sheet.html`.
 - **Then the fix**: Android's own battery question, and on makers known for
   closing apps (Xiaomi, Oppo, Vivo, Samsung, Huawei) where their extra switch
   is. Nobody whose phone behaves sees any of it.
+- **Asked before it goes wrong, once ever.** On the first return to Buds while
+  sharing (usually from sending the invite), or after 20 seconds on the map,
+  if Android says it may pause Buds. After a measured silence, sharing is also
+  switched off and on, since "started" only means registered.
+- **A quiet bud is looked up.** A phone without a live connection saves its
+  position every 20 seconds, and the server doesn't announce those saves. If
+  someone who should be sharing is quiet for 75 seconds, Buds fetches the
+  saved position (every 30 seconds, every 2 minutes after 10 quiet minutes).
+- **Still quiet: something to do.** Their page says it's where they last were
+  and why that happens, with "Ask them to open Buds" as a ready message.
+
+## Words and messages (30 Dec 2026)
+
+- **"Trip" everywhere** people read. "Room" stays in code and links only.
+- **Nobody is "Anonymous".** Starting or joining asks for a name; an invite
+  link asks before it joins.
+- **Messages rise above the tab bar** on Home, Trips and Profile, where the
+  top of the screen is the search box. Everywhere else they drop from the top.

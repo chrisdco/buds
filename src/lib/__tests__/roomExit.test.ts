@@ -15,14 +15,14 @@ describe("roomExitMessage", () => {
   it("past its safety expiry it's an ordinary close", () => {
     const late = Date.parse("2026-12-09T09:00:00Z");
     expect(roomExitMessage("ended", tillHome, "u2", "Asha", late)).toEqual({
-      title: "Room closed",
-      body: "This room has ended.",
+      title: "Trip over",
+      body: "This trip has ended.",
     });
   });
 
   it("other rooms and reasons keep the plain messages", () => {
     const plain = { host_id: "h", settings: {}, expires_at: null };
-    expect(roomExitMessage("ended", plain, "u2", "Asha", NOW).body).toBe("This room has ended.");
-    expect(roomExitMessage("kicked", tillHome, "u2", "Asha", NOW).body).toBe("The host removed you from this room.");
+    expect(roomExitMessage("ended", plain, "u2", "Asha", NOW).body).toBe("This trip has ended.");
+    expect(roomExitMessage("kicked", tillHome, "u2", "Asha", NOW).body).toBe("The host removed you from this trip.");
   });
 });

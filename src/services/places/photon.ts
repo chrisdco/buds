@@ -104,13 +104,25 @@ export function parsePhoton(
  * are, gently prefer close results over far namesakes. Photon's own order
  * stays the tiebreak, so a far exact match still beats a near fuzzy one.
  */
+const plainName = (s: string) =>
+  s.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+
+/**
+ * The same place listed twice: one name (however it's punctuated) almost on
+ * the spot, or a bit further apart when the addresses don't tell them apart.
+ * Two branches of a chain have different addresses, so both stay.
+ */
+export function samePlace(a: PlaceResult, b: PlaceResult): boolean {
+  if (plainName(a.name) !== plainName(b.name)) return false;
+  const apart = haversineMeters(a.lat, a.lng, b.lat, b.lng);
+  if (apart < 150) return true;
+  return apart < 500 && (!a.address || !b.address || plainName(a.address) === plainName(b.address));
+}
+
 export function rankPlaces(results: PlaceResult[]): PlaceResult[] {
   const kept: PlaceResult[] = [];
   for (const r of results) {
-    const dup = kept.some(
-      (k) => k.name.toLowerCase() === r.name.toLowerCase() && haversineMeters(k.lat, k.lng, r.lat, r.lng) < 150,
-    );
-    if (!dup) kept.push(r);
+    if (!kept.some((k) => samePlace(k, r))) kept.push(r);
   }
   const score = (r: PlaceResult, i: number) => {
     if (r.distanceM == null) return i;
@@ -187,8 +199,7 @@ export function mergeNearby(nearby: PlaceResult[], text: PlaceResult[], limit: n
   const seen = (r: PlaceResult) =>
     near.some(
       (n) =>
-        n.id === r.id ||
-        (n.name.toLowerCase() === r.name.toLowerCase() && haversineMeters(n.lat, n.lng, r.lat, r.lng) < 150),
+        n.id === r.id || samePlace(n, r),
     );
   return [...near, ...text.filter((r) => !seen(r))].slice(0, limit);
 }

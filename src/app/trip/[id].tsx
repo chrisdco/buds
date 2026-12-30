@@ -123,7 +123,7 @@ export default function TripDetailScreen() {
 
         <GroupedCard style={styles.facts}>
           {trip.destLabel ? <ListRow icon={icons.pin} title={trip.destLabel} sub="Destination" divider /> : null}
-          <ListRow icon={icons.code} title="Room code" value={trip.code} divider />
+          <ListRow icon={icons.code} title="Trip code" value={trip.code} divider />
           <ListRow
             icon={icons.profile}
             title="You joined as"

@@ -34,7 +34,7 @@ export default function EventScreen() {
           form={form}
           title="Where's the first stop?"
           meetHere
-          optionalNote="Needed to start. Add the rest of the day from the room."
+          optionalNote="Needed to start. Add the rest of the day once it's started."
         />
         <Steps
           items={[

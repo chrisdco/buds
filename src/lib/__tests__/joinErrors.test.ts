@@ -12,9 +12,9 @@ describe("join error classification", () => {
   });
 
   it("words a vanished remembered room as ended, not mistyped", () => {
-    expect(joinErrorMessage("bad_code")).toMatch(/double-check/);
-    expect(rejoinErrorMessage("bad_code")).toBe("That room has ended.");
-    expect(rejoinErrorMessage("kicked")).toBe("You were removed from this room.");
+    expect(joinErrorMessage("bad_code")).toMatch(/double-check/i);
+    expect(rejoinErrorMessage("bad_code")).toBe("That trip has ended.");
+    expect(rejoinErrorMessage("kicked")).toBe("You were removed from this trip.");
     expect(rejoinErrorMessage("network")).toMatch(/connection/);
   });
 });

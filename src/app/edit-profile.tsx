@@ -44,7 +44,7 @@ export default function EditProfileScreen() {
           accessibilityLabel="Your name"
           testID="profile-name"
         />
-        <Text style={[ts.meta, styles.hint]}>Buds see your name and your ring color in rooms.</Text>
+        <Text style={[ts.meta, styles.hint]}>Buds see your name and your ring color on trips.</Text>
 
         <GroupLabel title="Face" />
         <View style={styles.faces} accessibilityRole="radiogroup">

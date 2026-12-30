@@ -100,10 +100,16 @@ function MissingConfig() {
  * "Reminder set", "New identity issued": said on whichever screen you land.
  * The room's map places its own toasts under its banners.
  */
+const TAB_PATHS = new Set(["/", "/trips", "/profile"]);
+const ABOVE_TAB_BAR = 92;
+
 function AppToasts() {
-  const { top } = useSafeAreaInsets();
-  const onMap = /^\/room\/[^/]+$/.test(usePathname());
-  return onMap ? null : <Toasts topOffset={top + 8} />;
+  const { top, bottom } = useSafeAreaInsets();
+  const path = usePathname();
+  if (/^\/room\/[^/]+$/.test(path)) return null;
+  // Home starts with the search box: messages sit above the tab bar there.
+  if (TAB_PATHS.has(path)) return <Toasts key="tabs" bottomOffset={bottom + ABOVE_TAB_BAR} />;
+  return <Toasts key="top" topOffset={top + 8} />;
 }
 
 function AppRoot() {

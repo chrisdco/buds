@@ -41,7 +41,7 @@ function schedule(trip: Pick<PlannedTrip, "id" | "place" | "atMs" | "leadMin">):
   return schedulePlannedReminder({
     plannedId: trip.id,
     title: early ? `${trip.place.name} in ${early}` : `Time to head to ${trip.place.name}?`,
-    body: "Tap to create the room — your destination is prefilled.",
+    body: "Tap to start the trip. Your destination is filled in.",
     atMs: when.atMs,
   });
 }

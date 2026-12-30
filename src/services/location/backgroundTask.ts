@@ -109,6 +109,16 @@ export async function startBackgroundUpdates(): Promise<boolean> {
   return true;
 }
 
+/**
+ * The phone went quiet: "started" only means registered, not running, so
+ * switch the service off and on instead of trusting it.
+ */
+export async function restartBackgroundUpdates(): Promise<void> {
+  if (AppState.currentState !== "active") return; // it couldn't be started again
+  await stopBackgroundUpdates();
+  await startBackgroundUpdates();
+}
+
 export async function stopBackgroundUpdates(): Promise<void> {
   try {
     if (await Location.hasStartedLocationUpdatesAsync(BG_LOCATION_TASK)) {

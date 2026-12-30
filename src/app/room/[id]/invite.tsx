@@ -108,7 +108,7 @@ export default function InviteScreen() {
           ? "Works until you get home"
           : room.expires_at
           ? `Works until ${expiryLabel(room.expires_at)}`
-          : "No expiry — works until the host ends the room"}
+          : "No expiry — works until the host ends the trip"}
       </Text>
 
       {(webView || isHost) && (
