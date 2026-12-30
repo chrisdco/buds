@@ -75,6 +75,55 @@ it("turns on a reminder that was off", async () => {
   expect(screen.getByText("On")).toBeTruthy();
 });
 
+describe("reminders the phone may hold back", () => {
+  let late: jest.SpyInstance;
+  let request: jest.SpyInstance;
+  beforeEach(() => {
+    late = jest.spyOn(notifications, "remindersMayBeLate").mockResolvedValue(true);
+    request = jest.spyOn(notifications, "requestExactReminders").mockResolvedValue(true);
+  });
+  const make = () => usePlannedStore.getState().plan(plan("x", 0).place, Date.now() + HOUR);
+  const answer = async (yes: boolean) => {
+    await act(async () => {});
+    expect(useUiStore.getState().confirm?.title).toBe("Get reminders on time?");
+    await act(async () => useUiStore.getState().resolveConfirm(yes));
+  };
+
+  it("offers exact times with the first reminder only, and saves the trip either way", async () => {
+    const first = make();
+    await answer(false);
+    expect((await first)?.notifId).toBe("n1");
+    expect(request).not.toHaveBeenCalled();
+    expect((await make())?.notifId).toBe("n1");
+  });
+
+  it("asks nothing when the phone is already on time", async () => {
+    late.mockResolvedValue(false);
+    expect((await make())?.notifId).toBe("n1");
+    expect(useUiStore.getState().confirm).toBeNull();
+  });
+
+  it("sets the waiting reminders again once allowed, not one that went off", async () => {
+    const gone = { ...plan("gone", 5 * 60_000, "old-gone"), leadMin: 30 };
+    await open("/planned/a", [plan("a", 2 * HOUR, "old-a"), gone, plan("off", 3 * HOUR)]);
+    schedule.mockClear();
+    request.mockImplementation(async () => (late.mockResolvedValue(false), true));
+    await press("planned-on-time");
+    expect(schedule).toHaveBeenCalledTimes(1);
+    expect(notifications.cancelPlannedReminder).toHaveBeenCalledWith("old-a");
+    const notif = Object.fromEntries((usePlannedStore.getState().planned ?? []).map((t) => [t.id, t.notifId]));
+    expect(notif).toEqual({ a: "n1", gone: "old-gone", off: null });
+  });
+
+  it("changes nothing when you come back without allowing it", async () => {
+    request.mockResolvedValue(false);
+    await open("/planned/a", [plan("a", 2 * HOUR, "old-a")]);
+    await press("planned-on-time");
+    expect(schedule).not.toHaveBeenCalled();
+    expect(screen.getByTestId("planned-on-time")).toBeTruthy();
+  });
+});
+
 it("offers the phone's settings when it blocks notifications", async () => {
   allowed.mockResolvedValue(false);
   await open("/planned/a", [plan("a", 2 * HOUR)]);

@@ -19,6 +19,8 @@ export interface PlannedTrip {
 }
 
 const KEY = "buds.plannedTrips";
+/** Set once Buds has offered exact reminder times. */
+export const ASKED_EXACT_KEY = "buds.askedExactReminders";
 export const MAX_PLANNED = 5;
 
 function fmtTime(atMs: number): string {

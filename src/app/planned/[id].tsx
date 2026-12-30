@@ -1,7 +1,7 @@
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { AppState, ScrollView, Text, View } from "react-native";
 
 import { GroupedCard, IconTile, ListRow, NavHeader, StickyFooter } from "@/components/layout";
 import { AppSymbol, icons } from "@/components/Symbol";
@@ -12,6 +12,7 @@ import { createHref } from "@/features/create/flows";
 import { countdownLabel, LEAD_CHOICES, whenLabel } from "@/lib/planned";
 import { WhenSheet } from "@/features/planned/WhenSheet";
 import { placeCreateParams } from "@/lib/tripPresets";
+import { remindersMayBeLate } from "@/services/notifications";
 import { usePlannedStore } from "@/stores/plannedStore";
 import { showNotice, useUiStore } from "@/stores/uiStore";
 import { makeStyles, useColors, useTypeScale } from "@/theme";
@@ -30,6 +31,22 @@ export default function PlannedTripScreen() {
   const [nowMs] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [mayBeLate, setMayBeLate] = useState(false);
+  const reminderOn = !!trip?.notifId;
+
+  useEffect(() => {
+    let alive = true;
+    const check = () => void remindersMayBeLate().then((late) => alive && setMayBeLate(late));
+    check();
+    // Also after a visit to the phone's settings.
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") check();
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
 
   if (!trip) {
     return (
@@ -138,8 +155,19 @@ export default function PlannedTripScreen() {
                 : "Tap to get a nudge"
             }
             testID="planned-reminder"
+            divider={reminderOn && mayBeLate}
             onPress={trip.notifId ? undefined : turnOnReminder}
           />
+          {reminderOn && mayBeLate ? (
+            <ListRow
+              icon={icons.clock}
+              title="Remind me on time"
+              sub="Your phone may hold it back by up to an hour"
+              chevron
+              testID="planned-on-time"
+              onPress={() => void usePlannedStore.getState().remindOnTime()}
+            />
+          ) : null}
         </GroupedCard>
 
         <GroupedCard style={styles.cancelCard}>
