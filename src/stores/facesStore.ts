@@ -28,6 +28,8 @@ interface FacesState {
   faces: Record<string, BudFaceData>;
   /** A face is on screen: load it, and check for a newer one when due. */
   need: (id: string) => void;
+  /** They say it changed: don't wait until a check is due. */
+  changed: (id: string) => void;
   /** Back in the app: check everyone seen so far, when due. */
   recheck: () => void;
   reset: () => void;
@@ -45,7 +47,10 @@ export function readFace(row: { v?: unknown; face?: unknown; photo?: unknown }):
   return /^\d{1,2}$/.test(row.face) ? { v: row.v, face: Number(row.face) } : null;
 }
 
+/** However often someone says so, ask at most this often. */
+const CHANGED_GAP_MS = 5_000;
 const nextCheck = new Map<string, number>();
+const changedAt = new Map<string, number>();
 const loaded = new Set<string>();
 const wanted = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -103,12 +108,25 @@ export const useFacesStore = create<FacesState>()((set, get) => {
       wanted.add(id);
       timer ??= setTimeout(() => void flush(), GATHER_MS);
     },
+    changed: (id) => {
+      const wait = (changedAt.get(id) ?? 0) + CHANGED_GAP_MS - Date.now();
+      // One already waits: it will see the newest.
+      if (wait > CHANGED_GAP_MS) return;
+      changedAt.set(id, Date.now() + Math.max(0, wait));
+      const mine = run;
+      setTimeout(() => {
+        if (mine !== run) return;
+        nextCheck.delete(id);
+        get().need(id);
+      }, Math.max(0, wait));
+    },
     recheck: () => [...nextCheck.keys()].forEach((id) => get().need(id)),
     reset: () => {
       run++;
       if (timer) clearTimeout(timer);
       timer = null;
       nextCheck.clear();
+      changedAt.clear();
       loaded.clear();
       wanted.clear();
       set({ faces: {} });

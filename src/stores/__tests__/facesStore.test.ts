@@ -53,6 +53,19 @@ it("rechecks only when due, and drops a face that was taken back", async () => {
   expect(await AsyncStorage.getItem("buds.face.a")).toBeNull();
 });
 
+it("a change mid-trip is fetched at once, but a flood of them isn't", async () => {
+  useFacesStore.getState().need("a");
+  await settle();
+  useFacesStore.getState().changed("a");
+  await settle();
+  expect(getFaces).toHaveBeenCalledTimes(2);
+  for (let i = 0; i < 20; i++) useFacesStore.getState().changed("a");
+  await settle();
+  expect(getFaces).toHaveBeenCalledTimes(2);
+  await jest.advanceTimersByTimeAsync(20_000);
+  expect(getFaces).toHaveBeenCalledTimes(3);
+});
+
 it("an answer that lands after a wipe changes nothing", async () => {
   let give: (v: unknown) => void = () => {};
   getFaces.mockReturnValueOnce(new Promise((r) => (give = r)));
