@@ -305,6 +305,9 @@ marks, even grey steps, the map edge, and no stray hex.
 - **Profile** is you, your buds, your places, laid out like a bud's page
   (ringed face, serif name, one quiet line). Nothing is edited in place:
   "Edit profile" has the name and the faces, the gear has Settings.
+- **Your face is shared** (Dec 2026, migration 0025): a photo, a drawn face or
+  your initial, the same in every list and on the map (`BudFace`). Photo first,
+  "Or pick a face" under it. Seen by people you've been on a trip with.
 - **Settings** is one short page. Each row shows its current value; a
   yes/no or a two-way choice is changed right there, and anything with more
   choices or an explanation gets its own page (Appearance, Notifications,

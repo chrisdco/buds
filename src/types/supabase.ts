@@ -515,6 +515,8 @@ export type Database = {
       }
       remove_trip_photo: { Args: { p_id: string }; Returns: Json }
       report_trip_photo: { Args: { p_id: string }; Returns: Json }
+      get_faces: { Args: { p_have: Json }; Returns: Json }
+      save_face: { Args: { p_face: string; p_photo?: string }; Returns: Json }
       save_push_token: { Args: { p_token: string }; Returns: Json }
       set_cohost: {
         Args: { p_on: boolean; p_room_id: string; p_user_id: string }

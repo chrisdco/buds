@@ -1,7 +1,7 @@
 import { ScrollView, Text, View } from "react-native";
 
 import { PressScale } from "@/components/PressScale";
-import { PeepAvatar } from "@/components/PeepAvatar";
+import { BudFace } from "@/features/faces/BudFace";
 import { colorForUser, space } from "@/constants/theme";
 
 import type { Bud } from "@/lib/tripHistory";
@@ -33,7 +33,7 @@ export function BudsRow({ buds, onSelect }: { buds: Bud[]; onSelect: (bud: Bud) 
           onPress={() => onSelect(b)}
         >
           <View style={[styles.budRing, { borderColor: colorForUser(b.userId) }]}>
-            <PeepAvatar seed={b.userId} size={56} />
+            <BudFace userId={b.userId} name={b.name} size={56} />
           </View>
           <Text style={[ts.rowSub, styles.budName]} numberOfLines={1}>
             {b.name}

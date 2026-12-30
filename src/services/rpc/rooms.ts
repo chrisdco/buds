@@ -33,6 +33,7 @@ interface RpcResults {
   my_invites: { invites: RoomInvite[] };
   trip_album: TripAlbumPayload;
   add_trip_photo: { ready: boolean };
+  get_faces: { faces: { id: string; v: number; face: string | null; photo: string | null }[] };
 }
 
 /**
@@ -152,6 +153,16 @@ export const roomsRpc = {
 
   reportTripPhoto(id: string) {
     return call("report_trip_photo", { p_id: id });
+  },
+
+  /** The face you picked: "auto", "initial", a number, or "photo" with a base64 JPEG. */
+  saveFace(face: string, photo?: string) {
+    return call("save_face", { p_face: face, p_photo: photo });
+  },
+
+  /** Other people's faces: only those that differ from the versions passed in. */
+  getFaces(have: Record<string, number>) {
+    return call("get_faces", { p_have: have });
   },
 
   /** This phone's push address (services/push.ts). */

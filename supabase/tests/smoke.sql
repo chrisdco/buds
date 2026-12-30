@@ -336,6 +336,31 @@ begin
   v := public.join_room(v_code, 'Bob', 'web_traveler');
   if v->>'error' is distinct from 'web_join_off' then raise exception 'joined with web_join off: %', v; end if;
 
+  -- Faces (0025): people you've travelled with see yours, strangers don't.
+  perform set_config('request.jwt.claims', alice, true);
+  v := public.save_face('photo', '/9j/' || repeat('Ab1+', 100));
+  if not (v->>'ok')::boolean then raise exception 'save_face failed: %', v; end if;
+  if (public.save_face('photo', repeat('x', 200))->>'error') is distinct from 'invalid'
+     or (public.save_face('photo')->>'error') is distinct from 'invalid'
+     or (public.save_face('3', '/9j/' || repeat('Ab1+', 100))->>'error') is distinct from 'invalid' then
+    raise exception 'bad face saved';
+  end if;
+  perform set_config('request.jwt.claims', carol, true);
+  v := public.get_faces('{"11111111-1111-1111-1111-111111111111": 0}'::jsonb);
+  if v->'faces'->0->>'face' is distinct from 'photo' or length(v->'faces'->0->>'photo') <> 404 then
+    raise exception 'face not shared: %', v;
+  end if;
+  v := public.get_faces(jsonb_build_object('11111111-1111-1111-1111-111111111111', (v->'faces'->0->>'v')::bigint));
+  if jsonb_array_length(v->'faces') <> 0 then raise exception 'unchanged face sent again: %', v; end if;
+  perform set_config('request.jwt.claims', '{"sub":"99999999-9999-4999-8999-999999999999","role":"authenticated"}', true);
+  v := public.get_faces('{"11111111-1111-1111-1111-111111111111": 0, "not-an-id": 0}'::jsonb);
+  if jsonb_array_length(v->'faces') <> 0 then raise exception 'stranger got a face: %', v; end if;
+  perform set_config('request.jwt.claims', alice, true);
+  perform public.save_face('auto');
+  perform set_config('request.jwt.claims', carol, true);
+  v := public.get_faces('{"11111111-1111-1111-1111-111111111111": 5}'::jsonb);
+  if v->'faces'->0->>'v' is distinct from '0' then raise exception 'removed face kept: %', v; end if;
+
   raise notice 'SMOKE OK — all RPC paths behaved';
 end
 $smoke$;

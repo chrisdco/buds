@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 
-import { PeepAvatar } from "@/components/PeepAvatar";
+import { BudFace } from "@/features/faces/BudFace";
 
 import { fontFamily } from "@/constants/fonts";
 import { makeStyles } from "@/theme";
@@ -12,7 +12,7 @@ export function AvatarStack({
   size = 26,
   max = 3,
 }: {
-  buds: { userId: string }[];
+  buds: { userId: string; name: string }[];
   size?: number;
   max?: number;
 }) {
@@ -25,7 +25,7 @@ export function AvatarStack({
     <View style={styles.row} accessible={false}>
       {shown.map((b, i) => (
         <View key={b.userId} style={[styles.ring, ring, i > 0 && { marginLeft: -size / 3 }]}>
-          <PeepAvatar seed={b.userId} size={size} />
+          <BudFace userId={b.userId} name={b.name} size={size} />
         </View>
       ))}
       {more > 0 && (
