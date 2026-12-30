@@ -137,6 +137,9 @@ export type RoomEvt = { v?: number } & (
   // base64, at most 15 s. "talking" only drives "Asha is talking…".
   | { k: "talk"; u: string; t: number; id: string; ms: number; d: string }
   | { k: "talking"; u: string; t: number; on: boolean }
+  // Changed their face (stores/facesStore): go and ask for it. Only a nudge,
+  // the face itself comes from the server.
+  | { k: "face"; u: string; t: number }
   // SOS is NOT an evt: a peer-written sender id is forgeable. It travels as
   // room_members.sos_at via set_sos() + the member_change broadcast. Any
   // legacy { k: "sos" } broadcast is dropped as an unknown kind.

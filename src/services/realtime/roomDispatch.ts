@@ -12,6 +12,7 @@ import { announce } from "@/services/announce";
 import { notifyAlert } from "@/services/notifications";
 import { speakAlert } from "@/services/voice";
 import type { ControlEvent, PeerEvent } from "@/services/realtime/transport";
+import { useFacesStore } from "@/stores/facesStore";
 import { useMembersStore } from "@/stores/membersStore";
 import { useRecentsStore } from "@/stores/recentsStore";
 import { useRoomStore } from "@/stores/roomStore";
@@ -74,6 +75,10 @@ function handleEvt(payload: unknown): void {
   }
   if (evt.k === "talk" || evt.k === "talking") {
     handleTalkEvt(payload);
+    return;
+  }
+  if (evt.k === "face") {
+    if (useMembersStore.getState().members[evt.u]) useFacesStore.getState().changed(evt.u);
     return;
   }
   // Unknown kinds (incl. legacy forgeable "sos" broadcasts) are dropped.

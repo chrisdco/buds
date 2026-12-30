@@ -1,12 +1,14 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { roomsRpc } from "@/services/rpc/rooms";
+import { sendEvt } from "@/services/realtime/roomChannel";
 import { useSessionStore } from "@/stores/sessionStore";
 import { centerSquare, syncMyFace } from "../myFace";
 
 jest.mock("expo-image-manipulator", () => ({ ImageManipulator: {}, SaveFormat: {} }));
 jest.mock("expo-image-picker", () => ({}));
 jest.mock("@/services/rpc/rooms", () => ({ roomsRpc: { saveFace: jest.fn() } }));
+jest.mock("@/services/realtime/roomChannel", () => ({ sendEvt: jest.fn() }));
 const saveFace = roomsRpc.saveFace as jest.Mock;
 
 beforeEach(async () => {
@@ -24,6 +26,7 @@ it("says nothing until a face is picked, then sends each choice once", async () 
   await syncMyFace();
   expect(saveFace).toHaveBeenCalledTimes(1);
   expect(saveFace).toHaveBeenCalledWith("photo", "/9j/abc");
+  expect(sendEvt).toHaveBeenCalledTimes(1);
 
   // Picking a drawn face takes the photo away here and there.
   useSessionStore.getState().setAvatar(2);

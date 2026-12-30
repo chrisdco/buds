@@ -2,6 +2,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 
+import { serverNowMs } from "@/lib/time";
+import { sendEvt } from "@/services/realtime/roomChannel";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useSessionStore } from "@/stores/sessionStore";
 
@@ -81,7 +83,11 @@ export async function syncMyFace(): Promise<void> {
         avatar === null ? "auto" : String(avatar),
         avatar === "photo" ? photo?.slice(PREFIX.length) : undefined,
       );
-      if (res.ok && useSessionStore.getState().userId === userId) await AsyncStorage.setItem(SENT_KEY, mark);
+      if (res.ok && useSessionStore.getState().userId === userId) {
+        await AsyncStorage.setItem(SENT_KEY, mark);
+        // On a trip right now: they see it at once.
+        sendEvt({ k: "face", u: userId, t: serverNowMs() });
+      }
     } while (again);
   } catch {
     // Next time.
