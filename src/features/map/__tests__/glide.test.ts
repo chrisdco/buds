@@ -1,4 +1,4 @@
-import { SNAP_M, glideMs, lerpLngLat, placeOnRoute } from "../glide";
+import { SNAP_M, glideMs, placeOnRoute } from "../glide";
 import { haversineMeters, nearestOnPolyline } from "@/lib/geo";
 
 jest.mock("react-native-reanimated", () => ({ useReducedMotion: () => false }));
@@ -55,9 +55,5 @@ describe("glide timing", () => {
     expect(glideMs(0, 2500)).toBe(2500);
     expect(glideMs(0, 50)).toBe(300);
     expect(glideMs(0, 60_000)).toBe(3000);
-  });
-
-  it("interpolates linearly", () => {
-    expect(lerpLngLat([0, 0], [10, 20], 0.5)).toEqual([5, 10]);
   });
 });
