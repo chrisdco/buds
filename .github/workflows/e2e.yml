@@ -25,7 +25,7 @@ jobs:
     # Job-level, so labelling a PR with anything else (a skipped run) can't
     # cancel a suite that's in progress.
     concurrency:
-      group: e2e-${{ github.head_ref || github.ref }}
+      group: e2e-${{ github.head_ref || github.ref }}-${{ inputs.only }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 60
