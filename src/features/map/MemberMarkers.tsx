@@ -34,6 +34,8 @@ interface MemberMarkersProps {
   hideSelf?: boolean;
   /** Show people as the car or scooter they travel in (docs/car-view.md). */
   vehicles?: boolean;
+  /** The map is covered: put people where they are, without gliding. */
+  still?: boolean;
 }
 
 /** Drawn as a vehicle: on the way, and not on foot. */
@@ -65,6 +67,7 @@ export function MemberMarkers({
   statusByUser,
   hideSelf,
   vehicles,
+  still = false,
 }: MemberMarkersProps) {
   const selected = new Set(selectedIds ?? []);
   // Each face is its own memoized marker: a position tick re-renders only
@@ -92,6 +95,7 @@ export function MemberMarkers({
               statusText={statusByUser?.[m.userId]?.label ?? null}
               statusHelp={statusByUser?.[m.userId]?.help ?? false}
               vehicle={vehicles === true && showsVehicle(m)}
+              still={still}
               onToggleFocus={onToggleFocus}
               onLongPressMember={onLongPressMember}
             />
@@ -121,10 +125,12 @@ const MemberMarker = memo(function MemberMarker({
   statusText,
   statusHelp,
   vehicle,
+  still,
   onToggleFocus,
   onLongPressMember,
 }: {
   vehicle: boolean;
+  still: boolean;
   statusText: string | null;
   /** Help kinds (car trouble, lost) stand out. */
   statusHelp: boolean;
@@ -155,7 +161,7 @@ const MemberMarker = memo(function MemberMarker({
     () => placeOnRoute(pos.lat, pos.lng, pos.accuracy, route),
     [pos.lat, pos.lng, pos.accuracy, route],
   );
-  const { lngLat, bearing } = useGlidingPosition(target, pos.atMs, route, heading);
+  const { lngLat, bearing } = useGlidingPosition(target, pos.atMs, route, heading, still);
   // Built once per real change: the ~30 fps glide only moves the marker,
   // React skips this subtree (same element) on every animation frame.
   const content = useMemo(

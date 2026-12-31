@@ -27,6 +27,7 @@ import { ensureNotificationPermission } from "@/services/notifications";
 import {
   connectRoomChannel,
   disconnectRoomChannel,
+  recheckPhone,
 } from "@/services/realtime/roomChannel";
 import { stopSpeaking } from "@/services/voice";
 import { resetRouteManager } from "@/services/routing/routeManager";
@@ -172,6 +173,9 @@ export default function RoomLayout() {
       }
     })();
   }, [id, connection, myRole, retry]);
+
+  // The others' "Ready to go?" says when screen-off sharing is switched off.
+  useEffect(() => recheckPhone(), [backgroundSharing]);
 
   // Screen-off sharing: the location service starts as soon as sharing does,
   // while Buds is on screen (Android only allows it from the open app), and

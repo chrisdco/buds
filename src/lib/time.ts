@@ -22,6 +22,11 @@ export function clockTime(ms: number): string {
   return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
+/** "Dec 30" (or "30 Dec"), the way the phone writes the day. */
+export function dayOf(ms: number): string {
+  return new Date(ms).toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
 export function formatDurationS(seconds: number): string {
   if (seconds < 60) return "<1 min";
   const minutes = Math.round(seconds / 60);

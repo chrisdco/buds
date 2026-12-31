@@ -93,6 +93,7 @@ export default function ShareLiveScreen() {
             </Text>
           </Pressable>
         )}
+        <Text style={[ts.meta, { marginBottom: 20 }]}>Anyone with the link can watch, in Buds or a browser.</Text>
         <NameFields form={form} namePlaceholder={flow.nameFor("")} />
       </FlowBody>
     </Screen>

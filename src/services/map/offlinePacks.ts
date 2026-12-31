@@ -1,5 +1,7 @@
 import { OfflineManager } from "@maplibre/maplibre-react-native";
 
+import { useRouteMapStore } from "@/stores/routeMapStore";
+
 // Offline trip pack: caches map tiles around the active destination so the
 // map keeps rendering through dead zones (GPS + realtime still need their own
 // signal — this covers tiles only). One small pack per trip, replaced when
@@ -89,6 +91,8 @@ export async function clearTripPack(): Promise<void> {
   activeKey = null;
   activePackId = null;
   routeRun++;
+  routeDone = null;
+  useRouteMapStore.getState().clear();
   await deleteStaleTripPacks();
   await deleteStaleTripPacks(ROUTE_MARKER);
 }
@@ -111,7 +115,10 @@ const LONG_ROUTE_BOXES = 14;
 const MAX_BOXES = 50;
 /** Measured on the box around a destination: 1.6 MB, 30-odd tiles (docs/data-use.md). */
 const KB_PER_TILE = 50;
-const BOX_TIMEOUT_MS = 90_000;
+/** Letters and icons, fetched with the first box (docs/data-use.md). */
+const STYLE_MB = 2;
+/** No progress for this long: give up on the box, and stop it. */
+const BOX_STALL_MS = 90_000;
 
 /** Pure: boxes along a [lng, lat] line, in travel order. */
 export function routeBoxes(coords: [number, number][]): Box[] {
@@ -169,29 +176,37 @@ export function planRouteMap(coords: [number, number][]): RouteMapPlan {
   const maxZoom = boxes.length > LONG_ROUTE_BOXES ? ROUTE_MAX_ZOOM - 1 : ROUTE_MAX_ZOOM;
   let tiles = 0;
   for (const b of boxes) for (let z = ROUTE_MIN_ZOOM; z <= maxZoom; z++) tiles += tilesIn(b, z);
-  return { boxes, maxZoom, mb: Math.max(1, Math.round((tiles * KB_PER_TILE) / 1024)), partial: all.length > boxes.length };
+  return { boxes, maxZoom, mb: STYLE_MB + Math.max(1, Math.round((tiles * KB_PER_TILE) / 1024)), partial: all.length > boxes.length };
 }
 
 let routeRun = 0;
+/** Boxes of this plan already on the phone, so a retry only fetches the rest. */
+let routeDone: { plan: RouteMapPlan; boxes: number } | null = null;
 
 /**
- * Downloads the plan box by box; replaces an earlier route. Resolves true
+ * Downloads the plan box by box; replaces an earlier route, or carries on
+ * with the same one where it stopped. Resolves true
  * only when every box finished: half a map must not say "saved".
  */
 export async function saveRouteMap(plan: RouteMapPlan, onProgress: (done: number, total: number) => void): Promise<boolean> {
   const run = ++routeRun;
   try {
-    await deleteStaleTripPacks(ROUTE_MARKER);
-    for (let i = 0; i < plan.boxes.length; i++) {
+    if (routeDone?.plan !== plan) {
+      routeDone = { plan, boxes: 0 };
+      await deleteStaleTripPacks(ROUTE_MARKER);
+    }
+    for (let i = routeDone.boxes; i < plan.boxes.length; i++) {
       if (run !== routeRun) return false;
       onProgress(i, plan.boxes.length);
       const ok = await downloadBox(plan.boxes[i], plan.maxZoom);
       if (run !== routeRun) {
-        // Left the trip mid-download: the sweep may have missed this one.
-        await deleteStaleTripPacks(ROUTE_MARKER);
+        // Left the trip mid-download: the sweep may have missed this one. (Not
+        // when another route took over: the sweep would take its boxes too.)
+        if (routeDone == null) await deleteStaleTripPacks(ROUTE_MARKER);
         return false;
       }
       if (!ok) return false;
+      routeDone = { plan, boxes: i + 1 };
     }
     onProgress(plan.boxes.length, plan.boxes.length);
     return true;
@@ -203,19 +218,45 @@ export async function saveRouteMap(plan: RouteMapPlan, onProgress: (done: number
 function downloadBox(bounds: Box, maxZoom: number): Promise<boolean> {
   return new Promise((resolve) => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let result: boolean | null = null;
+    let packId: string | null = null;
+    let best = 0;
+    // MapLibre keeps downloading a pack nobody waits for: delete it, or
+    // "didn't finish" would go on using someone's data.
+    const drop = () => (packId ? OfflineManager.deletePack(packId).catch(() => {}) : Promise.resolve());
     const finish = (ok: boolean) => {
+      if (result != null) return;
+      result = ok;
       if (timer) clearTimeout(timer);
-      resolve(ok);
+      if (ok) resolve(true);
+      else void drop().then(() => resolve(false));
     };
-    timer = setTimeout(() => finish(false), BOX_TIMEOUT_MS);
+    const wait = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => finish(false), BOX_STALL_MS);
+    };
+    wait();
     // An error on one tile is retried by MapLibre itself; the timeout decides.
     OfflineManager.createPack(
       { mapStyle: MAP_STYLE_URL, bounds, minZoom: ROUTE_MIN_ZOOM, maxZoom, metadata: { budsPack: ROUTE_MARKER } },
       (_pack, status) => {
-        if (status.state === "complete" || status.percentage >= 100) finish(true);
+        if (result != null) return;
+        if (status.state === "complete" || status.percentage >= 100) return finish(true);
+        // A slow connection that still moves is fine.
+        if (status.percentage > best) {
+          best = status.percentage;
+          wait();
+        }
       },
       () => {},
-    ).catch(() => finish(false));
+    ).then(
+      (pack) => {
+        packId = pack.id;
+        // Gave up before the phone had even made it.
+        if (result === false) void drop();
+      },
+      () => finish(false),
+    );
   });
 }
 

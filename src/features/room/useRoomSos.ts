@@ -73,10 +73,12 @@ export function useRoomSos(args: {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
         // No internet is when help matters most: a text may still get through.
         const me = useMembersStore.getState().members[myUserId];
-        if (res.error === "network" && me?.pos) {
+        // "network" also covers a lost answer: the SOS may have gone out.
+        const unsure = res.error === "network";
+        if (unsure && me?.pos) {
           const text = await useUiStore.getState().requestConfirm({
-            title: "SOS didn't send",
-            body: "There's no internet. Send a text message with where you are instead?",
+            title: "Your SOS may not have sent",
+            body: "Buds couldn't reach the internet to check. Send a text message with where you are too?",
             confirmLabel: "Write a text",
             destructive: true,
           });
@@ -87,7 +89,7 @@ export function useRoomSos(args: {
           {
             id: "sos-failed",
             severity: "warn",
-            title: "SOS didn't send",
+            title: unsure ? "Your SOS may not have sent" : "SOS didn't send",
             body: "Check your connection and try again — or call for help directly.",
           },
         ]);

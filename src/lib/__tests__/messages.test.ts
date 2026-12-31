@@ -1,6 +1,6 @@
 import { etaMessage } from "@/lib/etaMessage";
 import { positionText, smsUrl } from "@/lib/sms";
-import { clockTime } from "@/lib/time";
+import { clockTime, dayOf } from "@/lib/time";
 import { modeRegistry } from "@/modes/registry";
 import type { ClientSnapshot } from "@/modes/types";
 import type { MemberLive, RouteResult } from "@/types/contracts";
@@ -63,8 +63,12 @@ it("doesn't pass off the way to the leader as an arrival", () => {
 });
 
 it("a text message says who, when and where, without a link to Buds", () => {
-  const text = positionText({ name: "Asha", lat: 18.75, lng: 73.4, atMs: NOW });
+  const text = positionText({ name: "Asha", lat: 18.75, lng: 73.4, atMs: NOW }, NOW);
   expect(text).toBe(`It's Asha. I have no internet. At ${clockTime(NOW)} I was here: https://maps.google.com/?q=18.75000,73.40000`);
   expect(positionText({ name: "Asha", lat: 1, lng: 2, atMs: NOW, help: true })).toMatch(/^I need help\. It's Asha\./);
+  // An old place says its day; an unknown time says nothing false.
+  const old = positionText({ name: "Asha", lat: 1, lng: 2, atMs: NOW - 26 * 3_600_000 }, NOW);
+  expect(old).toContain(`On ${dayOf(NOW - 26 * 3_600_000)} at `);
+  expect(positionText({ name: "Asha", lat: 1, lng: 2, atMs: 0 }, NOW)).toContain("The last place I know I was: ");
   expect(smsUrl("a b")).toMatch(/^sms:[?&]body=a%20b$/);
 });

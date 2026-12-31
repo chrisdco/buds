@@ -11,6 +11,7 @@ const m = (over: Partial<MemberLive> = {}): MemberLive => ({
   arrivedAt: null,
   online: true,
   moving: false,
+  risk: false,
   pos: { lat: 19, lng: 73, atMs: NOW - 5_000, source: "tick" },
   ...over,
 });
@@ -28,6 +29,16 @@ it("warns before the phone goes into a pocket", () => {
   expect(readiness(m({ risk: true }), NOW).level).toBe("warn");
   expect(readiness(m({ viaWeb: true }), NOW).text).toContain("browser");
   expect(myReadiness(readiness(m({ risk: true }), NOW)).text).toContain("Your phone");
+});
+
+it("never says ready when it can't know", () => {
+  // An older Buds doesn't say whether the phone may pause it.
+  expect(readiness(m({ risk: undefined }), NOW).level).toBe("warn");
+  const offline = { connected: false, myUserId: "a" };
+  const list = readyList([m(), m({ userId: "b", name: "Bo" })], NOW, offline);
+  expect(list.map(({ m: x, r }) => [x.userId, r.level])).toEqual([["a", "off"], ["b", "warn"]]);
+  expect(list[0].r.text).toBe("You're offline");
+  expect(readiness(m(), NOW, { ...offline, connected: true }).level).toBe("ok");
 });
 
 it("lists travelers with problems first", () => {

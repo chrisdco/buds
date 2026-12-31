@@ -50,7 +50,7 @@ const room: RoomRow = {
   created_at: new Date().toISOString(),
   ended_at: null,
 };
-const seen = { v: 1, role: "traveler", sharing: true, appState: "fg", dev: "d" } as const;
+const seen = { v: 1, role: "traveler", sharing: true, appState: "fg", dev: "d", risk: false } as const;
 
 async function open() {
   useSessionStore.setState({ ready: true, userId: "u1", displayName: "Me" });
@@ -107,6 +107,15 @@ it("says who may drop off before leaving, and leads to the list", async () => {
   await act(async () => fireEvent.press(screen.getByTestId("room-ready")));
   expect(app.getPathname()).toBe("/room/r1/ready");
   expect(screen.getByText("Their phone may pause Buds in a pocket")).toBeTruthy();
+});
+
+it("offline, the list doesn't claim anyone is set", async () => {
+  await open();
+  await act(async () => fireEvent.press(screen.getByTestId("room-ready")));
+  await act(async () => useRoomStore.setState({ connection: "reconnecting", connectionSince: Date.now() } as never));
+  expect(screen.getAllByText("You're offline").length).toBeGreaterThan(0);
+  expect(screen.queryByText("Sharing live")).toBeNull();
+  expect(screen.queryByText("Everyone is set")).toBeNull();
 });
 
 it("offers a text message once there has been no internet for a minute", async () => {

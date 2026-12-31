@@ -28,7 +28,9 @@ export default function ReadyScreen() {
   const ts = useTypeScale();
   const room = useRoomStore((s) => s.room);
   const members = useMembersStore((s) => s.members);
+  const connected = useRoomStore((s) => s.connection === "connected");
   const myUserId = useSessionStore((s) => s.userId);
+  const backgroundSharing = useSessionStore((s) => s.backgroundSharing);
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 5_000);
@@ -36,7 +38,7 @@ export default function ReadyScreen() {
   }, []);
   if (!room) return null;
 
-  const list = readyList(Object.values(members), nowMs);
+  const list = readyList(Object.values(members), nowMs, { connected, myUserId });
   const me = myUserId ? members[myUserId] : undefined;
   const mine = list.find(({ m }) => m.userId === myUserId);
   const others = list.filter(({ m }) => m.userId !== myUserId);
@@ -49,7 +51,7 @@ export default function ReadyScreen() {
   };
 
   // One thing to press for my own problem.
-  const fix = !me
+  const fix = !me || !connected
     ? null
     : !me.sharing
       ? { label: "Share my location", run: () => void roomsRpc.setSharing(room.id, true) }
@@ -59,7 +61,9 @@ export default function ReadyScreen() {
             run: () => void hasLocationPermission("foreground").then((ok) => (ok ? setNowMs(Date.now()) : Linking.openSettings())),
           }
         : me.risk
-          ? { label: "Keep Buds running", run: () => void requestBatteryOptimizationExemption().then(recheckPhone) }
+          ? !backgroundSharing
+            ? { label: "Share with the screen off", run: () => void useSessionStore.getState().setBackgroundSharing(true) }
+            : { label: "Keep Buds running", run: () => void requestBatteryOptimizationExemption().then(recheckPhone) }
           : null;
 
   return (
@@ -67,9 +71,11 @@ export default function ReadyScreen() {
       <NavHeader title="Ready to go?" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <Text style={ts.section} accessibilityRole="header">
-          {ready === list.length ? "Everyone is set" : `${ready} of ${list.length} are set`}
+          {!connected ? "You're offline" : ready === list.length ? "Everyone is set" : `${ready} of ${list.length} are set`}
         </Text>
-        <Text style={[ts.rowSub, styles.sub]}>Check before you leave. It&apos;s harder to fix on the road.</Text>
+        <Text style={[ts.rowSub, styles.sub]}>{connected
+            ? "Check before you leave. It's harder to fix on the road."
+            : "Buds can't check the others until you're back online."}</Text>
 
         {mine && (
           <GroupedCard>

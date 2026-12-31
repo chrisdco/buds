@@ -11,8 +11,19 @@ export interface Readiness {
   text: string;
 }
 
-export function readiness(m: MemberLive, nowMs: number): Readiness {
+/** This phone's own link: without it, nothing here is known to be true now. */
+export interface MyLink {
+  connected: boolean;
+  myUserId: string | null | undefined;
+}
+
+export function readiness(m: MemberLive, nowMs: number, link?: MyLink): Readiness {
   if (m.arrivedAt) return { level: "ok", text: "Already there" };
+  if (link && !link.connected) {
+    return m.userId === link.myUserId
+      ? { level: "off", text: "You're offline" }
+      : { level: "warn", text: "Can't check while you're offline" };
+  }
   if (!m.sharing) return { level: "off", text: "Not sharing their location" };
   if (!m.pos) return { level: "off", text: "No location yet" };
   if ((staleAge(m, nowMs) ?? 0) > STALE_POS_MS || !m.online) {
@@ -21,6 +32,8 @@ export function readiness(m: MemberLive, nowMs: number): Readiness {
   }
   if (m.viaWeb) return { level: "warn", text: "In a browser: stops when their phone locks" };
   if (m.risk) return { level: "warn", text: "Their phone may pause Buds in a pocket" };
+  // Older versions of Buds don't say: not knowing isn't the same as fine.
+  if (m.risk == null) return { level: "warn", text: "Can't check their phone. It may have an older Buds" };
   return { level: "ok", text: "Sharing live" };
 }
 
@@ -29,15 +42,16 @@ export function myReadiness(r: Readiness): Readiness {
   const mine: Record<string, string> = {
     "Not sharing their location": "You're not sharing your location",
     "Their phone may pause Buds in a pocket": "Your phone may pause Buds in your pocket",
+    "Can't check their phone. It may have an older Buds": "Checking your phone",
   };
   return { ...r, text: mine[r.text] ?? r.text };
 }
 
 /** Travelers, problems first. */
-export function readyList(members: MemberLive[], nowMs: number): { m: MemberLive; r: Readiness }[] {
+export function readyList(members: MemberLive[], nowMs: number, link?: MyLink): { m: MemberLive; r: Readiness }[] {
   const order: Record<ReadyLevel, number> = { off: 0, warn: 1, ok: 2 };
   return members
     .filter((m) => m.role === "traveler")
-    .map((m) => ({ m, r: readiness(m, nowMs) }))
+    .map((m) => ({ m, r: readiness(m, nowMs, link) }))
     .sort((a, b) => order[a.r.level] - order[b.r.level] || a.m.name.localeCompare(b.m.name));
 }

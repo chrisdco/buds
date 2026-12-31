@@ -15,8 +15,9 @@ explains what Buds collects, why, and what you control.
   sharing, including with the screen off. Live updates pass through our
   realtime service and are not stored; a single "last known position" is
   kept so members who reconnect can see where you were, and it is deleted
-  within about 15 minutes of the trip ending or you leaving the room.
-- **Trip details you enter:** room names and destinations.
+  within about half an hour of the trip ending or you leaving the room.
+- **Trip details you enter:** room names and destinations. They stay on our
+  servers after the trip ends.
 - **Your display name**, shown to members of rooms you join.
 - **An anonymous account ID** created on first launch. Buds has no email,
   phone number or password sign-up.
@@ -43,7 +44,15 @@ explains what Buds collects, why, and what you control.
 ## Who sees it
 
 - **Members of your trip room** see your name, your location while you
-  share, and the room's destinations. Nobody else does.
+  share, and the room's destinations.
+- **Anyone with the trip's link or code** can join it and see the same,
+  unless the host has locked the trip. When watching in a browser is on, up
+  to 10 people can also watch from the link without Buds. It is always on for
+  "Share live". The host sees the names of people watching in a browser and
+  can remove anyone.
+- **After someone is removed**, Buds takes them off the trip straight away.
+  Someone using a changed copy of the app could keep receiving live updates
+  for a short time, until their access runs out.
 - **People you have been on a trip with**, or have invited, can see your
   profile picture. Their phones keep a small copy.
 - **People who were on the trip** see the photos added to it. They can save
@@ -65,7 +74,8 @@ explains what Buds collects, why, and what you control.
 - Take back a photo you added, or report one of someone else's.
 - Delete your data: Settings → "Delete my data" leaves all your rooms and
   deletes your memberships, names, positions, destinations, profile picture
-  and trip photos from our servers, then wipes Buds from this phone. If you no longer have the app,
+  and trip photos from our servers, then wipes Buds from this phone. The
+  name and shared destination of a trip you were on with others stay. If you no longer have the app,
   email [contact] and we will delete it for you.
 
 ## Children

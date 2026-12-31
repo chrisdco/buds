@@ -1,10 +1,11 @@
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import { resetTalk } from "@/features/talk/inbound";
 import { recordRoomVisit } from "@/lib/activeRoom";
 import { serverNowMs, setServerNowMs } from "@/lib/time";
 import { myTravel, useTravelStore } from "@/lib/travel";
 import { isPausedByBattery } from "@/services/location/battery";
+import { hasLocationPermission } from "@/services/location/permissions";
 import { roomsRpc } from "@/services/rpc/rooms";
 import {
   dispatchControl,
@@ -49,17 +50,25 @@ export function setRoomTransportFactory(factory: RoomTransportFactory): void {
 
 // Android may pause Buds with the screen off: the group's "Ready to go?"
 // list says so before it happens. Asked on connect and on every return.
-let phoneMayPause = false;
+// Null until it is known: the others then see "can't check", never a false "fine".
+let phoneMayPause: boolean | null = null;
+
+async function sharingMayStop(): Promise<boolean> {
+  if (!useSessionStore.getState().backgroundSharing) return true;
+  // Android shares with the screen off on "While using the app"; iOS needs "Always".
+  if (Platform.OS === "ios") return !(await hasLocationPermission("background"));
+  return isPausedByBattery();
+}
 
 function checkPhoneMayPause(gen: number): void {
-  void isPausedByBattery().then((risk) => {
+  void sharingMayStop().then((risk) => {
     if (gen !== generation || risk === phoneMayPause) return;
     phoneMayPause = risk;
     retrackPresence();
   });
 }
 
-/** After the battery question: did the answer change anything? */
+/** After the battery question or the screen-off switch: did the answer change anything? */
 export function recheckPhone(): void {
   checkPhoneMayPause(generation);
 }
@@ -82,7 +91,7 @@ function presenceMeta(): PresenceMeta {
     appState: AppState.currentState === "active" ? "fg" : "bg",
     dev: session.deviceId,
     go: myTravel(currentRoomId),
-    ...(phoneMayPause ? { risk: true } : null),
+    ...(phoneMayPause != null ? { risk: phoneMayPause } : null),
   };
 }
 

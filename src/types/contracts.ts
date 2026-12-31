@@ -158,7 +158,7 @@ export interface PresenceMeta {
   dev: string; // device instance id, disambiguates one account on two devices
   /** How they travel. Missing (older builds) reads as a car. */
   go?: Travel;
-  /** Their phone may pause Buds with the screen off (battery saving). */
+  /** Their phone may pause Buds with the screen off (battery saving, or screen-off sharing is off). Missing: not known. */
   risk?: boolean;
 }
 
@@ -314,6 +314,6 @@ export interface MemberLive {
   carRole?: "driver" | "passenger" | null;
   /** How they travel, last heard from their phone. */
   go?: Travel;
-  /** Their phone may pause Buds with the screen off. */
+  /** Their phone may pause Buds with the screen off; undefined when it hasn't said. */
   risk?: boolean;
 }

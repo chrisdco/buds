@@ -39,6 +39,8 @@ export default function JoinRoomScreen() {
   const [scanning, setScanning] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const [clipboardCode, setClipboardCode] = useState<string | null>(null);
+  // Copied from a "Share live" invite: they were asked to watch, not to share.
+  const clipboardWatch = useRef(false);
   const [cameraDenied, setCameraDenied] = useState<"ask" | "blocked" | null>(null);
   const scanHandled = useRef(false);
   // Double-submit guard (same race as create: the `busy` state lags a render).
@@ -51,7 +53,10 @@ export default function JoinRoomScreen() {
       try {
         const text = await Clipboard.getStringAsync();
         const parsed = text ? parseInviteCode(text) : null;
-        if (parsed && parsed !== code) setClipboardCode(parsed);
+        if (parsed && parsed !== code) {
+          clipboardWatch.current = isWatchLink(text);
+          setClipboardCode(parsed);
+        }
       } catch {
         // Clipboard is best-effort only.
       }
@@ -84,6 +89,12 @@ export default function JoinRoomScreen() {
       busyRef.current = false;
       setBusy(false);
     }
+  };
+
+  /** The copied code is in the field: join the way its link meant. */
+  const takeClipboard = () => {
+    if (clipboardWatch.current) setRole("spectator");
+    setClipboardCode(null);
   };
 
   const startScan = async () => {
@@ -175,7 +186,7 @@ export default function JoinRoomScreen() {
                   const next = normalizeCode(text);
                   setCode(next);
                   setError(null);
-                  if (next === clipboardCode) setClipboardCode(null);
+                  if (next === clipboardCode) takeClipboard();
                 }}
                 placeholder="Trip code"
                 placeholderTextColor={colors.textDim}
@@ -223,7 +234,7 @@ export default function JoinRoomScreen() {
                 testID="join-paste"
                 onPress={() => {
                   setCode(clipboardCode);
-                  setClipboardCode(null);
+                  takeClipboard();
                 }}
               >
                 <AppSymbol name={icons.paste} fallback={icons.paste.fallback} size={16} tintColor={colors.text} />

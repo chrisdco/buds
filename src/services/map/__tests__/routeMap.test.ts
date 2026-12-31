@@ -1,5 +1,6 @@
 import { OfflineManager } from "@maplibre/maplibre-react-native";
 
+import { useRouteMapStore } from "@/stores/routeMapStore";
 import {
   clearTripPack,
   planRouteMap,
@@ -72,7 +73,7 @@ describe("saveRouteMap", () => {
     Object.assign(OfflineManager, {
       createPack,
       getPacks: async () => [],
-      deletePack: jest.fn(),
+      deletePack: jest.fn(async () => {}),
     });
   });
 
@@ -83,7 +84,38 @@ describe("saveRouteMap", () => {
     );
     expect(seen).toEqual([0, 1, 2]);
     createPack.mockRejectedValueOnce(new Error("disk full"));
-    await expect(saveRouteMap(plan, () => {})).resolves.toBe(false);
+    await expect(saveRouteMap({ ...plan }, () => {})).resolves.toBe(false);
+  });
+
+  it("stops a box that hangs, and a retry only fetches what's missing", async () => {
+    jest.useFakeTimers();
+    try {
+      const again = { ...plan };
+      createPack
+        .mockImplementationOnce(async (_o, progress) => {
+          progress({}, { state: "complete", percentage: 100 });
+          return { id: "first" };
+        })
+        .mockImplementationOnce(async () => ({ id: "stuck" }));
+      const save = saveRouteMap(again, () => {});
+      await jest.advanceTimersByTimeAsync(91_000);
+      await expect(save).resolves.toBe(false);
+      expect(OfflineManager.deletePack).toHaveBeenCalledWith("stuck");
+      expect(OfflineManager.deletePack).not.toHaveBeenCalledWith("first");
+      createPack.mockClear();
+      await expect(saveRouteMap(again, () => {})).resolves.toBe(true);
+      expect(createPack).toHaveBeenCalledTimes(1);
+      expect(createPack.mock.calls[0][0].bounds).toEqual(plan.boxes[1]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("forgets the saved route with the trip", async () => {
+    useRouteMapStore.getState().begin("r1:1,2", plan);
+    await clearTripPack();
+    useRouteMapStore.getState().update(plan, { state: "saved" });
+    expect(useRouteMapStore.getState().save).toBeNull();
   });
 
   it("stops when the trip is left", async () => {

@@ -67,6 +67,10 @@ is `e2e/drive/bud.ts`: it can start a trip, drive, send an SOS and end it.
 - [ ] The five questions in [competitors.md](competitors.md), section 7.
 - [ ] Two-wheeler minutes: a fair source for how they differ from a car.
 - [ ] Ended trips and names stay on the server. How long is right?
+- [ ] Someone removed from a trip: the live channel only checks membership when
+  it is joined or gets a new token, so a changed copy of Buds could keep
+  listening until its token runs out. The cure is a new channel name after a
+  removal: a database change that older apps must understand first.
 - [ ] #186 (README and license) is still open.
 - [ ] 16 branches from September look replaced by later work, but nobody has
   compared them. Check, then delete.

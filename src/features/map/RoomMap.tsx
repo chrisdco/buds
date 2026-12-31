@@ -63,6 +63,11 @@ export function RoomMap({
       logo={false}
       attributionPosition={ornamentPosition}
       onLongPress={(event) => onLongPress?.(event.nativeEvent.lngLat)}
+      // From the first touch: waiting for the end lets a following camera pull
+      // the map back under the finger.
+      onRegionWillChange={(event) => {
+        if (event.nativeEvent.userInteraction) onUserPan?.();
+      }}
       onRegionDidChange={(event) => {
         if (event.nativeEvent.userInteraction) onUserPan?.();
         onRegionChange?.(event.nativeEvent.userInteraction);

@@ -50,6 +50,7 @@ export function glideMs(prevAtMs: number | null, atMs: number): number {
  * it, so corners are driven, not cut. Jumps and
  * reduced-motion users get the new position straight away.
  *
+ * `still`: the map is covered by another page, so nothing glides (battery).
  * `bearing` is the way they face, for a vehicle; 0 until anything says so.
  */
 export function useGlidingPosition(
@@ -57,6 +58,7 @@ export function useGlidingPosition(
   atMs: number,
   route?: LngLat[],
   heading?: number,
+  still = false,
 ): { lngLat: LngLat; bearing: number } {
   const reduceMotion = useReducedMotion();
   const [shown, setShown] = useState(() => ({ lngLat: target, bearing: facing(target, route, heading) ?? 0 }));
@@ -84,6 +86,7 @@ export function useGlidingPosition(
     };
     if (
       reduceMotion ||
+      still ||
       duration === 0 ||
       haversineMeters(from[1], from[0], lat, lng) > JUMP_M ||
       (from[0] === lng && from[1] === lat)
@@ -111,7 +114,7 @@ export function useGlidingPosition(
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [lng, lat, atMs, reduceMotion]);
+  }, [lng, lat, atMs, reduceMotion, still]);
 
   return shown;
 }

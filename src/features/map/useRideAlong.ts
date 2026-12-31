@@ -32,7 +32,7 @@ export function useRideAlong(args: {
 }): void {
   const { cameraRef, member, cameraMode, padTop, padBottom } = args;
   const reduceMotion = useReducedMotion();
-  const last = useRef<{ id: string; atMs: number; lat: number; lng: number; bearing: number; fast: boolean } | null>(null);
+  const last = useRef<{ id: string; atMs: number; lat: number; lng: number; bearing: number; fast: boolean; from: [number, number] } | null>(null);
   const pos = member?.pos;
   const id = member?.userId;
 
@@ -46,12 +46,13 @@ export function useRideAlong(args: {
     const road = r && r.source !== "straightline" ? r.coords : undefined;
     const at = placeOnRoute(pos.lat, pos.lng, pos.accuracy, road);
     // Standing still, a phone's heading spins: keep looking the same way.
-    const moved = prev == null || haversineMeters(prev.lat, prev.lng, at[1], at[0]) > 5;
+    // Measured from the last turn, not the last fix, so a crawl adds up.
+    const moved = prev == null || haversineMeters(prev.from[1], prev.from[0], at[1], at[0]) > 5;
     const bearing = (moved ? facing(at, road, pos.heading) : null) ?? prev?.bearing ?? 0;
     const speed = pos.speed ?? 0;
     const fast = prev?.fast ? speed > SLOW_MS : speed > FAST_MS;
     const jump = prev != null && haversineMeters(prev.lat, prev.lng, at[1], at[0]) > JUMP_M;
-    last.current = { id, atMs: pos.atMs, lat: at[1], lng: at[0], bearing, fast };
+    last.current = { id, atMs: pos.atMs, lat: at[1], lng: at[0], bearing, fast, from: moved ? at : prev.from };
     cameraRef.current?.easeTo({
       center: at,
       zoom: fast ? FAST_ZOOM : ZOOM,
@@ -66,6 +67,7 @@ export function useRideAlong(args: {
   // Off the trip, or nothing to follow any more.
   const gone = useUiStore((s) => s.rideWith != null) && (member == null || pos == null || member.arrivedAt != null);
   useEffect(() => {
-    if (gone) useUiStore.getState().setRideWith(null);
+    // Ended by itself: someone looking around keeps the map where it is.
+    if (gone) useUiStore.setState({ rideWith: null });
   }, [gone]);
 }

@@ -47,7 +47,7 @@ type PresenceMap = Record<string, PresenceMeta[]>;
 /** What presence says about travel and battery; what was last heard stays while they're away. */
 function fromMeta(meta: PresenceMeta | undefined, prev: MemberLive | undefined): { go?: Travel; risk?: boolean } {
   if (!meta) return { go: prev?.go, risk: prev?.risk };
-  return { go: isTravel(meta.go) ? meta.go : undefined, risk: meta.risk === true };
+  return { go: isTravel(meta.go) ? meta.go : undefined, risk: typeof meta.risk === "boolean" ? meta.risk : undefined };
 }
 
 function fromRow(row: MemberRow, prev: MemberLive | undefined, presence: PresenceMap): MemberLive {
@@ -222,7 +222,7 @@ export const useMembersStore = create<MembersState>()((set, get) => ({
       const online = metas != null;
       const appState = meta?.appState ?? m.appState;
       const { go, risk } = fromMeta(meta, m);
-      if (m.online === online && m.appState === appState && m.go === go && (m.risk ?? false) === (risk ?? false)) continue;
+      if (m.online === online && m.appState === appState && m.go === go && m.risk === risk) continue;
       members ??= { ...prev };
       members[userId] = { ...m, online, appState, go, risk };
     }

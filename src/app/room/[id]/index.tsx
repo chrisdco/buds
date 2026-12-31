@@ -1,7 +1,7 @@
 import type { CameraRef, MapRef } from "@maplibre/maplibre-react-native";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Linking, Pressable, Share, Text, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
@@ -403,6 +403,8 @@ export default function RoomScreen() {
   }, [nav, navTarget]);
   const guidanceTop = insets.top + 8;
   const locationGranted = useLocationGranted();
+  // Another page on top: no reason to animate the map under it.
+  const mapFocused = useIsFocused();
   const guide = useGuidance({
     cameraRef,
     nav,
@@ -756,10 +758,10 @@ export default function RoomScreen() {
     });
   };
   // Before anyone has arrived, and only while something can still be fixed.
-  const readiness = readyList(members, nowMs);
+  const readiness = readyList(members, nowMs, { connected: connection === "connected", myUserId });
   const readyCount = readiness.filter(({ r }) => r.level === "ok").length;
   const showReady =
-    isTraveler && readiness.length > 1 && readyCount < readiness.length && (tripProgress?.arrived ?? 0) === 0;
+    connection === "connected" && isTraveler && readiness.length > 1 && readyCount < readiness.length && (tripProgress?.arrived ?? 0) === 0;
   const onReady = () => {
     if (room) router.push(`/room/${room.id}/ready`);
   };
@@ -947,6 +949,7 @@ export default function RoomScreen() {
           members={positioned}
           hideSelf={!drawMe}
           vehicles={vehicles}
+          still={!mapFocused}
           nowMs={nowMs}
           myUserId={myUserId}
           selectedIds={focusUserIds}

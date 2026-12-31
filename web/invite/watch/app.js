@@ -59,9 +59,36 @@ let shown = "";
 /** Only when it changed: a redraw would take the focus from a button. */
 function show(html) {
   if (html === shown) return;
+  // Someone moving by keyboard or screen reader stays where they were.
+  const at = view.contains(document.activeElement) ? spotOf(document.activeElement) : null;
   shown = html;
   view.innerHTML = html;
+  if (at) view.querySelector(at)?.focus({ preventScroll: true });
 }
+
+/** A selector that finds the same control after a redraw. */
+function spotOf(el) {
+  for (const name of ["data-do", "data-go", "data-u", "href"]) {
+    const v = el.getAttribute(name);
+    if (v) return `[${name}="${CSS.escape(v)}"]`;
+  }
+  return null;
+}
+
+// A redraw between finger down and up would swallow the tap: wait for it.
+let pressing = false;
+let waiting = false;
+function released() {
+  if (!pressing) return;
+  // The click itself comes just after the finger lifts.
+  setTimeout(() => {
+    pressing = false;
+    if (waiting) render();
+  }, 60);
+}
+view.addEventListener("pointerdown", () => (pressing = true));
+addEventListener("pointerup", released);
+addEventListener("pointercancel", released);
 
 function message(title, body) {
   show(`<div class="end"><h1>${esc(title)}</h1>${body ? `<p class="dim">${esc(body)}</p>` : ""}
@@ -399,6 +426,8 @@ function fitTo(pts) {
 function render() {
   if (state.ended || !state.room) return;
   announceSos();
+  waiting = pressing;
+  if (pressing) return;
   const eta = (m) => (m.row.arrived_at ? Infinity : (routes.get(m.row.user_id)?.durationS ?? 1e9));
   const list = [...state.members.values()].sort((a, b) =>
     eta(a) - eta(b) || a.row.display_name.localeCompare(b.row.display_name),
@@ -457,14 +486,20 @@ function stopHtml(list) {
 function announceSos() {
   const calls = sosNow().filter(({ m }) => m.row.user_id !== state.me);
   document.title = calls.length ? `SOS: ${calls[0].m.row.display_name}` : TITLE;
+  const fresh = [];
   for (const { m, at } of calls) {
     const key = `${m.row.user_id}:${at}`;
     if (state.sosSeen.has(key)) continue;
     state.sosSeen.add(key);
-    say.textContent = `SOS. ${m.row.display_name} needs help.`;
-    navigator.vibrate?.([300, 120, 300, 120, 600]);
-    document.getElementById("panel").scrollTop = 0;
+    fresh.push(m.row.display_name);
   }
+  if (!fresh.length) return;
+  // Cuts in over whatever is being read, unlike everything else said here.
+  say.setAttribute("aria-live", "assertive");
+  say.textContent = `SOS. ${fresh.join(" and ")} ${fresh.length > 1 ? "need" : "needs"} help.`;
+  setTimeout(() => say.setAttribute("aria-live", "polite"), 1_000);
+  navigator.vibrate?.([300, 120, 300, 120, 600]);
+  document.getElementById("panel").scrollTop = 0;
 }
 
 const initial = (name) => ([...(name || "?").trim()][0] || "?").toUpperCase();
@@ -736,6 +771,7 @@ function end(why) {
   if (state.ended) return;
   state.ended = true;
   clearInterval(timer);
+  document.title = TITLE;
   void stopSharing();
   routes.clear();
   if (map) drawRoutes();
@@ -862,7 +898,8 @@ async function start(name, role) {
   if (!(await snapshot())) return;
   render();
   await connect();
-  if (role === "traveler" && !saved?.off) await startSharing();
+  // The watch link never starts sharing by itself, even for someone on the trip.
+  if (role === "traveler" && share && !saved?.off) await startSharing();
   void refreshRoutes();
   // Ages, ETAs and expiring statuses move on their own; re-check the room
   // now and then in case a drop notice was missed.

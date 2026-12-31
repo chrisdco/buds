@@ -2,6 +2,7 @@
 // link that failed on a bad connection can be tried again.
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { useCameraPermissions } from "expo-camera";
+import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
 import { BackHandler, Text } from "react-native";
@@ -87,6 +88,14 @@ it("a share live link joins to watch, never to share", async () => {
   joinRoom.mockResolvedValue(joined("r1"));
   await open("/join/ABC234?watch=1");
   expect(joinRoom).toHaveBeenCalledWith(expect.objectContaining({ role: "spectator" }));
+});
+
+it("a pasted share live link joins to watch too", async () => {
+  const copied = jest.spyOn(Clipboard, "getStringAsync").mockResolvedValue("Follow along: https://buds-join.vercel.app/join/ABC234?watch=1");
+  await open("/join");
+  await press("join-paste");
+  expect(screen.getByTestId("join-role-spectator").props.accessibilityState).toMatchObject({ selected: true });
+  copied.mockRestore();
 });
 
 it("doesn't offer a retry when the room has ended", async () => {
