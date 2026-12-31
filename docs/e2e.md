@@ -41,6 +41,7 @@ Config is `e2e.config.ts`; shared steps are in `e2e/helpers.ts`.
 |---|---|
 | `event.e2e.ts` | Event room: first stop required, plan pill, itinerary, add and drive a car, end from settings |
 | `room.e2e.ts` | Meet up: create, destination search, adjust-pin cancel, member focus, road route and Navigate, arrival, end trip |
+| `drive/drive.e2e.ts` | Two people driving real roads: a scripted friend (`drive/bud.ts`) starts the trip and both move. Cars, ride along, SOS, no signal, replay. Only when asked for |
 | `tabs.e2e.ts` | Home / Trips / Profile tabs, a trip preset |
 
 Each test starts from Home with a fixed mock location (Mumbai).
@@ -58,6 +59,13 @@ secrets, and nothing on your machine (no Docker):
    minified like the real release, so R8 stripping something shows up.
 3. Boots a Pixel 6 emulator (API 34) and runs `scripts/ci-e2e.sh`.
 4. Uploads each test's trace and logcat as the `e2e-results` artifact.
+
+**The drive** runs on its own: Actions -> E2E -> Run workflow, with
+`e2e/drive` in the box. Each step's result is a note on the run's page.
+Pictures of every step, a 30 second video of riding along and the frame
+counts are in the `e2e-results` download, under `drive-results`. The
+emulator has no real graphics chip, so its smoothness is a warning sign at
+most, and battery still needs a real phone.
 
 It isn't a required check, so auto-merge doesn't wait for it.
 

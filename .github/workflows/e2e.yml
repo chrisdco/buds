@@ -12,6 +12,10 @@ name: E2E
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Run one part, e.g. e2e/drive (empty: everything)"
+        default: ""
   pull_request:
     types: [labeled]
 
@@ -57,6 +61,8 @@ jobs:
           eval "$(supabase status -o env | grep '^ANON_KEY=')"
           echo "EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54331" >> "$GITHUB_ENV"
           echo "EXPO_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          # The scripted friend (e2e/drive) runs on this machine, not the emulator.
+          echo "BUD_SUPABASE_URL=http://127.0.0.1:54331" >> "$GITHUB_ENV"
 
       # Release APK with the current JS embedded (no Metro on the emulator).
       - uses: actions/setup-java@v4
@@ -89,11 +95,14 @@ jobs:
           arch: x86_64
           # ATD ("automated test device"): a trimmed image built for CI, without
           # the Pixel Launcher whose "isn't responding" dialog covered the app.
-          target: google_atd
+          # The drive test takes pictures, which come out black on ATD, so
+          # that part runs on the full image (the script hides its dialogs).
+          target: ${{ inputs.only == 'e2e/drive' && 'google_apis' || 'google_atd' }}
           profile: pixel_6
-          disable-animations: true
+          # Off means "reduced motion" to the app: no gliding cars, no replay.
+          disable-animations: ${{ inputs.only != 'e2e/drive' }}
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash scripts/ci-e2e.sh
+          script: bash scripts/ci-e2e.sh ${{ inputs.only }}
 
       - name: Upload results
         if: always()
@@ -104,6 +113,7 @@ jobs:
             .e2e/results
             .e2e/report.json
             logcat.txt
+            drive-results
           if-no-files-found: ignore
 
       - name: Stop Supabase
