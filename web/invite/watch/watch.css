@@ -43,6 +43,19 @@ p.dim { margin: 6px 0 0; font-size: 15px; }
 .chip { flex: none; border: 0; border-radius: 999px; background: var(--fill); color: var(--text); text-decoration: none;
   font: 600 14px/1 Inter, system-ui, sans-serif; padding: 13px 16px; cursor: pointer; }
 
+/* Help first, then where everyone meets. Red is only ever SOS. */
+.sos-card, .stop-card { display: flex; gap: 12px; align-items: center; justify-content: space-between; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; }
+.sos-card > div, .stop-card > div { min-width: 0; overflow-wrap: anywhere; }
+.sos-card strong, .stop-card strong { display: block; font-size: 17px; line-height: 1.3; font-weight: 600; }
+.sos-card span, .stop-card span { font-size: 14px; }
+.sos-card { background: #B3140F; color: #fff; }
+.sos-card .chip { background: #fff; }
+.stop-card { background: var(--fill); }
+.stop-card .chip { background: #fff; }
+.by { display: flex; gap: 6px; margin-bottom: 12px; }
+.by button { flex: 1; border: 0; border-radius: 999px; min-height: 40px; background: var(--fill); color: var(--text); font: 600 14px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+.by button[aria-pressed="true"] { background: #000; color: #fff; }
+
 .members { list-style: none; margin: 14px 0 0; padding: 0 0 12px; }
 .members button {
   all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
@@ -84,6 +97,10 @@ input:focus { border-color: #000; background: #fff; }
   display: grid; place-items: center; font: 600 15px/1 Inter, system-ui, sans-serif;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
 .face.stale { filter: grayscale(1); opacity: 0.7; }
+.face.sos { border-color: #B3140F; box-shadow: 0 0 0 5px rgba(179, 20, 15, 0.35), 0 2px 8px rgba(0, 0, 0, 0.25); filter: none; opacity: 1; animation: sos 1.2s ease-in-out infinite; }
+@keyframes sos { 50% { box-shadow: 0 0 0 12px rgba(179, 20, 15, 0.12), 0 2px 8px rgba(0, 0, 0, 0.25); } }
 .dest { width: 26px; height: 26px; border-radius: 7px; background: #000; border: 8px solid #000; box-shadow: 0 0 0 3px #fff, 0 3px 10px rgba(0, 0, 0, 0.3); }
 .dest::after { content: ""; display: block; width: 10px; height: 10px; border-radius: 2px; background: #fff; }
-@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+.dest.stop { border-radius: 50%; }
+.dest.stop::after { border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } .face.sos { animation: none; } }

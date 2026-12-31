@@ -8,8 +8,10 @@ import type { RoomMode, RoomSettings } from "@/types/contracts";
  */
 export const INVITE_ORIGIN = "https://buds-join.vercel.app";
 
-export function inviteUrl(code: string): string {
-  return `${INVITE_ORIGIN}/join/${code}`;
+export function inviteUrl(code: string, mode?: RoomMode): string {
+  // "Share live" is one person sharing: the link says so, and the app opens
+  // it as someone who only watches (app/join/[code].tsx).
+  return `${INVITE_ORIGIN}/join/${code}${mode === "solo" ? "?watch=1" : ""}`;
 }
 
 /** The web viewer: watch the room in a browser, once the host allows it. */
@@ -50,8 +52,8 @@ export function inviteMessage(
   dest: string | null,
 ): string {
   const follow = room.mode === "solo" ? "Follow along on the map:" : "See each other on the map on the way:";
-  return `${inviteHeadline(room.mode, room.name, dest, room.settings?.stop_on_arrival === true)} ${follow}\n${inviteUrl(room.code)}\n${
-    room.settings?.web_join === true ? `No app needed, it works in your browser. Code: ${room.code}` : `(or enter code ${room.code} in Buds)`
+  return `${inviteHeadline(room.mode, room.name, dest, room.settings?.stop_on_arrival === true)} ${follow}\n${inviteUrl(room.code, room.mode)}\n${
+    room.settings?.web_join === true || (room.mode === "solo" && room.settings?.web_view === true) ? `No app needed, it works in your browser. Code: ${room.code}` : `(or enter code ${room.code} in Buds)`
   }`;
 }
 

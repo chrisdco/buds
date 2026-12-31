@@ -17,6 +17,11 @@ export function serverOffsetMs(): number {
   return skewMs;
 }
 
+/** "11:42 PM" (or 23:42), the way the phone writes the time. */
+export function clockTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
 export function formatDurationS(seconds: number): string {
   if (seconds < 60) return "<1 min";
   const minutes = Math.round(seconds / 60);

@@ -1,4 +1,4 @@
-import { parseInviteCode } from "@/lib/ids";
+import { isWatchLink, parseInviteCode } from "@/lib/ids";
 import { inviteHeadline, inviteMessage, inviteUrl, nudgeMessage, whatsappShareUrl } from "@/lib/invite";
 
 describe("invite links", () => {
@@ -19,6 +19,14 @@ describe("invite links", () => {
     const url = inviteUrl("ABC234");
     expect(url).toMatch(/^https:\/\/.+\/join\/ABC234$/);
     expect(parseInviteCode(url)).toBe("ABC234");
+  });
+
+  it("share live sends a link that only watches", () => {
+    const text = inviteMessage({ mode: "solo", name: "x", code: "ABC234", settings: { web_view: true, web_join: false } }, null);
+    expect(text).toContain("it works in your browser");
+    expect(parseInviteCode(text)).toBe("ABC234");
+    expect(isWatchLink(text)).toBe(true);
+    expect(isWatchLink(inviteUrl("ABC234", "converge"))).toBe(false);
   });
 
   it("lead with the place when there is one", () => {
