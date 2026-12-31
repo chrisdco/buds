@@ -32,6 +32,17 @@ export function computeOverlapPct(mine: RouteResult, other: RouteResult): number
   return samples === 0 ? 0 : Math.round((near / samples) * 100);
 }
 
+// Routes are replaced, never changed, so each pair is worked out once and not
+// again on every location update.
+const overlaps = new WeakMap<RouteResult, WeakMap<RouteResult, number>>();
+function overlapPct(mine: RouteResult, other: RouteResult): number {
+  let known = overlaps.get(mine);
+  if (!known) overlaps.set(mine, (known = new WeakMap()));
+  let pct = known.get(other);
+  if (pct == null) known.set(other, (pct = computeOverlapPct(mine, other)));
+  return pct;
+}
+
 function insightsFor(snap: ClientSnapshot, viewerId: string) {
   const perMember: Record<string, MemberInsight> = {};
   const myRoute = snap.routes[viewerId];
@@ -39,7 +50,7 @@ function insightsFor(snap: ClientSnapshot, viewerId: string) {
     const insight = routeInsight(snap, m.userId);
     if (m.userId !== viewerId && myRoute) {
       const theirRoute = snap.routes[m.userId];
-      if (theirRoute) insight.overlapPct = computeOverlapPct(myRoute, theirRoute);
+      if (theirRoute) insight.overlapPct = overlapPct(myRoute, theirRoute);
     }
     perMember[m.userId] = insight;
   }

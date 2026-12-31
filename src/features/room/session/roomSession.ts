@@ -18,6 +18,7 @@ import { ensureNotificationPermission } from "@/services/notifications";
 import { sendEvt } from "@/services/realtime/roomChannel";
 import { getAppConfig } from "@/lib/appConfig";
 import { ensureRoutes } from "@/services/routing/routeManager";
+import { setMySharing } from "@/services/location/setMySharing";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useMembersStore } from "@/stores/membersStore";
 import { useRoomStore } from "@/stores/roomStore";
@@ -223,7 +224,7 @@ export function startRoomSession(options: RoomSessionOptions = {}): () => void {
     void (async () => {
       try {
         if (action === "here") await roomsRpc.markArrived(room.id);
-        else await roomsRpc.setSharing(room.id, !live.sharing);
+        else await setMySharing(room.id, !live.sharing);
       } catch {
         // Same as a refusal: the old text comes back below.
       }

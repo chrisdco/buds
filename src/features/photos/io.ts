@@ -116,7 +116,7 @@ export function rename(roomId: string, from: string, to: string): void {
   outFile(roomId, from).rename(`${to}.jpg`);
 }
 
-async function fetchTo(path: string, dir: Directory, dest: File): Promise<string | null> {
+async function download(path: string, dir: Directory, dest: File): Promise<string | null> {
   if (dest.exists) return dest.uri;
   const auth = await headers();
   if (!auth) return null;
@@ -131,6 +131,17 @@ async function fetchTo(path: string, dir: Directory, dest: File): Promise<string
     drop(part);
     return null;
   }
+}
+// One download per photo at a time: the album polls, and two at once would
+// write the same file and could delete each other's result.
+const inFlight = new Map<string, Promise<string | null>>();
+function fetchTo(path: string, dir: Directory, dest: File): Promise<string | null> {
+  let p = inFlight.get(path);
+  if (!p) {
+    p = download(path, dir, dest).finally(() => inFlight.delete(path));
+    inFlight.set(path, p);
+  }
+  return p;
 }
 export const fetchThumb = (roomId: string, id: string) => fetchTo(`${roomId}/${id}_t.jpg`, kept(roomId), thumbFile(roomId, id));
 export const fetchFull = async (roomId: string, id: string) =>

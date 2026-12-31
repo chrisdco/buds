@@ -16,6 +16,7 @@ import { MODE_OPTIONS } from "@/modes/modeOptions";
 import { requestBatteryOptimizationExemption } from "@/services/location/battery";
 import { stopBackgroundUpdates } from "@/services/location/backgroundTask";
 import { ensureBackgroundLocation, hasLocationPermission } from "@/services/location/permissions";
+import { setMySharing } from "@/services/location/setMySharing";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useMembersStore } from "@/stores/membersStore";
 import { useRoomStore } from "@/stores/roomStore";
@@ -250,7 +251,7 @@ export default function RoomSettingsScreen() {
                     value={me.sharing}
                     label="Share my location"
                     testID="settings-sharing"
-                    onValueChange={(sharing) => void roomsRpc.setSharing(room.id, sharing)}
+                    onValueChange={(sharing) => void setMySharing(room.id, sharing)}
                   />
                 }
               />

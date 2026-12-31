@@ -21,6 +21,8 @@ const LAST_SEEN_INTERVAL_MS = 60_000;
 const LAST_SEEN_ALONE_MS = 20_000;
 /** After a failed last_seen write, wait this long before trying again (no signal = no burst). */
 const LAST_SEEN_RETRY_MS = 15_000;
+/** A save with no answer for this long no longer holds up the next one. */
+const LAST_SEEN_STUCK_MS = 45_000;
 /** On reconnect, re-send the latest position only if it's this fresh. */
 const RESEND_MAX_AGE_MS = 2 * 60_000;
 /** Older fixes (a cached last-known position) stay off the recap path. */
@@ -54,16 +56,25 @@ export function createPublisher(ctx: PublishContext): Publisher {
     isBackground: ctx.isBackground,
     hasWatchers: () => hasWatchers(useMembersStore.getState().members, ctx.userId),
   });
+  // Your own dot keeps its pace when nobody is looking: the map, the turn
+  // distance and arrival read it here, and painting it sends nothing.
+  const paint = createSendThrottle({ isBackground: ctx.isBackground });
   let lastSeenSentAt = 0;
   let lastSeenFailedAt = 0;
   // One write at a time: on a weak signal a request can outlive several ticks.
-  let lastSeenInFlight = false;
+  // A request with no answer stops counting after a while: app timers pause
+  // in the background, so its own timeout may never fire.
+  let lastSeenStartedAt = 0;
   let latest: LocTick | null = null;
   const markSent = () => useRoomStore.getState().markSent(Date.now());
 
   const upsertLastSeen = (tick: LocTick) => {
-    if (lastSeenInFlight) return;
-    lastSeenInFlight = true;
+    const startedAt = Date.now();
+    if (lastSeenStartedAt && startedAt - lastSeenStartedAt < LAST_SEEN_STUCK_MS) return;
+    lastSeenStartedAt = startedAt;
+    const settled = () => {
+      if (lastSeenStartedAt === startedAt) lastSeenStartedAt = 0;
+    };
     roomsRpc
       .updateLastSeen({
         roomId: ctx.roomId,
@@ -76,10 +87,16 @@ export function createPublisher(ctx: PublishContext): Publisher {
         (res) => {
           // Only back off after a confirmed write — a failed upsert must be
           // retried on the next accepted tick, not blacked out for 60s.
-          lastSeenInFlight = false;
+          settled();
           if (res.ok) {
             lastSeenSentAt = Date.now();
             markSent();
+          } else if (
+            res.error === "not_member" &&
+            useMembersStore.getState().members[ctx.userId]?.sharing === false
+          ) {
+            // The server says the same for paused: still on the trip.
+            lastSeenFailedAt = Date.now();
           } else if (res.error === "room_ended" || res.error === "not_member") {
             ctx.onLeaseLost?.();
           } else {
@@ -88,7 +105,7 @@ export function createPublisher(ctx: PublishContext): Publisher {
         },
         () => {
           // Transport failure (no signal): retry after a pause, not every tick.
-          lastSeenInFlight = false;
+          settled();
           lastSeenFailedAt = Date.now();
         },
       );
@@ -109,7 +126,13 @@ export function createPublisher(ctx: PublishContext): Publisher {
       if (Date.now() - fix.atMs < TRACK_MAX_FIX_AGE_MS) recordTrackFix(ctx.roomId, fix.lat, fix.lng, fix.atMs);
 
       const { send, moving } = throttle(fix);
-      if (!send) return false;
+      const own = paint(fix);
+      if (!send) {
+        if (own.send && !ctx.isBackground()) {
+          useMembersStore.getState().applyTick(buildTick(ctx.userId, fix, own.moving, serverNowMs()));
+        }
+        return false;
+      }
 
       const tick = buildTick(ctx.userId, fix, moving, serverNowMs());
 
@@ -143,7 +166,7 @@ export function createPublisher(ctx: PublishContext): Publisher {
     reset() {
       lastSeenSentAt = 0;
       lastSeenFailedAt = 0;
-      lastSeenInFlight = false;
+      lastSeenStartedAt = 0;
       latest = null;
     },
   };

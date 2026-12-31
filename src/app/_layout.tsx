@@ -125,7 +125,10 @@ function AppRoot() {
   const themeReady = useThemeStore((s) => s.ready);
   const ready = sessionReady && themeReady;
   const router = useRouter();
-  const [fontsLoaded] = useFonts(appFonts);
+  const [fontsLoaded, fontError] = useFonts(appFonts);
+  useEffect(() => {
+    if (fontError) reportError(fontError, { where: "fonts" });
+  }, [fontError]);
 
   useEffect(() => {
     void useSessionStore.getState().init();
@@ -190,7 +193,8 @@ function AppRoot() {
   // paint must already be Inter, never a system-font flash. LaunchScreen
   // then lifts it. If a readiness gate stalls, lift it anyway after 10 s and
   // skip the hand-over: the spinner is already showing.
-  const appReady = ready && fontsLoaded;
+  // A font that can't load (full storage) must not lock anyone out.
+  const appReady = ready && (fontsLoaded || fontError != null);
   useEffect(() => {
     if (!appReady) return;
     const t = setTimeout(() => setSettled(true), SETTLE_MS);

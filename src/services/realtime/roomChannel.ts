@@ -39,6 +39,12 @@ let quietTimer: ReturnType<typeof setInterval> | null = null;
 // mid-connect must not resurrect a connection for it or write its snapshot
 // into the next room. (Transports also go silent after close().)
 let generation = 0;
+// The one pending retry of a failed snapshot.
+let snapshotRetry: ReturnType<typeof setTimeout> | null = null;
+function cancelSnapshotRetry(): void {
+  if (snapshotRetry) clearTimeout(snapshotRetry);
+  snapshotRetry = null;
+}
 
 /** Selects the backend for subsequent connects (tests; R3 edge transport). */
 export function setRoomTransportFactory(factory: RoomTransportFactory): void {
@@ -109,7 +115,8 @@ function startQuietLookup(roomId: string, gen: number): ReturnType<typeof setInt
   }, QUIET_CHECK_MS);
 }
 
-async function refreshSnapshot(roomId: string, gen: number): Promise<void> {
+async function refreshSnapshot(roomId: string, gen: number, tries = 0): Promise<void> {
+  cancelSnapshotRetry();
   const result = await roomsRpc.getRoomSnapshot(roomId);
   if (gen !== generation) return; // left (or switched rooms) mid-fetch
   if (!result.ok) {
@@ -123,9 +130,22 @@ async function refreshSnapshot(roomId: string, gen: number): Promise<void> {
       // Transient (network/auth) failure: show reconnecting, keep the last
       // snapshot so the map doesn't blank on a blip.
       useRoomStore.getState().setConnection("reconnecting");
+      // The live connection may be fine, and then nothing else would ask
+      // again. If it's down, its return fetches a new snapshot anyway.
+      cancelSnapshotRetry();
+      snapshotRetry = setTimeout(
+        () => {
+          snapshotRetry = null;
+          if (gen === generation && transport?.isLive()) {
+            void refreshSnapshot(roomId, gen, tries + 1).catch(() => {});
+          }
+        },
+        Math.min(30_000, 2_000 * 2 ** tries),
+      );
     }
     return;
   }
+  if (transport?.isLive()) useRoomStore.getState().setConnection("connected");
   setServerNowMs(result.server_now_ms);
   useRoomStore.getState().applySnapshot(result, useSessionStore.getState().userId);
   useMembersStore.getState().applySnapshot(result.members);
@@ -217,6 +237,7 @@ export function activeRoomId(): string | null {
 
 export async function disconnectRoomChannel(): Promise<void> {
   generation++;
+  cancelSnapshotRetry();
   appStateSub?.remove();
   appStateSub = null;
   if (quietTimer) clearInterval(quietTimer);

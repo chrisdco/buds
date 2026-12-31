@@ -1,4 +1,4 @@
-import { roomsRpc } from "@/services/rpc/rooms";
+import { setMySharing } from "@/services/location/setMySharing";
 import { useMembersStore } from "@/stores/membersStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -12,7 +12,7 @@ const pausedAt = new Map<string, number>(); // roomId -> stop index paused at
 
 export function pauseForLeg(roomId: string, idx: number): void {
   pausedAt.set(roomId, idx);
-  void roomsRpc.setSharing(roomId, false).then((r) => {
+  void setMySharing(roomId, false).then((r) => {
     if (!r.ok) {
       pausedAt.delete(roomId);
       useUiStore.getState().pushAlerts([{ id: "pause-err", severity: "warn", title: "Couldn't pause sharing" }]);
@@ -36,7 +36,7 @@ export function resumeAfterLeg(roomId: string, newIdx: number): boolean {
   const me = useSessionStore.getState().userId;
   // Already back on (turned on by hand): nothing to do.
   if (me && useMembersStore.getState().members[me]?.sharing) return false;
-  void roomsRpc.setSharing(roomId, true);
+  void setMySharing(roomId, true);
   return true;
 }
 

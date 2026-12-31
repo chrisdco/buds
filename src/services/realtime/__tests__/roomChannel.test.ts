@@ -271,6 +271,37 @@ describe("connect + subscribe", () => {
   });
 });
 
+describe("a snapshot that fails on a working connection", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("is asked for again, and the trip carries on", async () => {
+    snapshotMock.mockResolvedValue({ ok: false, error: "network" });
+    await connectRoomChannel(ROOM_ID);
+    fake.emitSubscribe("SUBSCRIBED");
+    await jest.advanceTimersByTimeAsync(0);
+    expect(useRoomStore.getState().connection).toBe("reconnecting");
+    snapshotMock.mockResolvedValue(snapshotOk());
+    await jest.advanceTimersByTimeAsync(2_100);
+    expect(useRoomStore.getState().connection).toBe("connected");
+    expect(useRoomStore.getState().room?.id).toBe(ROOM_ID);
+    const asked = snapshotMock.mock.calls.length;
+    await jest.advanceTimersByTimeAsync(9_000);
+    expect(snapshotMock.mock.calls.length).toBe(asked);
+  });
+
+  it("isn't asked for again after leaving", async () => {
+    snapshotMock.mockResolvedValue({ ok: false, error: "network" });
+    await connectRoomChannel(ROOM_ID);
+    fake.emitSubscribe("SUBSCRIBED");
+    await jest.advanceTimersByTimeAsync(0);
+    const asked = snapshotMock.mock.calls.length;
+    await disconnectRoomChannel();
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(snapshotMock.mock.calls.length).toBe(asked);
+  });
+});
+
 describe("a bud who went quiet", () => {
   const seen = (agoMs: number) => new Date(Date.now() - agoMs).toISOString();
   const quietFor = (agoMs: number, over: Partial<MemberRow> = {}) => ({

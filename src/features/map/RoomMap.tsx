@@ -8,7 +8,8 @@ import {
 import { useEffect, type ReactNode, type RefObject } from "react";
 import { StyleSheet } from "react-native";
 
-import { basemapStyle, type MapScheme } from "@/services/map/basemap";
+import { basemapStyleJson, type MapScheme } from "@/services/map/basemap";
+import { setGlideZoom } from "@/features/map/glide";
 import { configureMapCache } from "@/services/map/offlinePacks";
 import { useScheme } from "@/theme";
 
@@ -56,7 +57,7 @@ export function RoomMap({
   return (
     <Map
       style={StyleSheet.absoluteFill}
-      mapStyle={basemapStyle(scheme ?? appScheme)}
+      mapStyle={basemapStyleJson(scheme ?? appScheme)}
       ref={mapRef}
       // No MapLibre badge: the required tile attribution (OpenMapTiles/OSM)
       // stays as the tappable (i) button, bottom-right out of the map's way.
@@ -64,6 +65,7 @@ export function RoomMap({
       attributionPosition={ornamentPosition}
       onLongPress={(event) => onLongPress?.(event.nativeEvent.lngLat)}
       onRegionDidChange={(event) => {
+        setGlideZoom(event.nativeEvent.zoom);
         if (event.nativeEvent.userInteraction) onUserPan?.();
         onRegionChange?.(event.nativeEvent.userInteraction);
       }}

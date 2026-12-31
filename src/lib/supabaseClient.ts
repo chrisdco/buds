@@ -41,6 +41,8 @@ export const supabase = createClient<Database>(url ?? "https://unconfigured.inva
     persistSession: true,
     detectSessionInUrl: false,
   },
+  // Without this a request on a dying signal can hang for minutes.
+  db: { timeout: 30_000 },
 });
 
 /**

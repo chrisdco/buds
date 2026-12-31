@@ -8,6 +8,7 @@ import { radius, space } from "@/constants/theme";
 import { ActionChip } from "@/features/room/TripContext";
 import { MAX_EVENT_CARS, carGroups, myCar, parseCars, unseated, type CarGroup } from "@/features/event/cars";
 import { canManageEvent } from "@/features/event/itinerary";
+import { setMySharing } from "@/services/location/setMySharing";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useMembersStore } from "@/stores/membersStore";
 import { useRoomStore } from "@/stores/roomStore";
@@ -133,7 +134,7 @@ export default function CarsScreen() {
               variant="ghost"
               size="compact"
               testID="cars-stop-sharing"
-              onPress={() => void guard(() => roomsRpc.setSharing(room.id, false))}
+              onPress={() => void guard(() => setMySharing(room.id, false))}
             />
           </View>
         )}

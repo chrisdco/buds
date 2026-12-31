@@ -28,6 +28,13 @@ const ROUTE_CACHE_TTL_MS = 60_000;
 const FALLBACK_CACHE_TTL_MS = 15_000;
 const routeCache = new Map<string, { route: RouteResult; atMs: number }>();
 
+/** Keeps an answer, and drops the ones too old to use (a long trip asks for many). */
+function remember(key: string, route: RouteResult): void {
+  const now = Date.now();
+  for (const [k, v] of routeCache) if (now - v.atMs >= ROUTE_CACHE_TTL_MS) routeCache.delete(k);
+  routeCache.set(key, { route, atMs: now });
+}
+
 /** Test seam: the cache is module-global by design (shared across ticks). */
 export function clearRouteCache(): void {
   routeCache.clear();
@@ -134,11 +141,11 @@ export async function fetchRoute(
   const won = await raceChain(chain, from, to);
   if (won) {
     const routed = { ...won, fetchedAt: Date.now() };
-    routeCache.set(key, { route: routed, atMs: Date.now() });
+    remember(key, routed);
     return routed;
   }
   const fallback = straightLineRoute(from, to);
-  routeCache.set(key, { route: fallback, atMs: Date.now() });
+  remember(key, fallback);
   return fallback;
 }
 

@@ -1,3 +1,5 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import type { ActiveRoomRef } from "@/lib/activeRoom";
 import { finishTrip, getRecentRooms, mergeArrivals, RECENTS_KEY } from "@/lib/activeRoom";
 import {
@@ -59,11 +61,37 @@ describe("trip track", () => {
     expect(t!.lastMs).toBe(20_049);
   });
 
-  it("halves itself when full, keeping the newest point", () => {
+  it("thins itself when full, keeping the newest point", () => {
     const t = north(null, 401)!;
     expect(t.pts.length).toBeLessThanOrEqual(400);
     expect(t.pts[t.pts.length - 1]).toEqual([19 + 400 * 0.001, 72.8]);
     expect(t.pts[0]).toEqual([19, 72.8]);
+  });
+
+  it("keeps the whole of a long drive evenly drawn", () => {
+    const t = north(null, 2500)!; // ~277 km
+    const gaps = t.pts.slice(1).map((p, i) => (p[0] - t.pts[i][0]) * 111.2);
+    expect(t.pts.length).toBeLessThanOrEqual(400);
+    expect(Math.max(...gaps)).toBeLessThan(2);
+  });
+
+  it("writes nothing while parked", async () => {
+    jest.useFakeTimers();
+    try {
+      resetTrackCacheForTests();
+      recordTrackFix("parked", 19, 72.8, 0);
+      await jest.advanceTimersByTimeAsync(31_000);
+      const write = jest.spyOn(AsyncStorage, "setItem");
+      write.mockClear();
+      for (let i = 1; i < 50; i++) recordTrackFix("parked", 19, 72.8, i * 3000);
+      await jest.advanceTimersByTimeAsync(120_000);
+      expect(write).not.toHaveBeenCalled();
+      recordTrackFix("parked", 19.001, 72.8, 200_000);
+      await jest.advanceTimersByTimeAsync(31_000);
+      expect(write).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("records fixes per room and persists them", async () => {

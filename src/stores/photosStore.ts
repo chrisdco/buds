@@ -97,8 +97,9 @@ export const usePhotosStore = create<PhotosState>()((set, get) => {
     const wait = () => {
       if (!alive()) return;
       patch(id, { state: "waiting" });
+      // One failure per round, not per photo: they all met the same dead spot.
+      if (timer) return;
       failures += 1;
-      if (timer) clearTimeout(timer);
       timer = setTimeout(() => get().retry(), RETRY_MS[Math.min(failures, RETRY_MS.length) - 1]);
     };
 

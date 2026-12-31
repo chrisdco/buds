@@ -72,6 +72,7 @@ export default function RoomLayout() {
   const [sharingReady, setSharingReady] = useState(0);
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
+      if (state === "background") void flushTracks();
       if (state === "active" && !pipelineRunning.current) setRetry((n) => n + 1);
     });
     return () => sub.remove();
@@ -96,6 +97,7 @@ export default function RoomLayout() {
       void stopBackgroundUpdates().catch(() => {});
       pipelineRunning.current = false;
       disposePublisher();
+      void flushTracks();
       forgetAway();
       resetRouteManager();
       void clearTripPack();

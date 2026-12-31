@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PixelRatio } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
 import { haversineMeters, nearestOnPolyline } from "@/lib/geo";
@@ -40,6 +41,20 @@ export function glideMs(prevAtMs: number | null, atMs: number): number {
 
 export function lerpLngLat(from: LngLat, to: LngLat, t: number): LngLat {
   return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+}
+
+/** Smaller steps than this can't be seen. */
+const MIN_STEP_PX = 0.5;
+// Until the map says otherwise, zoomed right in: every step counts.
+let mapZoom = 20;
+export function setGlideZoom(zoom: number | undefined): void {
+  if (zoom != null && Number.isFinite(zoom)) mapZoom = zoom;
+}
+
+/** Physical pixels between two places at a map zoom (512 px tiles). */
+export function movedPx(from: LngLat, to: LngLat, zoom: number, density: number): number {
+  const metersPerPt = (78_271.5 * Math.cos((from[1] * Math.PI) / 180)) / 2 ** zoom;
+  return (haversineMeters(from[1], from[0], to[1], to[0]) / metersPerPt) * density;
 }
 
 /**
@@ -86,7 +101,8 @@ export function useGlidingPosition(target: LngLat, atMs: number): LngLat {
       }
       if (now - lastFrame >= FRAME_MS) {
         lastFrame = now;
-        set(lerpLngLat(from, to, t));
+        const p = lerpLngLat(from, to, t);
+        if (movedPx(shownRef.current, p, mapZoom, PixelRatio.get()) >= MIN_STEP_PX) set(p);
       }
       raf = requestAnimationFrame(step);
     };

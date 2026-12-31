@@ -263,3 +263,10 @@ const cache: Partial<Record<MapScheme, StyleSpecification>> = {};
 export function basemapStyle(scheme: MapScheme): StyleSpecification {
   return (cache[scheme] ??= buildBasemap(scheme));
 }
+
+const jsonCache: Partial<Record<MapScheme, string>> = {};
+
+/** The same as text. Given an object, the map library writes it out again on every render. */
+export function basemapStyleJson(scheme: MapScheme): string {
+  return (jsonCache[scheme] ??= JSON.stringify(basemapStyle(scheme)));
+}

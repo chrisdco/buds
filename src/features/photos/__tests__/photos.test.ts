@@ -81,6 +81,19 @@ describe("sending", () => {
     expect(s().albums.r.photos).toHaveLength(1);
   });
 
+  it("counts one lost signal once, however many photos met it", async () => {
+    files.send.mockResolvedValue("offline");
+    await s().add("r", ["1", "2", "3", "4", "5", "6"].map((n) => `file:///${n}`));
+    await settle();
+    await settle();
+    expect(s().pending.every((p) => p.state === "waiting")).toBe(true);
+    files.send.mockResolvedValue("ok");
+    jest.advanceTimersByTime(5_000);
+    for (let i = 0; i < 6; i++) await settle();
+    expect(s().pending).toEqual([]);
+    expect(s().albums.r.photos).toHaveLength(6);
+  });
+
   it("carries on after the app was closed halfway", async () => {
     await AsyncStorage.setItem("buds.photoQueue", JSON.stringify([{ id: "p", roomId: "r", w: 1, h: 1, placedMs: Date.now(), state: "sending" }]));
     await s().hydrate();

@@ -4,7 +4,7 @@ import { haversineMeters } from "@/lib/geo";
 
 // Your own path on a trip, for the recap card (docs/product-plan.md,
 // stage 2). Device-local and yours only: other people's paths are never
-// kept. Thinned as it goes (a point every ~40 m, halved again when full),
+// kept. Thinned as it goes (a point every ~40 m, the most crowded one dropped when full),
 // so a long drive stays a few KB.
 
 const KEY = "buds.tripTracks";
@@ -12,14 +12,14 @@ const KEY = "buds.tripTracks";
 const MAX_TRACKS = 20;
 const MAX_POINTS = 400;
 const MIN_GAP_M = 40;
-const SAVE_DEBOUNCE_MS = 5_000;
+const SAVE_DEBOUNCE_MS = 30_000;
 
 export interface TripTrack {
   /** [lat, lng] pairs, oldest first. */
   pts: [number, number][];
   /**
    * Distance travelled, summed point to point at the 40 m spacing (before
-   * any later halving): standing still with GPS wobble adds nothing.
+   * any later thinning): standing still with GPS wobble adds nothing.
    */
   distM: number;
   firstMs: number;
@@ -32,10 +32,22 @@ export function appendFix(track: TripTrack | null, lat: number, lng: number, atM
   const last = track.pts[track.pts.length - 1];
   const gap = last ? haversineMeters(last[0], last[1], lat, lng) : 0;
   if (gap < MIN_GAP_M) return { ...track, lastMs: atMs };
-  let pts: [number, number][] = [...track.pts, [lat, lng]];
+  const pts: [number, number][] = [...track.pts, [lat, lng]];
   if (pts.length > MAX_POINTS) {
-    // Keep every other point, always the first and the newest.
-    pts = pts.filter((_, i) => i % 2 === 0 || i === pts.length - 1);
+    // Drop the one point with the shortest way through it, never the first
+    // or the newest, so the whole way stays evenly drawn.
+    let drop = 1;
+    let least = Infinity;
+    let before = haversineMeters(...pts[0], ...pts[1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const after = haversineMeters(...pts[i], ...pts[i + 1]);
+      if (before + after < least) {
+        least = before + after;
+        drop = i;
+      }
+      before = after;
+    }
+    pts.splice(drop, 1);
   }
   return { pts, distM: track.distM + gap, firstMs: track.firstMs, lastMs: atMs };
 }
@@ -100,8 +112,11 @@ export async function forgetTracks(): Promise<void> {
 /** Records one accepted fix of mine for this room. Fire-and-forget. */
 export function recordTrackFix(roomId: string, lat: number, lng: number, atMs: number): void {
   void load().then((tracks) => {
-    tracks[roomId] = appendFix(tracks[roomId] ?? null, lat, lng, atMs);
-    scheduleSave();
+    const prev = tracks[roomId];
+    const next = appendFix(prev ?? null, lat, lng, atMs);
+    tracks[roomId] = next;
+    // Parked: nothing new to write.
+    if (next.pts !== prev?.pts) scheduleSave();
   });
 }
 

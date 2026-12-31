@@ -1,4 +1,4 @@
-import { SNAP_M, glideMs, lerpLngLat, placeOnRoute } from "../glide";
+import { SNAP_M, glideMs, lerpLngLat, movedPx, placeOnRoute } from "../glide";
 import { haversineMeters, nearestOnPolyline } from "@/lib/geo";
 
 jest.mock("react-native-reanimated", () => ({ useReducedMotion: () => false }));
@@ -59,5 +59,17 @@ describe("glide timing", () => {
 
   it("interpolates linearly", () => {
     expect(lerpLngLat([0, 0], [10, 20], 0.5)).toEqual([5, 10]);
+  });
+});
+
+describe("movedPx", () => {
+  // 40 cm, one frame at about 45 km/h.
+  const step: [[number, number], [number, number]] = [
+    [77.59, 12.97],
+    [77.59, 12.97 + 0.4 / 111_195],
+  ];
+  it("is invisible zoomed out and visible at street level", () => {
+    expect(movedPx(...step, 11, 2.6)).toBeLessThan(0.5);
+    expect(movedPx(...step, 17, 2.6)).toBeGreaterThan(0.5);
   });
 });
