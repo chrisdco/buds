@@ -3,19 +3,22 @@ import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Text, View, useWindowDimensions } from "react-native";
+import { BackHandler, Linking, Pressable, Share, Text, View, useWindowDimensions } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { clearActiveRoom } from "@/lib/activeRoom";
 import { expiryInfo } from "@/lib/expiry";
+import { etaMessage } from "@/lib/etaMessage";
 import { haversineMeters } from "@/lib/geo";
+import { whatsappShareUrl } from "@/lib/invite";
+import { openSms, positionText } from "@/lib/sms";
 import { roomEmoji } from "@/lib/tripEmoji";
 import { Button, LoadingView } from "@/components/ui";
 import { colorForUser } from "@/constants/theme";
 import { DestinationMarkers } from "@/features/map/DestinationMarkers";
 import { hasLensChips, LENS_CHIPS_H, LensChips } from "@/features/map/LensChips";
-import { MemberMarkers } from "@/features/map/MemberMarkers";
+import { MemberMarkers, showsVehicle } from "@/features/map/MemberMarkers";
 import { SelfPuck, useLocationGranted } from "@/features/map/SelfPuck";
 import { RoomMap } from "@/features/map/RoomMap";
 import { buildRouteFeatures, buildRouteLabels, nearestIndex } from "@/features/map/routeFeatures";
@@ -35,6 +38,7 @@ import { BANNER_IN, BANNER_OUT } from "@/features/room/bannerMotion";
 import { RoomSheet, sheetVisibleHeight, type SheetDetent } from "@/features/room/RoomSheet";
 import {
   DestinationRow,
+  ReadyRow,
   RoomFacts,
   SheetFooter,
   SheetHeader,
@@ -47,11 +51,14 @@ import { canManageEvent, eventState, stopCountLabel } from "@/features/event/iti
 import { pauseForLeg } from "@/features/event/legPause";
 import { canPauseForLeg, legPlan, legPlanLabel } from "@/features/event/schedule";
 import { useLegReminder } from "@/features/event/useLegReminder";
-import { PlanBar, TripContext, type ContextChip } from "@/features/room/TripContext";
+import { PlanBar, RideBar, TripContext, type ContextChip } from "@/features/room/TripContext";
 import { SosBanner } from "@/features/room/SosBanner";
 import { Toasts } from "@/features/room/Toasts";
 import { useDestinationPicker } from "@/features/room/useDestinationPicker";
+import { readyList } from "@/features/room/ready";
 import { useRoomCamera } from "@/features/room/useRoomCamera";
+import { useRouteMap } from "@/features/map/useRouteMap";
+import { useRideAlong } from "@/features/map/useRideAlong";
 import { useRoomSos } from "@/features/room/useRoomSos";
 import { useTripKeepAwake } from "@/features/room/keepAwake";
 import { useRoomStatus } from "@/features/room/useRoomStatus";
@@ -76,17 +83,21 @@ import { travelers } from "@/modes/shared";
 import { arrivalRadiusM, canRegroup, isAtStop, parseStop, routeTargetFor, stopProgress } from "@/modes/stop";
 import { DEFAULT_ARRIVAL_RADIUS_M, type CameraTarget, type ClientSnapshot } from "@/modes/types";
 import { roomsRpc } from "@/services/rpc/rooms";
-import { formatAgo, useMembersStore } from "@/stores/membersStore";
+import { formatAgo, staleAge, useMembersStore } from "@/stores/membersStore";
 import { useRoomStore } from "@/stores/roomStore";
 import { useRouteStore } from "@/stores/routeStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useUiStore, type NavTarget } from "@/stores/uiStore";
+import type { DistanceUnit } from "@/lib/geo";
+import type { MemberLive } from "@/types/contracts";
 
 // The room map screen is a view: it derives what to render from the stores
 // and wires gestures. Behavior lives elsewhere — alerts, routes and arrival in
 // the room-session controller (features/room/session, run by the layout);
 // camera, destination picking and SOS in the features/room hooks.
 
+/** This long without a connection before offering a text message. */
+const NO_SIGNAL_TEXT_MS = 60_000;
 const NO_PENDING: PendingRoute[] = [];
 // Arrival cards you've closed, by moment key. Module scope so leaving for
 // settings and coming back doesn't bring them back.
@@ -344,12 +355,15 @@ export default function RoomScreen() {
   });
   const adjust = picker.adjust;
   const nav = useUiStore((s) => s.nav);
+  const rideWith = useUiStore((s) => s.rideWith);
+  const rider = rideWith ? membersMap[rideWith] : undefined;
   const manualCamera = useUiStore((s) => s.cameraMode !== "auto");
   // The chip row sits right above the sheet; the buttons and camera clear it.
   const chipsShown =
     detent !== "full" &&
     !adjust &&
     nav == null &&
+    rideWith == null &&
     hasLensChips(lenses, focusIds.length > 0, recenterHint && manualCamera);
   const { cameraMode, focusUserIds, recenter: roomRecenter } = useRoomCamera({
     cameraRef,
@@ -360,7 +374,7 @@ export default function RoomScreen() {
     padBottom: Math.round(sheetVisibleHeight(detent, H, peekH) + (chipsShown ? 40 + LENS_CHIPS_H : 40)),
     nowMs,
     // Guidance owns the camera while it runs.
-    suspended: adjust != null || nav != null,
+    suspended: adjust != null || nav != null || rideWith != null,
     lensTarget,
   });
 
@@ -399,10 +413,17 @@ export default function RoomScreen() {
     padTop: guidanceTop + GUIDANCE_BANNER_H + 120,
     padBottom: Math.round(sheetVisibleHeight(detent, H, peekH) + 24),
   });
+  useRideAlong({
+    cameraRef,
+    member: rider,
+    cameraMode: adjust ? "manual" : cameraMode,
+    padTop: guidanceTop + 200,
+    padBottom: Math.round(sheetVisibleHeight(detent, H, peekH) + 24),
+  });
   const recenter = useCallback(() => {
-    if (nav) useUiStore.getState().setCameraMode("auto");
+    if (nav || rideWith) useUiStore.getState().setCameraMode("auto");
     else roomRecenter();
-  }, [nav, roomRecenter]);
+  }, [nav, rideWith, roomRecenter]);
   const startNav = useCallback((target: NavTarget) => {
     useUiStore.getState().setNav(target);
     setDetent("peek");
@@ -413,6 +434,13 @@ export default function RoomScreen() {
     },
     [startNav, myUserId],
   );
+  // People as vehicles (docs/car-view.md): then you're one too, instead of
+  // the phone's own blue dot. Paused or on foot, the dot is the better you.
+  const vehicles = useVariant("mapPeople", myUserId) === "vehicles";
+  const drawMe = !locationGranted || (vehicles && me != null && me.sharing && me.pos != null && showsVehicle(me));
+  // Following a leader, my own line only reaches them: save theirs, the whole way.
+  const wholeWay = myDest?.kind === "leader" ? room?.leader_id : myUserId;
+  const routeMap = useRouteMap(room?.id, wholeWay ? routes[wholeWay] : undefined);
   const sos = useRoomSos({ roomId: room?.id, myUserId, isTraveler, membersMap, nowMs });
   const quick = useRoomStatus({ roomId: room?.id, myUserId, isTraveler, membersMap, nowMs });
   const [statusOpen, setStatusOpen] = useState(false);
@@ -717,6 +745,29 @@ export default function RoomScreen() {
         ? { label: `Next stop: ${event.next.label}`, testID: "room-cta-next-stop", onPress: nextStop }
         : null;
 
+  // A minute without internet: a plain text message may still get out.
+  const canText =
+    isTraveler && me?.pos != null && connection === "reconnecting" && nowMs - connectionSince >= NO_SIGNAL_TEXT_MS;
+  const textPosition = () => {
+    if (!me?.pos) return;
+    void openSms(positionText({ name: me.name, lat: me.pos.lat, lng: me.pos.lng, atMs: me.pos.atMs })).then((ok) => {
+      if (!ok) useUiStore.getState().pushAlerts([{ id: "no-sms", severity: "info", title: "This phone can't send texts" }]);
+    });
+  };
+  // Before anyone has arrived, and only while something can still be fixed.
+  const readiness = readyList(members, nowMs);
+  const readyCount = readiness.filter(({ r }) => r.level === "ok").length;
+  const showReady =
+    isTraveler && readiness.length > 1 && readyCount < readiness.length && (tripProgress?.arrived ?? 0) === 0;
+  const onReady = () => {
+    if (room) router.push(`/room/${room.id}/ready`);
+  };
+  const etaText = snap ? etaMessage(snap, strategy, nowMs) : null;
+  const sendEtas = () => {
+    if (!etaText) return;
+    void Linking.openURL(whatsappShareUrl(etaText)).catch(() => Share.share({ message: etaText }).catch(() => {}));
+  };
+
   const showConnBanner = connection !== "connected";
   const expiry = expiryInfo(room?.expires_at ?? null, nowMs);
   const expiryLabel = expiry && !expiry.expired ? expiry.label : null;
@@ -824,7 +875,7 @@ export default function RoomScreen() {
   const estimateTop = y;
   // One bar beside the back circle carries an event's stop, so nothing
   // stacks over the pins (docs/design.md "Map top").
-  const showPlanBar = event?.current != null && !guide.active;
+  const showPlanBar = event?.current != null && !guide.active && !rider;
   // The plan bar says "estimated routes" itself.
   const showEstimate = estimating && !showConnBanner && !showPlanBar;
   if (showEstimate) y += 40;
@@ -890,10 +941,11 @@ export default function RoomScreen() {
           stop={stop}
           roomLabel={event?.current ? "none" : myArrived ? "here" : "heading"}
         />
-        {locationGranted && <SelfPuck navigating={guide.active} />}
+        {locationGranted && !drawMe && <SelfPuck navigating={guide.active} />}
         <MemberMarkers
           members={positioned}
-          hideSelf={locationGranted}
+          hideSelf={!drawMe}
+          vehicles={vehicles}
           nowMs={nowMs}
           myUserId={myUserId}
           selectedIds={focusUserIds}
@@ -929,9 +981,19 @@ export default function RoomScreen() {
 
       {showConnBanner && (
         <Animated.View entering={BANNER_IN} exiting={BANNER_OUT} style={[styles.connBanner, { top: connTop }]}>
-          <Text style={styles.connBannerText}>
-            {connBannerText(connection, connectionSince, lastSentAtMs, nowMs)}
-          </Text>
+          <Pressable
+            disabled={!canText}
+            hitSlop={10}
+            accessibilityRole={canText ? "button" : undefined}
+            accessibilityHint={canText ? "Opens a text message with where you are" : undefined}
+            testID="conn-banner"
+            onPress={textPosition}
+          >
+            <Text style={styles.connBannerText}>
+              {connBannerText(connection, connectionSince, lastSentAtMs, nowMs)}
+              {canText ? " · Text where I am" : ""}
+            </Text>
+          </Pressable>
         </Animated.View>
       )}
 
@@ -947,6 +1009,15 @@ export default function RoomScreen() {
           nowMs={sos.sosNowMs}
           top={sosTop}
           onNavigate={navToMember}
+        />
+      )}
+
+      {rider && !guide.active && (
+        <RideBar
+          top={insets.top + 8}
+          kicker={rider.userId === myUserId ? "Drive view" : "Riding along with"}
+          label={rideLabel(rider, myUserId, units, nowMs)}
+          onEnd={() => useUiStore.getState().setRideWith(null)}
         />
       )}
 
@@ -1058,6 +1129,7 @@ export default function RoomScreen() {
           <>
             <ExpiryBanner expiresAt={room?.expires_at ?? null} nowMs={nowMs} />
             <DestinationRow label={destLabel} canSet={canSetDest} onSearch={onSearchDest} />
+            {showReady && <ReadyRow ready={readyCount} total={readiness.length} onPress={onReady} />}
             {/* Not before the room is loaded: an empty list would say "No one here yet". */}
             {room && (
               <MemberList
@@ -1089,6 +1161,17 @@ export default function RoomScreen() {
                 onInvite={onInvite}
                 onSettings={onSettings}
                 onLeave={leave}
+                onReady={isTraveler && readiness.length > 1 && !showReady ? onReady : null}
+                onDriveView={
+                  isTraveler && me?.pos && myUserId && !myArrived
+                    ? () => {
+                        useUiStore.getState().setRideWith(myUserId);
+                        setDetent("peek");
+                      }
+                    : null
+                }
+                onSendEtas={etaText ? sendEtas : null}
+                routeMap={isTraveler && !myArrived ? routeMap : null}
               />
             )}
           </>
@@ -1104,6 +1187,16 @@ export default function RoomScreen() {
       />
     </View>
   );
+}
+
+/** "Asha · 62 km/h", or how old it is when they've gone quiet. */
+function rideLabel(m: MemberLive, myUserId: string | null, units: DistanceUnit, nowMs: number): string {
+  const name = m.userId === myUserId ? "You" : m.name;
+  const age = staleAge(m, nowMs);
+  if (age != null && age >= 60_000) return `${name} · ${formatAgo(age)}`;
+  const speed = m.pos?.speed;
+  if (speed == null || !m.moving) return name;
+  return `${name} · ${units === "mi" ? `${Math.round(speed * 2.237)} mph` : `${Math.round(speed * 3.6)} km/h`}`;
 }
 
 /**

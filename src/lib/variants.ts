@@ -16,6 +16,8 @@ export const EXPERIMENTS = {
   /** Room sheet, expanded, in an event with cars: riders grouped by car, or one list. */
   carsSheet: { arms: ["grouped", "flat"], fallback: "grouped", ab: true },
   /** Map, in an event with cars: one marker per car (its driver), or everyone. */
+  /** People on the map: their face, or the vehicle they travel in (docs/car-view.md). */
+  mapPeople: { arms: ["faces", "vehicles"], fallback: "faces", ab: false },
   carsMap: { arms: ["perCar", "everyone"], fallback: "perCar", ab: false },
 } as const;
 

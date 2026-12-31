@@ -169,6 +169,20 @@ export function DestinationRow({
   return <ListRow icon={icons.flag} title={label} sub="Destination" />;
 }
 
+/** Before leaving: how many the group can really see. Gone once everyone is fine. */
+export function ReadyRow({ ready, total, onPress }: { ready: number; total: number; onPress: () => void }) {
+  return (
+    <ListRow
+      icon={icons.check}
+      title="Ready to go?"
+      sub={`${ready} of ${total} sharing without a problem`}
+      chevron
+      onPress={onPress}
+      testID="room-ready"
+    />
+  );
+}
+
 /** Full-detent facts + room actions as plain rows (no stacked buttons). */
 export const RoomFacts = memo(function RoomFacts({
   code,
@@ -179,6 +193,10 @@ export const RoomFacts = memo(function RoomFacts({
   onInvite,
   onSettings,
   onLeave,
+  onReady,
+  onDriveView,
+  onSendEtas,
+  routeMap,
 }: {
   code: string;
   copied: boolean;
@@ -188,10 +206,58 @@ export const RoomFacts = memo(function RoomFacts({
   onInvite: () => void;
   onSettings: () => void;
   onLeave: () => void;
+  /** Null hides the row: nothing to do or show there now. */
+  onReady: (() => void) | null;
+  onDriveView: (() => void) | null;
+  onSendEtas: (() => void) | null;
+  routeMap: { sub: string; onPress?: () => void } | null;
 }) {
   const styles = useStyles();
   return (
     <View style={styles.facts}>
+      {onSendEtas && (
+        <ListRow
+          icon={icons.clock}
+          title="Send everyone's times"
+          sub="As plain text, to a WhatsApp group"
+          chevron
+          divider
+          onPress={onSendEtas}
+          testID="room-send-etas"
+        />
+      )}
+      {onDriveView && (
+        <ListRow
+          icon={icons.navigate}
+          title="Drive view"
+          sub="See the road from behind you"
+          chevron
+          divider
+          onPress={onDriveView}
+          testID="room-drive-view"
+        />
+      )}
+      {routeMap && (
+        <ListRow
+          icon={icons.download}
+          title="Save the map for this route"
+          sub={routeMap.sub}
+          divider
+          onPress={routeMap.onPress}
+          testID="room-save-route"
+        />
+      )}
+      {onReady && (
+        <ListRow
+          icon={icons.check}
+          title="Ready to go?"
+          sub="Who is really sharing"
+          chevron
+          divider
+          onPress={onReady}
+          testID="room-facts-ready"
+        />
+      )}
       <ListRow
         icon={icons.code}
         title="Trip code"

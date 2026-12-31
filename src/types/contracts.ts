@@ -1,4 +1,5 @@
 import type { MemberStatus, StatusRow } from "@/features/room/statuses";
+import type { Travel } from "@/lib/travel";
 
 // Shared contracts: database row shapes, realtime payloads, and client state.
 // Realtime payload keys are deliberately compact — every byte fans out to up
@@ -155,6 +156,10 @@ export interface PresenceMeta {
   sharing: boolean;
   appState: "fg" | "bg";
   dev: string; // device instance id, disambiguates one account on two devices
+  /** How they travel. Missing (older builds) reads as a car. */
+  go?: Travel;
+  /** Their phone may pause Buds with the screen off (battery saving). */
+  risk?: boolean;
 }
 
 /** Payload shape produced by realtime.broadcast_changes() triggers. */
@@ -307,4 +312,8 @@ export interface MemberLive {
   /** Event car (E3) and whether I drive it. */
   carId?: string | null;
   carRole?: "driver" | "passenger" | null;
+  /** How they travel, last heard from their phone. */
+  go?: Travel;
+  /** Their phone may pause Buds with the screen off. */
+  risk?: boolean;
 }

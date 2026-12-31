@@ -110,7 +110,7 @@ export default function TripDetailScreen() {
         </View>
 
         {track && track.pts.length >= 2 ? (
-          <RecapMap track={track} dest={dest} color={myUserId ? colorForUser(myUserId) : colors.accent} />
+          <RecapMap track={track} dest={dest} color={myUserId ? colorForUser(myUserId) : colors.accent} replayAs={myUserId} />
         ) : null}
         {tiles.length > 0 ? (
           <View style={styles.tiles}>

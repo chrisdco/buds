@@ -41,6 +41,7 @@ import { usePlacesStore } from "@/stores/placesStore";
 import { usePlannedStore } from "@/stores/plannedStore";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useThemeStore } from "@/stores/themeStore";
+import { useTravelStore } from "@/lib/travel";
 import { useVariantsStore } from "@/lib/variants";
 import { ThemeProvider, makeStyles, useColors, useScheme } from "@/theme";
 
@@ -131,6 +132,7 @@ function AppRoot() {
     void useSessionStore.getState().init();
     void useThemeStore.getState().hydrate();
     void useVariantsStore.getState().load();
+    void useTravelStore.getState().load();
     void loadSavedConfig();
     void setupNotifications();
     // Resident recents: load once so tab screens paint rows on first commit

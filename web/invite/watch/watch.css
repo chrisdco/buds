@@ -31,6 +31,8 @@ html, body { margin: 0; height: 100%; background: #ECECEC; color: var(--text);
   padding: 22px 20px 0;
   box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.1);
 }
+/* Room for the people too, when help or a stop is on top. */
+#panel:has(.sos-card), #panel:has(.stop-card) { max-height: 72vh; max-height: 72dvh; }
 @media (min-width: 720px) {
   .brand { left: 28px; top: 24px; }
   #panel { left: 24px; right: auto; top: 68px; bottom: auto; width: 380px; max-height: calc(100vh - 92px); border-radius: 24px; }

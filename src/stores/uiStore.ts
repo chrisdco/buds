@@ -59,6 +59,9 @@ interface UiState {
   freshRoom: string | null;
   /** Active in-app navigation; null when not navigating. */
   nav: NavTarget | null;
+  /** Ride along: the camera sits behind this person (you or a bud); null when off. */
+  rideWith: string | null;
+  setRideWith: (userId: string | null) => void;
   /** Start (heading-up follow camera) or end in-app navigation. */
   setNav: (nav: NavTarget | null) => void;
   setDestDraft: (draft: DestDraft | null) => void;
@@ -107,6 +110,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
   createPick: null,
   freshRoom: null,
   nav: null,
+  rideWith: null,
 
   pushAlerts: (alerts) => {
     if (alerts.length === 0) return;
@@ -123,7 +127,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
   setCameraMode: (cameraMode) =>
     set(cameraMode === "auto" ? { cameraMode, recenterHint: false } : { cameraMode }),
 
-  setFocusUserIds: (focusUserIds) => set({ focusUserIds }),
+  setFocusUserIds: (focusUserIds) => set(focusUserIds.length > 0 ? { focusUserIds, rideWith: null } : { focusUserIds }),
 
   setLens: (lens) => set({ lens }),
 
@@ -144,6 +148,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
 
   toggleFocusUserId: (userId) =>
     set((state) => ({
+      rideWith: null,
       focusUserIds: state.focusUserIds.includes(userId)
         ? state.focusUserIds.filter((id) => id !== userId)
         : [...state.focusUserIds, userId],
@@ -153,10 +158,17 @@ export const useUiStore = create<UiState>()((set, get) => ({
   setCreatePick: (createPick) => set({ createPick }),
   setFreshRoom: (freshRoom) => set({ freshRoom }),
 
+  setRideWith: (rideWith) =>
+    set(
+      rideWith
+        ? { rideWith, nav: null, cameraMode: "auto", focusUserIds: [], recenterHint: false }
+        : { rideWith: null, cameraMode: "auto" },
+    ),
+
   // Starting takes the camera back (auto) and clears focus: guidance owns
   // the view until you pan or end it.
   setNav: (nav) =>
-    set(nav ? { nav, cameraMode: "auto", focusUserIds: [], recenterHint: false } : { nav: null, cameraMode: "auto" }),
+    set(nav ? { nav, rideWith: null, cameraMode: "auto", focusUserIds: [], recenterHint: false } : { nav: null, cameraMode: "auto" }),
 
   requestConfirm: (req) =>
     new Promise<boolean>((resolve) => {
@@ -189,6 +201,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
       confirm: keep,
       destDraft: null,
       nav: null,
+      rideWith: null,
     });
   },
 }));

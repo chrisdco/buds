@@ -1,4 +1,5 @@
 import { haversineMeters } from "@/lib/geo";
+import { myTravel, profileFor, type RouteProfile } from "@/lib/travel";
 import { serverNowMs } from "@/lib/time";
 import type { ClientSnapshot, ModeStrategy } from "@/modes/types";
 import type { LatLng } from "@/services/routing/types";
@@ -38,12 +39,13 @@ let selfDeviatingRoom: string | null = null;
 // What each person's current route was asked for. A road route ends at the
 // nearest road, which can be far from the place itself (a fort, a beach), so
 // "the destination moved" is judged against this, never the route's last point.
-const asked = new Map<string, { from: LatLng; to: LatLng; atMs: number }>();
+const asked = new Map<string, { from: LatLng; to: LatLng; atMs: number; profile: RouteProfile }>();
 
 interface FetchTask {
   userId: string;
   from: { lat: number; lng: number };
   to: { lat: number; lng: number };
+  profile: RouteProfile;
 }
 
 function collectTasks(
@@ -83,6 +85,7 @@ function collectTasks(
             ? BACKGROUND_STALE_MS
             : OTHERS_STALE_MS;
 
+    const profile = profileFor(isSelf ? myTravel(snap.room.id) : m.go);
     let needsFetch = false;
     if (!route || route.coords.length < 2) {
       needsFetch = true;
@@ -115,7 +118,9 @@ function collectTasks(
           (Date.now() - last.atMs > REROUTE_GAP_MS &&
             haversineMeters(last.from.lat, last.from.lng, m.pos.lat, m.pos.lng) > REROUTE_MOVED_M));
 
-      needsFetch = destMoved || stale || reroute;
+      // Now on foot, or back in the car: other roads, other minutes.
+      const switched = (last?.profile ?? "drive") !== profile;
+      needsFetch = destMoved || stale || reroute || switched;
     }
 
     if (needsFetch) {
@@ -123,6 +128,7 @@ function collectTasks(
         userId: m.userId,
         from: { lat: m.pos.lat, lng: m.pos.lng },
         to: { lat: dest.lat, lng: dest.lng },
+        profile,
       });
     }
   }
@@ -148,8 +154,8 @@ export async function ensureRoutes(
     const tasks = collectTasks(snap, strategy, myUserId);
     for (let i = 0; i < tasks.length; i++) {
       const task = tasks[i];
-      const route = await fetchRoute(task.from, task.to);
-      asked.set(task.userId, { from: task.from, to: task.to, atMs: Date.now() });
+      const route = await fetchRoute(task.from, task.to, { profile: task.profile });
+      asked.set(task.userId, { from: task.from, to: task.to, atMs: Date.now(), profile: task.profile });
       useRouteStore.getState().setRoute(task.userId, route);
       // Pace all but the trailing fetch; don't hold `running` an extra gap
       // after the last task.

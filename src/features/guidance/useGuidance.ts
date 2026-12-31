@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 
 import { guidance, type Guidance } from "@/features/guidance/guidance";
 import { haversineMeters } from "@/lib/geo";
+import { myTravel, profileFor } from "@/lib/travel";
+import { useRoomStore } from "@/stores/roomStore";
 import { openExternalNavigation } from "@/lib/nav";
 import { fetchRoute } from "@/services/routing/router";
 import type { RouteResult } from "@/types/contracts";
@@ -70,7 +72,7 @@ export function useGuidance(args: {
     inFlight.current = true;
     lastFetch.current = { key: navKey, atMs: Date.now() };
     const key = navKey;
-    void fetchRoute(me, target)
+    void fetchRoute(me, target, { profile: profileFor(myTravel(useRoomStore.getState().room?.id)) })
       .then((r) => {
         // Ended or switched target while fetching: drop it.
         const now = useUiStore.getState().nav;
@@ -135,7 +137,7 @@ export function useGuidance(args: {
 
   const end = useCallback(() => useUiStore.getState().setNav(null), []);
   const openInMaps = useCallback(() => {
-    if (target) void openExternalNavigation(target.lat, target.lng);
+    if (target) void openExternalNavigation(target.lat, target.lng, myTravel(useRoomStore.getState().room?.id));
   }, [target]);
 
   return { active, route: active ? route : null, guidance: g, end, openInMaps };
