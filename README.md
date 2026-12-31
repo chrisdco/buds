@@ -193,3 +193,9 @@ Deploy after editing the function:
 - [x] P0 — stability hardening (migration `0007`): publisher lane refresh, arrival server-confirm retry, capacity lock, host auto-promote, typed validation errors, realtime/routing guards *(desktop-verified via tsc/lint/unit/SQL smoke)*
 - [~] M5 — expiry countdown + host extend done; remaining: on-device GPS tuning, signed release APK, real group drive
 - CI now runs typecheck + lint + unit tests **and** a full Supabase migration + SQL smoke-test job
+
+## Licence
+
+[PolyForm Noncommercial 1.0.0](LICENSE). Read it, learn from it, change it and share it, as long as it is not commercial. For anything commercial, [ask first](https://github.com/chrisdco/buds/issues).
+
+The Buds name, wordmark and icon are not covered: a version of your own needs its own name and look. Work by others keeps its own licence, listed in [NOTICE](NOTICE.md).
