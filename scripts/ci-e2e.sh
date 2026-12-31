@@ -7,6 +7,8 @@ adb install -r android/app/build/outputs/apk/release/app-release.apk || exit 1
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do
   adb shell pm grant com.buds.app "android.permission.$p"
 done
+# "Keep Buds running?" answered yes, or it pops up in the middle of a step.
+adb shell dumpsys deviceidle whitelist +com.buds.app
 
 # The drive needs moving pictures and its own settings: only when asked for.
 [ $# -gt 0 ] || set -- "e2e/*.e2e.ts"
