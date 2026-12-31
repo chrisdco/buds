@@ -19,6 +19,8 @@ Once, not per hour:
 - **Offline map around the place**, saved on the phone that picks it:
   1.6 MB of map (2.6 MB before the box was halved), plus about 1.9 MB of
   letters and 0.1 MB of icons the first time.
+- **Map along the route**, only when someone asks for it: worked out as about
+  25 MB for Mumbai to Pune, not measured. The app says the size first.
 - **App update:** about 3.5 MB each. Group small fixes into one.
 - **Installing:** 36 MB.
 

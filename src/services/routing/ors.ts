@@ -2,17 +2,18 @@ import type { RouteFetcher } from "@/services/routing/types";
 
 // OpenRouteService: free key, ~2,000 directions/day, 40/min.
 // Key is optional — without one the chain skips straight to OSRM.
-const ORS_URL = "https://api.openrouteservice.org/v2/directions/driving-car/geojson";
+const ORS_BASE = "https://api.openrouteservice.org/v2/directions";
+const ORS_PROFILE = { drive: "driving-car", walk: "foot-walking" } as const;
 
 export function orsApiKey(): string | undefined {
   return process.env.EXPO_PUBLIC_ORS_API_KEY || undefined;
 }
 
-export const fetchOrsRoute: RouteFetcher = async (from, to, signal) => {
+export const fetchOrsRoute: RouteFetcher = async (from, to, signal, profile = "drive") => {
   const key = orsApiKey();
   if (!key) throw new Error("no ORS key configured");
 
-  const response = await fetch(ORS_URL, {
+  const response = await fetch(`${ORS_BASE}/${ORS_PROFILE[profile]}/geojson`, {
     method: "POST",
     signal,
     headers: {

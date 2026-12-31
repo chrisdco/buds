@@ -32,10 +32,10 @@ export function InvitesCard() {
           leading={<BudFace userId={inv.from_id} name={inv.from_name} size={36} />}
           title={`${inv.from_name.split(" ")[0]} invited you`}
           sub={inv.room_name}
-          value="Join"
+          value={inv.mode === "solo" ? "Watch" : "Join"}
           testID={`home-invite-${inv.code}`}
-          a11yHint="Joins their trip"
-          onPress={() => router.push(`/join/${inv.code}`)}
+          a11yHint={inv.mode === "solo" ? "Shows you where they are" : "Joins their trip"}
+          onPress={() => router.push(inv.mode === "solo" ? `/join/${inv.code}?watch=1` : `/join/${inv.code}`)}
           trailing={
             <Pressable
               onPress={() => void useBudsStore.getState().dismiss(inv.id)}

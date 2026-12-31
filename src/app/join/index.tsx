@@ -13,7 +13,7 @@ import { radius, space } from "@/constants/theme";
 import { fontFamily } from "@/constants/fonts";
 
 import { activeRefFrom, setActiveRoom } from "@/lib/activeRoom";
-import { CODE_LENGTH, normalizeCode, parseInviteCode } from "@/lib/ids";
+import { CODE_LENGTH, isWatchLink, normalizeCode, parseInviteCode } from "@/lib/ids";
 import { joinErrorMessage } from "@/lib/joinErrors";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -124,7 +124,7 @@ export default function JoinRoomScreen() {
     scanHandled.current = true;
     setScanning(false);
     setCode(scanned);
-    void join(scanned, role);
+    void join(scanned, isWatchLink(data) ? "spectator" : role);
   };
 
   return (

@@ -1,3 +1,4 @@
+import type { RouteProfile } from "@/lib/travel";
 import { getAppConfig } from "@/lib/appConfig";
 import { haversineMeters, round5 } from "@/lib/geo";
 import { supabaseConfigured } from "@/lib/supabaseClient";
@@ -15,7 +16,8 @@ const FETCH_TIMEOUT_MS = 8_000;
  * blocks the whole chain for its full timeout.
  */
 export const HEDGE_MS = 2_500;
-const ASSUMED_SPEED_MS = 11; // ~40 km/h for the straight-line ETA estimate
+/** For the straight-line ETA estimate: ~40 km/h by road, ~4.7 km/h on foot. */
+const ASSUMED_SPEED_MS: Record<RouteProfile, number> = { drive: 11, walk: 1.3 };
 // Identical origin/destination pairs share one fetch: convoy members usually
 // route to the same point from ~the same place, and rooms re-resolve on
 // every insight tick. 5-decimal rounding (~1m) keeps near-identical requests
@@ -33,11 +35,11 @@ export function clearRouteCache(): void {
   routeCache.clear();
 }
 
-function cacheKey(from: LatLng, to: LatLng): string {
-  return `${round5(from.lat)},${round5(from.lng)}>${round5(to.lat)},${round5(to.lng)}`;
+function cacheKey(from: LatLng, to: LatLng, profile: RouteProfile): string {
+  return `${profile}:${round5(from.lat)},${round5(from.lng)}>${round5(to.lat)},${round5(to.lng)}`;
 }
 
-export function straightLineRoute(from: LatLng, to: LatLng): RouteResult {
+export function straightLineRoute(from: LatLng, to: LatLng, profile: RouteProfile = "drive"): RouteResult {
   const distanceM = haversineMeters(from.lat, from.lng, to.lat, to.lng);
   return {
     coords: [
@@ -45,7 +47,7 @@ export function straightLineRoute(from: LatLng, to: LatLng): RouteResult {
       [to.lng, to.lat],
     ],
     distanceM,
-    durationS: distanceM / ASSUMED_SPEED_MS,
+    durationS: distanceM / ASSUMED_SPEED_MS[profile],
     source: "straightline",
     fetchedAt: Date.now(),
   };
@@ -59,7 +61,7 @@ type Routed = Omit<RouteResult, "fetchedAt">;
  * for HEDGE_MS. First valid answer wins and aborts the rest; null when all
  * fail. Each provider still has its own FETCH_TIMEOUT_MS.
  */
-function raceChain(chain: Attempt[], from: LatLng, to: LatLng): Promise<Routed | null> {
+function raceChain(chain: Attempt[], from: LatLng, to: LatLng, profile: RouteProfile): Promise<Routed | null> {
   return new Promise((resolve) => {
     const controllers: AbortController[] = [];
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -81,7 +83,7 @@ function raceChain(chain: Attempt[], from: LatLng, to: LatLng): Promise<Routed |
       timers.push(setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS));
       const hedge = setTimeout(startNext, HEDGE_MS);
       timers.push(hedge);
-      fetcher(from, to, controller.signal)
+      fetcher(from, to, controller.signal, profile)
         .then((result) => {
           if (!isValidRoutePayload(result)) throw new Error("invalid route payload");
           finish({ ...result, source });
@@ -112,9 +114,11 @@ export async function fetchRoute(
     proxy?: RouteFetcher;
     hasOrsKey?: boolean;
     useProxy?: boolean;
+    profile?: RouteProfile;
   } = {},
 ): Promise<RouteResult> {
-  const key = cacheKey(from, to);
+  const profile = deps.profile ?? "drive";
+  const key = cacheKey(from, to, profile);
   const hit = routeCache.get(key);
   const ttl = hit?.route.source === "straightline" ? FALLBACK_CACHE_TTL_MS : ROUTE_CACHE_TTL_MS;
   if (hit && Date.now() - hit.atMs < ttl) {
@@ -131,13 +135,13 @@ export async function fetchRoute(
   if (hasKey) chain.push({ fetcher: deps.ors ?? fetchOrsRoute, source: "ors" });
   chain.push({ fetcher: deps.osrm ?? fetchOsrmRoute, source: "osrm" });
 
-  const won = await raceChain(chain, from, to);
+  const won = await raceChain(chain, from, to, profile);
   if (won) {
     const routed = { ...won, fetchedAt: Date.now() };
     routeCache.set(key, { route: routed, atMs: Date.now() });
     return routed;
   }
-  const fallback = straightLineRoute(from, to);
+  const fallback = straightLineRoute(from, to, profile);
   routeCache.set(key, { route: fallback, atMs: Date.now() });
   return fallback;
 }

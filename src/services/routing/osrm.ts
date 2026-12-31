@@ -1,4 +1,5 @@
 import type { LatLng, RouteFetcher } from "@/services/routing/types";
+import type { RouteProfile } from "@/lib/travel";
 import type { RouteStep } from "@/types/contracts";
 
 // OSRM public demo server: no key, ~1 req/s courtesy limit, no SLA.
@@ -6,7 +7,12 @@ import type { RouteStep } from "@/types/contracts";
 // (same /route/v1/driving API) when usage outgrows the demo — see #9.
 const OSRM_DEMO_BASE = "https://router.project-osrm.org/route/v1/driving";
 
-export function osrmBase(): string {
+// The demo server only knows cars; FOSSGIS (OpenStreetMap Germany) runs the
+// walking one, the same as our route function uses.
+const OSRM_FOOT_BASE = "https://routing.openstreetmap.de/routed-foot/route/v1/foot";
+
+export function osrmBase(profile: RouteProfile = "drive"): string {
+  if (profile === "walk") return OSRM_FOOT_BASE;
   const custom = process.env.EXPO_PUBLIC_OSRM_URL?.trim().replace(/\/+$/, "");
   return custom && custom.length > 0 ? custom : OSRM_DEMO_BASE;
 }
@@ -18,8 +24,8 @@ export function buildOsrmUrl(from: LatLng, to: LatLng, base: string = osrmBase()
   );
 }
 
-export const fetchOsrmRoute: RouteFetcher = async (from, to, signal) => {
-  const response = await fetch(buildOsrmUrl(from, to), { signal });
+export const fetchOsrmRoute: RouteFetcher = async (from, to, signal, profile) => {
+  const response = await fetch(buildOsrmUrl(from, to, osrmBase(profile)), { signal });
   if (!response.ok) throw new Error(`OSRM HTTP ${response.status}`);
 
   const json = (await response.json()) as {

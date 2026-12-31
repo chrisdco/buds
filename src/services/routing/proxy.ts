@@ -7,14 +7,14 @@ import type { RouteStep } from "@/types/contracts";
  * live server-side (docs/route-view.md phase 0). Any failure throws so the
  * router falls through to the direct providers.
  */
-export const fetchProxyRoute: RouteFetcher = async (from, to, signal) => {
+export const fetchProxyRoute: RouteFetcher = async (from, to, signal, profile = "drive") => {
   const { data, error } = await supabase.functions.invoke<{
     coords: [number, number][];
     distanceM: number;
     durationS: number;
     provider: "ors" | "osrm";
     steps?: RouteStep[];
-  }>("route", { body: { from, to, profile: "drive" }, signal });
+  }>("route", { body: { from, to, profile }, signal });
   if (error || !data) throw new Error(`route proxy: ${error?.message ?? "no data"}`);
   return {
     coords: data.coords,

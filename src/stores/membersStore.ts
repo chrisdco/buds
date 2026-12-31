@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { parseStatus } from "@/features/room/statuses";
+import { isTravel, type Travel } from "@/lib/travel";
 
 import type {
   LocTick,
@@ -43,6 +44,12 @@ export const SOS_TTL_MS = 30 * 60_000;
 
 type PresenceMap = Record<string, PresenceMeta[]>;
 
+/** What presence says about travel and battery; what was last heard stays while they're away. */
+function fromMeta(meta: PresenceMeta | undefined, prev: MemberLive | undefined): { go?: Travel; risk?: boolean } {
+  if (!meta) return { go: prev?.go, risk: prev?.risk };
+  return { go: isTravel(meta.go) ? meta.go : undefined, risk: meta.risk === true };
+}
+
 function fromRow(row: MemberRow, prev: MemberLive | undefined, presence: PresenceMap): MemberLive {
   const dbPos =
     row.last_lat != null && row.last_lng != null
@@ -79,6 +86,7 @@ function fromRow(row: MemberRow, prev: MemberLive | undefined, presence: Presenc
     status: parseStatus(row.status),
     isCohost: row.is_cohost === true,
     viaWeb: row.via_web === true,
+    ...fromMeta(metas?.[metas.length - 1], prev),
     carId: row.car_id ?? null,
     carRole: row.car_role === "driver" || row.car_role === "passenger" ? row.car_role : null,
   };
@@ -213,9 +221,10 @@ export const useMembersStore = create<MembersState>()((set, get) => ({
       const meta = metas?.[metas.length - 1];
       const online = metas != null;
       const appState = meta?.appState ?? m.appState;
-      if (m.online === online && m.appState === appState) continue;
+      const { go, risk } = fromMeta(meta, m);
+      if (m.online === online && m.appState === appState && m.go === go && (m.risk ?? false) === (risk ?? false)) continue;
       members ??= { ...prev };
-      members[userId] = { ...m, online, appState };
+      members[userId] = { ...m, online, appState, go, risk };
     }
     set(members ? { members, presence: state } : { presence: state });
   },

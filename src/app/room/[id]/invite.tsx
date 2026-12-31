@@ -45,7 +45,7 @@ export default function InviteScreen() {
       </Screen>
     );
   }
-  const link = inviteUrl(room.code);
+  const link = inviteUrl(room.code, room.mode);
   // Where the trip is going, for the first line of the message: the room's
   // pin, or in a convoy the leader's own.
   const dest =
@@ -82,7 +82,9 @@ export default function InviteScreen() {
       <NavHeader title="Invite your buds" />
       <View style={styles.header}>
         <Text style={styles.sub}>
-          {webJoin
+          {room.mode === "solo" && webView
+            ? "Send the link to whoever should follow along. It opens in their browser, and they don't share their location."
+            : webJoin
             ? "Send the link to your group. No app needed: friends can join from their browser."
             : "Send the link to your group. Without Buds it opens a page to get the app."}
         </Text>
@@ -114,7 +116,8 @@ export default function InviteScreen() {
           : "No expiry — works until the host ends the trip"}
       </Text>
 
-      {(webView || isHost) && (
+      {/* Share live: the invite already is the watch link. */}
+      {(webView || isHost) && !(room.mode === "solo" && webView) && (
         <Pressable
           onPress={shareWatch}
           hitSlop={8}

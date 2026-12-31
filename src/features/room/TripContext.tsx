@@ -118,6 +118,31 @@ export function PlanBar({
   );
 }
 
+/** Ride along: who you're behind, and the way out. Same bar, same place as the plan. */
+export function RideBar({ top, kicker, label, onEnd }: { top: number; kicker: string; label: string; onEnd: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
+  return (
+    <PressScale
+      style={[styles.bar, { top }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${kicker}, ${label}. Back to the whole map`}
+      testID="ride-bar"
+      onPress={onEnd}
+    >
+      <View style={styles.barTexts}>
+        <Text style={styles.barKicker} numberOfLines={1}>
+          {kicker}
+        </Text>
+        <Text style={styles.barText} numberOfLines={1}>
+          {label}
+        </Text>
+      </View>
+      <AppSymbol name={icons.close} fallback={icons.close.fallback} size={18} tintColor={colors.text} />
+    </PressScale>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
   wrap: {
     paddingBottom: space.md,

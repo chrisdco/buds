@@ -27,6 +27,11 @@ export function randomId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
+/** A "Share live" invite (lib/invite.ts): whoever opens it only watches. */
+export function isWatchLink(data: string): boolean {
+  return /\/(?:join\/[A-Za-z0-9]{4,8}\?(?:.*&)?watch=1|watch\/)/.test(data);
+}
+
 /**
  * Extracts a room code from scanned/shared invite data: either a
  * "buds://join/CODE" (or https .../join, /trip or /watch/CODE) link, or input that is exactly

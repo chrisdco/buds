@@ -3,11 +3,12 @@
 import { test } from "@e2e-dev/mobile";
 import { expect } from "e2e";
 
-import { MUMBAI, openHome, startFlow, submitAndOpenMap } from "./helpers";
+import { MUMBAI, openHome, setName, startFlow, submitAndOpenMap } from "./helpers";
 
 test("create an event, see the itinerary, add and drive a car", async ({ app, device, screen }) => {
   await device.setLocation(MUMBAI);
   await openHome(app, screen);
+  await setName(screen);
 
   await test.step("an event needs a first stop", async () => {
     await startFlow(screen, "event");

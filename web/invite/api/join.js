@@ -60,10 +60,12 @@ function actions({ code, room, appLink }) {
   const join = (primary) => `<a class="btn${primary ? " primary" : ""}" href="/trip/${esc(code)}">Join in browser</a>`;
   const watch = (primary) => `<a class="btn${primary ? " primary" : ""}" href="/watch/${esc(code)}">Just watch</a>`;
   const host = esc(room.host || "the host");
+  // Share live: following someone needs no app, so the browser comes first.
+  const follow = room.mode === "solo" && room.webView;
+  const open = `<a class="btn${follow ? "" : " primary"}" href="${esc(appLink)}">Open in Buds</a>`;
   return `<div class="android">
-      <a class="btn primary" href="${esc(appLink)}">Open in Buds</a>
-      ${room.webJoin ? join(false) : room.webView ? watch(false) : ""}
-      <p class="note">${room.webJoin ? "The app keeps sharing when your phone is locked." : "No app yet? The button gets it for you."}<br>Trip code ${esc(code)}${room.webJoin && room.webView ? ` · <a href="/watch/${esc(code)}">Just watch</a>` : ""}</p>
+      ${follow ? watch(true) + open : open + (room.webJoin ? join(false) : room.webView ? watch(false) : "")}
+      <p class="note">${follow ? "Nothing to install. You don't share your location." : room.webJoin ? "The app keeps sharing when your phone is locked." : "No app yet? The button gets it for you."}<br>Trip code ${esc(code)}${room.webJoin && room.webView ? ` · <a href="/watch/${esc(code)}">Just watch</a>` : ""}</p>
     </div>
     <div class="ios">
       ${room.webJoin ? join(true) : ""}${room.webView ? watch(!room.webJoin) : ""}
@@ -87,7 +89,7 @@ function page({ code, room, origin }) {
       ? "This invite has ended or the code is wrong. Ask for a new link."
       : "See your group on one map until everyone arrives.";
   const appLink = code
-    ? `intent://join/${code}#Intent;scheme=buds;package=${PACKAGE};S.browser_fallback_url=${encodeURIComponent(APK_URL)};end`
+    ? `intent://join/${code}${room?.mode === "solo" ? "?watch=1" : ""}#Intent;scheme=buds;package=${PACKAGE};S.browser_fallback_url=${encodeURIComponent(APK_URL)};end`
     : null;
   const url = code ? `${origin}/join/${code}` : origin;
   const desc = room ? `${sub}. Open the link to join on Buds.` : sub;

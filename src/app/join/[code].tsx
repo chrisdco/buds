@@ -17,7 +17,9 @@ import { makeStyles } from "@/theme";
 export default function DeepLinkJoinScreen() {
   const styles = useStyles();
   const router = useRouter();
-  const { code: rawCode } = useLocalSearchParams<{ code: string }>();
+  const { code: rawCode, watch } = useLocalSearchParams<{ code: string; watch?: string }>();
+  // A "Share live" link: they came to follow someone, not to be on the map.
+  const joinAs: MemberRole = watch === "1" ? "spectator" : "traveler";
   const ready = useSessionStore((s) => s.ready);
   // An invite is often the first thing someone opens: ask who they are, so
   // the group doesn't get an "Anonymous". Typed here, saved on Join.
@@ -64,8 +66,8 @@ export default function DeepLinkJoinScreen() {
     // no setState-in-effect).
     if (!codeValid) return;
     // Deferred: join() sets state, which an effect must not do in its body.
-    void Promise.resolve().then(() => join("traveler"));
-  }, [ready, needsName, code, codeValid, join]);
+    void Promise.resolve().then(() => join(joinAs));
+  }, [ready, needsName, code, codeValid, join, joinAs]);
 
   const again = (role: MemberRole) => {
     if (retryBusy) return;
@@ -85,7 +87,7 @@ export default function DeepLinkJoinScreen() {
         {needsName && (
           <>
             <Title>Your name</Title>
-            <Text style={styles.nameHint}>Your buds see it on the map.</Text>
+            <Text style={styles.nameHint}>{watch === "1" ? "So they know who is watching. You don't share your location." : "Your buds see it on the map."}</Text>
             <TextField
               value={nameDraft}
               onChangeText={setNameDraft}
@@ -98,7 +100,7 @@ export default function DeepLinkJoinScreen() {
             />
             <View style={styles.nameBtn}>
               <Button
-                label="Join trip"
+                label={watch === "1" ? "Watch" : "Join trip"}
                 disabled={nameDraft.trim().length === 0}
                 testID="deeplink-join-submit"
                 onPress={() => useSessionStore.getState().setDisplayName(nameDraft.trim())}
@@ -112,7 +114,7 @@ export default function DeepLinkJoinScreen() {
           <>
             <Text style={styles.error}>{joinErrorMessage(shownError)}</Text>
             {canRetry && (
-              <Button label="Try again" busy={retryBusy} testID="deeplink-join-retry" onPress={() => again("traveler")} />
+              <Button label="Try again" busy={retryBusy} testID="deeplink-join-retry" onPress={() => again(joinAs)} />
             )}
             {shownError === "room_full" && (
               <Button

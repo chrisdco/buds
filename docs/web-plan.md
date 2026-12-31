@@ -88,6 +88,11 @@ same link opens Buds when it's installed and the browser page when it isn't.
   the same code already does, and off means the iPhone friend hits a wall
   until somebody finds a setting. Watch-only links stay off by default:
   watching without being seen on the map is the one that needs a yes.
+- **Share live:** its link opens the page as watch-only (`web_view` on,
+  `web_join` off). One person shares, so a friend isn't asked for their
+  location.
+- **Help reaches everyone:** the page shows an SOS and the regroup stop. It
+  still can't send an SOS.
 - **Installing halfway:** "Get the app" on the page takes them off the trip
   first, so the same person is never on the map twice.
 - **Statuses from the browser:** not in the first version.

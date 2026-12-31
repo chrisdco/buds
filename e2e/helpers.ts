@@ -20,6 +20,16 @@ export async function openHome(app: Opens, screen: Screen) {
   }
 }
 
+// A cleared install has no name yet, and every new trip asks for one first.
+export async function setName(screen: Screen) {
+  await screen.getByTestId("tab-profile").tap();
+  await screen.getByTestId("profile-edit").tap();
+  await screen.getByTestId("profile-name").fill("Tester");
+  await screen.getByTestId("nav-back").tap();
+  await screen.getByTestId("tab-home").tap();
+  await expect(screen.getByText("Where to?")).toBeVisible();
+}
+
 // Home -> search -> "Set location on map" -> the chooser's row for that kind of trip.
 export async function startFlow(screen: Screen, kind: string) {
   await screen.getByTestId("home-search").tap();
