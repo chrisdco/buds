@@ -23,4 +23,13 @@ if [ -f drive-results/report.txt ]; then
 fi
 # Only the app's own crashes: the emulator's system apps crash by themselves.
 grep -A6 "Process: com.buds.app" logcat.txt | head -14 | sed 's/^/::error title=app crash::/'
+# The emulator itself going down (its system process restarts): say what did it.
+if grep -qE "IN SYSTEM PROCESS|Watchdog.*(KILLING|GOODBYE)|Zygote.*Exit zygote" logcat.txt; then
+  echo "== emulator crash"
+  grep -nE "IN SYSTEM PROCESS|Watchdog|Exit zygote|lowmemorykiller|Fatal signal|>>> .* <<<" logcat.txt | cut -c1-220 | head -30
+  grep -A25 "IN SYSTEM PROCESS" logcat.txt | cut -c1-220 | head -40
+  grep -A22 "Abort message\|>>> system_server" logcat.txt | cut -c1-220 | head -40
+fi
+# Which step each test had reached.
+for t in .e2e/results/*/trace.md; do echo "== $t"; grep -vE "^\s*$" "$t" | tail -12 | cut -c1-220; done
 exit "$rc"
