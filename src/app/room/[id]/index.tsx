@@ -436,7 +436,8 @@ export default function RoomScreen() {
   );
   // People as vehicles (docs/car-view.md): then you're one too, instead of
   // the phone's own blue dot. Paused or on foot, the dot is the better you.
-  const vehicles = useVariant("mapPeople", myUserId) === "vehicles";
+  // Riding along is always behind a vehicle, never behind a round face.
+  const vehicles = useVariant("mapPeople", myUserId) === "vehicles" || rideWith != null;
   const drawMe = !locationGranted || (vehicles && me != null && me.sharing && me.pos != null && showsVehicle(me));
   // Following a leader, my own line only reaches them: save theirs, the whole way.
   const wholeWay = myDest?.kind === "leader" ? room?.leader_id : myUserId;

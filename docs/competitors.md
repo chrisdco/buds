@@ -49,8 +49,8 @@ one that **works when it matters** and **is honest when it does not**.
 
 1. **Do a real trip.** At least two Android phones and one iPhone in a
    browser. Lock the screens. Write down battery use, gaps and wrong alerts.
-2. **Close the safety gap in the browser.** Today a browser guest does not see
-   an SOS or a regroup stop (`web/invite/watch/app.js` handles neither).
+2. **Close the safety gap in the browser.** On `main`, a browser guest does not
+   see an SOS or a regroup stop. Built on `feat/top-ideas`.
 3. **Make trust visible.** Before and during a trip, show whose location is
    really updating and what to do if it is not.
 
@@ -217,6 +217,16 @@ Best first. **TOP** marks the eight to discuss first.
 
 Already on purpose for later, so not ranked here: app store release, iPhone
 build, contacts discovery, and new home page text.
+
+**Update, 31 December 2026:** the eight TOP ideas are built on the branch
+`feat/top-ideas`, not released and not tried on a phone. What to know:
+
+- 4: a watcher sees "got home" only while the page or app is open. Someone who
+  closed it gets nothing by itself; the person who got home can send a message.
+- 6: walking has its own routes and minutes. A two-wheeler still gets the car's
+  minutes, because I found no source for a fair difference.
+- 7: about 400 km of road at most, and it goes away when you leave the trip.
+- Also built: seeing people as cars and scooters ([car-view.md](car-view.md)).
 
 ## 7. Five questions for the owner
 
