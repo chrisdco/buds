@@ -73,13 +73,23 @@ same link opens Buds when it's installed and the browser page when it isn't.
 - `rooms.settings.web_join`: true on new trips, missing means off. Turning
   it off drops the guests who are in.
 - The page sends the same ticks as the app and slows down the same way. It
-  asks the screen to stay on. Behind a lock it stops, so the app shows
-  "Browser · Paused, seen 3 min ago" and doesn't alert anyone that they fell
-  behind (`isPausedGuest`).
+  asks the screen to stay on. Behind a lock, in another tab or after Stop it
+  sends nothing, so the app shows "Browser · Paused, seen 3 min ago" and
+  doesn't alert anyone that they fell behind (`isPausedGuest`).
+- Two tabs are one person: the last one that started shares, the other says
+  so. Stop in one is Stop in both.
+- Without a connection the page says so. When it's back, only where they are
+  now goes out, never the way there.
+- Arriving needs a location at least as sharp as the arrival circle.
+- Where a guest was is forgotten an hour after their page goes quiet
+  (migration 0026), and 10 minutes after they leave or the trip ends. Then
+  the next sweep, at most 15 minutes later.
+- Opened inside Instagram, Facebook and the like, the page first offers the
+  phone's own browser: theirs often can't share a location.
 - Minutes come from the `route` function, like in the app. If it doesn't
   answer, the row shows the distance.
-- The name and session stay in that browser until they leave or the trip
-  ends, so a reload is the same person. Stopped stays stopped on a reload.
+- The name and session stay in that browser until they leave, or the page
+  next sees that the trip ended, so a reload is the same person. Stopped stays stopped on a reload.
 
 ## Decisions
 
@@ -91,4 +101,6 @@ same link opens Buds when it's installed and the browser page when it isn't.
 - **Installing halfway:** "Get the app" on the page takes them off the trip
   first, so the same person is never on the map twice.
 - **Statuses from the browser:** not in the first version.
+- **A vague location** (worse than 100 m) isn't shown, not even as a circle:
+  a wrong street is worse than "Finding your location". Same as the app.
 - **A separate limit for browser guests:** no, the trip's limit covers them.

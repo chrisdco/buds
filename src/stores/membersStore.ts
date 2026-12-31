@@ -251,11 +251,12 @@ export function hasWatchers(
 }
 
 /**
- * A browser guest whose page is closed or behind a locked screen. That's how
- * a browser works, not a problem on the road, so nobody is alerted about it.
+ * A browser guest whose page is closed, behind a locked screen or stopped.
+ * That's how a browser works, not a problem on the road, so nobody is alerted
+ * about it.
  */
 export function isPausedGuest(m: MemberLive): boolean {
-  return m.viaWeb === true && !m.arrivedAt && (!m.online || m.appState === "bg");
+  return m.viaWeb === true && !m.arrivedAt && (!m.online || !m.sharing || m.appState === "bg");
 }
 
 /** Derives the display presence state; pure so every viewer computes it locally. */

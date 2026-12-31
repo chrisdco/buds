@@ -319,6 +319,28 @@ begin
     raise exception 'host did not go to the app user';
   end if;
 
+  -- Closed the page an hour ago (0026): where Bob was is forgotten, Bob isn't.
+  -- Ten minutes ago, or in the app, it stays.
+  update room_members set last_seen_at = now() - interval '10 minutes' where room_id = v_room and display_name = 'Bob';
+  perform set_config('request.jwt.claims', carol, true);
+  perform public.update_last_seen(v_room, 19.08, 72.88, null, null);
+  update room_members set last_seen_at = now() - interval '3 hours' where room_id = v_room and display_name = 'Carol';
+  perform public.clear_stale_positions();
+  if (select last_lat from room_members where room_id = v_room and display_name = 'Bob') is null then
+    raise exception 'browser guest forgotten too soon';
+  end if;
+  update room_members set last_seen_at = now() - interval '61 minutes' where room_id = v_room and display_name = 'Bob';
+  perform public.clear_stale_positions();
+  if (select last_lat from room_members where room_id = v_room and display_name = 'Bob') is not null then
+    raise exception 'silent browser guest still has a position';
+  end if;
+  if (select last_lat from room_members where room_id = v_room and display_name = 'Carol') is null then
+    raise exception 'app user forgotten like a browser guest';
+  end if;
+  if (select left_at from room_members where room_id = v_room and display_name = 'Bob') is not null then
+    raise exception 'silent browser guest dropped from the trip';
+  end if;
+
   -- Another setting changing leaves Bob in; turning this off doesn't.
   perform set_config('request.jwt.claims', carol, true);
   perform public.set_mode(v_room, 'converge', '{"web_view": false}'::jsonb);

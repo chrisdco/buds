@@ -161,6 +161,7 @@ describe("paused browser guests", () => {
     const alerts = (web: object) => active(leaderStrategy.alertConditions(makeSnap({ room, members: members(web) }), "alice"));
     expect(alerts({ online: false })).toEqual([]);
     expect(alerts({ online: true, appState: "bg" })).toEqual([]);
+    expect(alerts({ online: true, appState: "fg", sharing: false })).toEqual([]);
     expect(alerts({ online: true, appState: "fg" })).toEqual(["sep:sam"]);
   });
 

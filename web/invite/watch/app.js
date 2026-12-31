@@ -13,16 +13,46 @@ const view = document.getElementById("view");
 const say = document.getElementById("say");
 // So a reload, or opening the link again, is still you and not a second
 // "Sam" on everyone's map. Forgotten when you leave or the trip ends.
-const SAVED_KEY = "buds-trip";
+// One note per trip: a second tab can be on another one.
+const SAVED = "buds-trip:";
+const SAVED_KEY = SAVED + code;
+// Some apps open links in a browser of their own that keeps nothing; the trip
+// still works there, a reload just asks your name again.
+const store = (() => {
+  try {
+    localStorage.setItem("buds-check", "1");
+    localStorage.removeItem("buds-check");
+    return localStorage;
+  } catch {
+    const kept = new Map();
+    return {
+      get length() {
+        return kept.size;
+      },
+      key: (i) => [...kept.keys()][i] ?? null,
+      getItem: (k) => kept.get(k) ?? null,
+      setItem: (k, v) => void kept.set(k, String(v)),
+      removeItem: (k) => void kept.delete(k),
+    };
+  }
+})();
+// Which tab is sharing this trip. Two tabs are one person, so only one of
+// them sends: the last one that started.
+const TAB_KEY = `buds-tab:${code}`;
+const TAB = Math.random().toString(36).slice(2);
+store.removeItem("buds-trip"); // the one note for all trips, before 1 January 2027
 const saved = (() => {
   try {
-    const v = JSON.parse(localStorage.getItem(SAVED_KEY));
+    const v = JSON.parse(store.getItem(SAVED_KEY));
     return v?.code === code && typeof v.name === "string" ? v : null;
   } catch {
     return null;
   }
 })();
 const android = /Android/i.test(navigator.userAgent);
+// Instagram, Facebook and others show links in their own browser, which often
+// can't give a page your location.
+const inApp = /FBAN|FBAV|Instagram|Snapchat|musical_ly|BytedanceWebview|; wv\)/i.test(navigator.userAgent);
 
 const PALETTE = ["#F94144", "#F3722C", "#F8961E", "#F9C74F", "#90BE6D", "#43AA8B", "#577590", "#9B5DE5", "#F15BB5", "#00BBF9"];
 // Black letters on the light ones: white on yellow can't be read.
@@ -108,6 +138,8 @@ function applyMember(row) {
       ? { lat: row.last_lat, lng: row.last_lng, speed: row.last_speed, at: row.last_seen_at ? Date.parse(row.last_seen_at) : 0 }
       : null;
   const pos = prev?.pos && (!dbPos || prev.pos.at >= dbPos.at) ? prev.pos : dbPos;
+  // Your own switch is here; the row can be a moment behind it.
+  if (row.user_id === state.me && geo.on != null && !geo.moved) row = { ...row, sharing: geo.on };
   state.members.set(row.user_id, { row, pos });
 }
 
@@ -389,14 +421,27 @@ function render() {
 
 const initial = (name) => ([...(name || "?").trim()][0] || "?").toUpperCase();
 
+/** A blip isn't worth a word; ten seconds is. */
+const offline = () => navigator.onLine === false || (downAt != null && Date.now() - downAt > 10_000);
+window.addEventListener("offline", () => render());
+window.addEventListener("online", () => render());
+
 /** Your own part: what is being shared, and the way to change it. */
 function footer() {
   if (state.role === "viewer") {
-    return `<div class="foot"><p class="dim">You're watching. Nobody sees where you are.</p>
+    return `<div class="foot"><p class="dim">${geo.problem ? "That didn't go through. Check your connection and try again." : "You're watching. Nobody sees where you are."}</p>
     <div class="row">${state.room.settings?.web_join === true ? `<button class="btn primary" type="button" data-do="join">Share location</button>` : ""}
     <button class="btn" type="button" data-do="leave">Leave</button></div></div>`;
   }
   const app = android ? ` <button class="link" type="button" data-do="app">Get the app</button> to keep going.` : "";
+  if (geo.on && !geo.problem && offline()) {
+    return `<div class="foot"><p class="dim">No connection. Others see where you last were. It carries on by itself.</p>
+    <div class="row"><button class="btn" type="button" data-do="stop">Stop sharing</button><button class="btn" type="button" data-do="leave">Leave</button></div></div>`;
+  }
+  if (geo.moved) {
+    return `<div class="foot"><p class="dim">Sharing moved to your other tab.</p>
+    <div class="row"><button class="btn primary" type="button" data-do="share">Share from here</button><button class="btn" type="button" data-do="leave">Leave</button></div></div>`;
+  }
   const [note, main] = geo.on
     ? [geo.problem ? esc(geo.problem) : `Stops when you lock your phone or leave this page.${app}`, `<button class="btn" type="button" data-do="stop">Stop sharing</button>`]
     : [geo.problem ? esc(geo.problem) : "You're not sharing. Others see where you last were.", `<button class="btn primary" type="button" data-do="share">Share location</button>`];
@@ -424,12 +469,13 @@ view.addEventListener("click", (e) => {
 // dropped, and sending slows down with you.
 const MAX_ACCURACY_M = 100;
 const MAX_SPEED_MS = 70;
-const geo = { on: false, watch: null, last: null, sent: null, savedAt: 0, problem: null, jumps: 0, near: null, lock: null };
+const geo = { on: null, watch: null, told: null, telling: false, asks: 0, last: null, sent: null, savedAt: 0, problem: null, jumps: 0, near: null, lock: null, moved: false };
 
 const geoLine = () => (geo.on && !geo.problem ? "Finding your location" : "Not sharing");
 
 function onFix(p) {
-  if (!geo.on || state.ended) return;
+  // A location asked for just before the page was hidden doesn't count either.
+  if (!geo.on || state.ended || document.hidden) return;
   const c = p.coords;
   const fix = { lat: c.latitude, lng: c.longitude, a: c.accuracy, h: c.heading, s: c.speed, at: Date.now() };
   if (fix.a > MAX_ACCURACY_M) {
@@ -450,12 +496,13 @@ function onFix(p) {
 }
 
 function sendFix(fix) {
+  if (document.hidden) return;
   const speed = Number.isFinite(fix.s) ? fix.s : 0;
   const since = geo.sent ? fix.at - geo.sent.at : Infinity;
   if (since < (speed >= 7 ? 2_500 : speed >= 0.7 ? 4_000 : 20_000)) return;
   if (since < 30_000 && distanceM(geo.sent, fix) < Math.max(8, fix.a / 2)) return;
   geo.sent = fix;
-  const tick = { v: 1, u: state.me, t: Math.round(serverNow()), la: +fix.lat.toFixed(5), ln: +fix.lng.toFixed(5), a: Math.round(fix.a), st: speed >= 0.7 ? "mv" : "st" };
+  const tick = { v: 1, u: state.me, t: Math.round(fix.at + state.offsetMs), la: +fix.lat.toFixed(5), ln: +fix.lng.toFixed(5), a: Math.round(fix.a), st: speed >= 0.7 ? "mv" : "st" };
   if (Number.isFinite(fix.h)) tick.h = Math.round(fix.h);
   if (Number.isFinite(fix.s)) tick.s = Math.round(fix.s * 10) / 10;
   if (live) void channel.send({ type: "broadcast", event: "loc", payload: tick });
@@ -476,6 +523,8 @@ function checkArrival() {
   const dest = me && destFor(me);
   if (!geo.on || !geo.last || !dest || me.row.arrived_at || state.room.settings?.web_join !== true) return;
   const radius = Number(state.room.settings?.arrival_radius_m) || 75;
+  // Too vague to tell from here: neither there nor away.
+  if (geo.last.a > radius) return;
   if (Date.now() - geo.last.at > 60_000 || distanceM(geo.last, dest) > radius) {
     geo.near = null;
     return;
@@ -504,41 +553,101 @@ function onGeoError(e) {
     return;
   }
   void stopSharing().then(() =>
-    problem("Location is blocked for this page. Allow it in your browser's settings for this site. Opened from another app? Open the link in Chrome or Safari."),
+    problem(
+      inApp
+        ? `This app's browser can't share your location. ${OPEN_ELSEWHERE}`
+        : "Location is blocked for this page. Allow it in your browser's settings for this site, then tap Share location.",
+    ),
   );
 }
+
+const OPEN_ELSEWHERE = android ? "Open the link in Chrome." : "Open the link in Safari.";
 
 function watchGeo() {
   if (geo.watch != null) navigator.geolocation.clearWatch(geo.watch);
   geo.watch = navigator.geolocation.watchPosition(onFix, onGeoError, { enableHighAccuracy: true, maximumAge: 2_000, timeout: 20_000 });
   // The page only shares while it's awake, so it asks the screen to stay on.
+  releaseLock();
+  const ask = geo.asks;
   void navigator.wakeLock?.request("screen").then(
     (lock) => {
-      if (geo.on) geo.lock = lock;
+      if (geo.on && ask === geo.asks) geo.lock = lock;
       else void lock.release();
     },
     () => {},
   );
 }
 
+function releaseLock() {
+  geo.asks++;
+  void geo.lock?.release().catch(() => {});
+  geo.lock = null;
+}
+
 async function startSharing() {
   if (!navigator.geolocation) return problem("This browser can't share a location. Open the link in Chrome or Safari.");
   geo.on = true;
+  geo.moved = false;
   geo.problem = null;
   geo.sent = null;
   geo.savedAt = 0;
-  watchGeo();
+  rememberOff(false);
+  store.setItem(TAB_KEY, JSON.stringify({ code, tab: TAB }));
+  if (!document.hidden) watchGeo();
   await setSharing(true);
 }
 
-async function stopSharing() {
+/** Turns the location off here, without telling the server anything. */
+function stopGeo() {
   geo.on = false;
   geo.problem = null;
   geo.last = null;
+  geo.near = null;
   if (geo.watch != null) navigator.geolocation.clearWatch(geo.watch);
   geo.watch = null;
-  void geo.lock?.release().catch(() => {});
-  geo.lock = null;
+  releaseLock();
+}
+
+/** Another tab of this browser started, or you stopped there: this one stops too. */
+function followOtherTab() {
+  if ((!geo.on && !geo.moved) || state.ended) return;
+  let owner = null;
+  try {
+    owner = JSON.parse(store.getItem(TAB_KEY));
+  } catch {
+    // Not ours to read: carry on.
+  }
+  const moved = owner?.code === code && owner.tab !== TAB;
+  if (geo.on && !moved && !readSaved()?.off) return;
+  stopGeo();
+  geo.moved = moved;
+  if (moved && live) void channel.untrack();
+  else track();
+  render();
+}
+window.addEventListener("storage", followOtherTab);
+// Closed: the other tab shouldn't go on saying that this one shares.
+window.addEventListener("pagehide", () => {
+  try {
+    if (JSON.parse(store.getItem(TAB_KEY))?.tab === TAB) store.removeItem(TAB_KEY);
+  } catch {
+    // Nothing of ours there.
+  }
+});
+
+/** A fix from before the connection dropped is only sent if it's still about now. */
+function sendNewest() {
+  if (!geo.on || state.ended) return;
+  if (geo.last && Date.now() - geo.last.at < 30_000) {
+    geo.sent = null;
+    sendFix(geo.last);
+  } else if (!document.hidden) {
+    navigator.geolocation.getCurrentPosition(onFix, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 });
+  }
+}
+
+async function stopSharing() {
+  stopGeo();
   if (!state.ended) await setSharing(false);
 }
 
@@ -547,12 +656,31 @@ async function setSharing(on) {
   if (me) me.row = { ...me.row, sharing: on };
   render();
   track();
-  await supabase.rpc("set_sharing", { p_room_id: state.room.id, p_sharing: on });
+  await tellSharing();
+}
+
+/**
+ * The server's own switch follows this one: one call at a time, so they can't
+ * land in the wrong order, and again after a lost connection (snapshot).
+ */
+async function tellSharing() {
+  if (geo.telling || state.role !== "traveler") return;
+  geo.telling = true;
+  try {
+    while (!state.ended && geo.on != null && !geo.moved && geo.told !== geo.on) {
+      const on = geo.on;
+      const { data, error } = await supabase.rpc("set_sharing", { p_room_id: state.room.id, p_sharing: on });
+      if (error || !data?.ok) break;
+      geo.told = on;
+    }
+  } finally {
+    geo.telling = false;
+  }
 }
 
 /** Tells the others you're here, and whether the page is on screen. */
 function track() {
-  if (!live || state.role !== "traveler") return;
+  if (!live || state.role !== "traveler" || geo.moved) return;
   const me = state.members.get(state.me);
   void channel.track({ v: 1, name: me?.row.display_name ?? "", role: "traveler", sharing: geo.on, appState: document.hidden ? "bg" : "fg", dev: "web" });
 }
@@ -560,7 +688,14 @@ function track() {
 document.addEventListener("visibilitychange", () => {
   if (state.ended || !state.room) return;
   track();
-  if (document.hidden) return;
+  if (document.hidden) {
+    // The page says it stops when you leave it. Most phones do that by
+    // themselves; this makes it true on all of them.
+    if (geo.watch != null) navigator.geolocation.clearWatch(geo.watch);
+    geo.watch = null;
+    return;
+  }
+  followOtherTab();
   // Phones stop the location and the connection behind a locked screen.
   if (geo.on) watchGeo();
   void snapshot().then(() => {
@@ -573,14 +708,11 @@ document.addEventListener("visibilitychange", () => {
 /** Stopped stays stopped: a reload must not start sharing again by itself. */
 function rememberOff(off) {
   const v = readSaved();
-  if (v) localStorage.setItem(SAVED_KEY, JSON.stringify({ ...v, off }));
+  if (v) store.setItem(SAVED_KEY, JSON.stringify({ ...v, off }));
 }
 
 const ACTIONS = {
-  share: () => {
-    rememberOff(false);
-    return startSharing();
-  },
+  share: startSharing,
   stop: () => {
     rememberOff(true);
     return stopSharing();
@@ -592,25 +724,39 @@ const ACTIONS = {
     await connect();
     await startSharing();
   },
-  leave: async () => {
-    state.leaving = "left";
-    await supabase.rpc("leave_room", { p_room_id: state.room.id });
-    end("left");
-  },
+  leave: () => leave("left"),
   // Off the map here first, so installing doesn't put you on it twice.
   app: async () => {
-    state.leaving = "app";
-    await supabase.rpc("leave_room", { p_room_id: state.room.id });
-    end("app");
-    location.href = apkUrl;
+    if (await leave("app")) location.href = apkUrl;
   },
 };
+
+/** Your location stops at once. "You've left" only when the server knows. */
+async function leave(why) {
+  state.leaving = why;
+  geo.problem = null;
+  if (state.role === "traveler") {
+    rememberOff(true);
+    stopGeo();
+    track();
+  }
+  const { data, error } = await supabase.rpc("leave_room", { p_room_id: state.room.id });
+  if (state.ended) return true;
+  if (error || !(data?.ok || data?.error === "not_member")) {
+    state.leaving = null;
+    problem("That didn't go through, so you're still on the trip, but not sharing. Check your connection and tap Leave again.");
+    return false;
+  }
+  end(why);
+  return true;
+}
 
 // ---------------------------------------------------------------- session
 
 let supabase = null;
 let channel = null;
 let live = false; // the channel is up
+let downAt = null; // since when it isn't
 let timer = null;
 
 function end(why) {
@@ -623,19 +769,32 @@ function end(why) {
   if (channel) supabase.removeChannel(channel);
   for (const mk of markers.values()) mk.remove();
   markers.clear();
-  // Drop the anonymous session: nothing stays in this browser.
-  localStorage.removeItem(SAVED_KEY);
-  void supabase?.auth.signOut().catch(() => {});
+  forget();
   if (why === "kicked") fail("kicked");
   else if (why === "left") message("You've left the trip", "You're off everyone's map.");
   else if (why === "app") message("Getting Buds", "You're off the map here. Once it's installed, open your invite link again.");
   else if (why === "off") message("Watching was turned off", "The host stopped sharing this trip with browsers.");
-  else if (why === "dropped") message("You're off this trip", "The host turned off joining from a browser, or you left in another tab.");
+  else if (why === "dropped") message("You're off this trip", "The host removed you or turned off joining from a browser, or you left in another tab.");
   else message("This trip has ended", state.role === "viewer" ? "Thanks for keeping an eye on everyone." : "Nobody sees your location any more.");
+}
+
+const newClient = () =>
+  createClient(supabaseUrl, publishableKey, {
+    auth: { storage: store, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  });
+
+/** Nothing of this trip stays in the browser, nor who you were, unless another trip still needs that. */
+function forget() {
+  store.removeItem(SAVED_KEY);
+  store.removeItem(TAB_KEY);
+  for (let i = 0; i < store.length; i++) if (store.key(i)?.startsWith(SAVED)) return;
+  supabase ??= newClient();
+  void supabase.auth.signOut().catch(() => {});
 }
 
 async function snapshot() {
   const { data, error } = await supabase.rpc("get_room_snapshot", { p_room_id: state.room.id });
+  if (data?.error === "not_member" && state.role === "traveler") return end(state.leaving ?? "dropped"), false;
   if (error || !data || data.ok === false) {
     // Not a member any more: dropped, removed, or the room is gone.
     if (data && data.ok === false) end(data.error === "kicked" ? "kicked" : "ended");
@@ -649,15 +808,22 @@ async function snapshot() {
   for (const uid of state.members.keys()) if (!rows.some((r) => r.user_id === uid)) state.members.delete(uid);
   for (const row of rows) applyMember(row);
   state.dests = data.destinations || [];
+  const mine = rows.find((r) => r.user_id === state.me);
+  if (mine) geo.told = mine.sharing;
+  void tellSharing();
   return true;
 }
 
 async function connect() {
   await supabase.realtime.setAuth();
-  if (channel) await supabase.removeChannel(channel);
-  channel = supabase.channel(`room:${state.room.id}`, {
+  const old = channel;
+  channel = null; // so its goodbye isn't taken for a lost connection
+  live = false;
+  if (old) await supabase.removeChannel(old);
+  const mine = supabase.channel(`room:${state.room.id}`, {
     config: { private: true, broadcast: { self: false, ack: false }, presence: { key: state.me } },
   });
+  channel = mine;
   channel.on("broadcast", { event: "loc" }, ({ payload }) => {
     applyTick(payload);
     drawMap();
@@ -678,9 +844,15 @@ async function connect() {
     void refreshRoutes();
   });
   channel.subscribe(async (status) => {
-    if (state.ended) return;
+    if (state.ended || channel !== mine) return;
     live = status === "SUBSCRIBED";
+    downAt = live ? null : (downAt ?? Date.now());
     track();
+    if (live) sendNewest();
+    // Refused, not just dropped: it may be that we were removed meanwhile.
+    else if (status === "CHANNEL_ERROR") void snapshot();
+    // Closed by the server: the client doesn't try again by itself.
+    else if (status === "CLOSED") reconnect(mine);
     // After a drop, catch up from the server (and learn if we were removed).
     if (status === "SUBSCRIBED" && (await snapshot())) {
       drawMap();
@@ -689,9 +861,17 @@ async function connect() {
   });
 }
 
+function reconnect(was) {
+  setTimeout(async () => {
+    if (state.ended || channel !== was) return;
+    if (await snapshot()) await connect();
+    else reconnect(was);
+  }, 3_000);
+}
+
 function readSaved() {
   try {
-    return JSON.parse(localStorage.getItem(SAVED_KEY));
+    return JSON.parse(store.getItem(SAVED_KEY));
   } catch {
     return null;
   }
@@ -702,21 +882,19 @@ async function enter(name, role) {
   const { data, error } = await supabase.rpc("join_room", { p_code: code, p_display_name: name, p_role: role === "traveler" ? "web_traveler" : "viewer" });
   if (error || !data) return fail("network"), false;
   if (!data.ok) {
-    if (data.error !== "network") localStorage.removeItem(SAVED_KEY);
+    if (data.error !== "network") store.removeItem(SAVED_KEY);
     return fail(data.error), false;
   }
   state.room = data.room;
   state.me = data.member.user_id;
   state.role = data.member.role === "viewer" ? "viewer" : "traveler";
-  localStorage.setItem(SAVED_KEY, JSON.stringify({ code, name, role: state.role, off: saved?.off === true }));
+  store.setItem(SAVED_KEY, JSON.stringify({ code, name, role: state.role, off: saved?.off === true }));
   return true;
 }
 
 async function start(name, role) {
   show(`<p class="dim">Joining…</p>`);
-  supabase = createClient(supabaseUrl, publishableKey, {
-    auth: { storage: window.localStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-  });
+  supabase = newClient();
   const { data: sess } = await supabase.auth.getSession();
   if (!sess.session) {
     const { error } = await supabase.auth.signInAnonymously();
@@ -725,10 +903,14 @@ async function start(name, role) {
   if (!(await enter(name, role))) return;
 
   initMap();
-  if (!(await snapshot())) return;
+  if (!(await snapshot())) return state.ended ? undefined : fail("network");
   render();
   await connect();
   if (role === "traveler" && !saved?.off) await startSharing();
+  else if (role === "traveler") {
+    geo.on = false;
+    void tellSharing();
+  }
   void refreshRoutes();
   // Ages, ETAs and expiring statuses move on their own; re-check the room
   // now and then in case a drop notice was missed.
@@ -747,6 +929,14 @@ async function start(name, role) {
   }, 5_000);
 }
 
+/** Before the name, not after a failed try: the way out of another app's browser. */
+function elsewhere() {
+  const url = `${location.host}/trip/${code}`;
+  const chrome = `intent://${url}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(`https://${url}`)};end`;
+  return `<div class="tip"><p>You opened this inside another app. Its browser may not be able to share your location.</p>
+    ${android ? `<a class="btn" href="${esc(chrome)}">Open in Chrome</a>` : "<p>Open its menu and choose Safari.</p>"}</div>`;
+}
+
 function askName(preview) {
   const whose = preview?.host ? `${preview.host}'s trip` : "this trip";
   show(`<h1>${esc(share ? `Join ${whose}` : `Watch ${whose}`)}</h1>
@@ -755,6 +945,7 @@ function askName(preview) {
       ? "Everyone on the trip sees your name and where you are while this page is open."
       : "See everyone live on a map. The host sees your name, nobody sees where you are."
   }</p>
+  ${share && inApp ? elsewhere() : ""}
   <form id="name-form">
     <label for="name">Your name</label>
     <input id="name" name="name" maxlength="24" autocomplete="given-name" value="${esc(saved?.name ?? "")}" required>
@@ -775,6 +966,8 @@ async function main() {
     const r = await fetch(`${supabaseUrl}/functions/v1/invite-preview?code=${code}`);
     const body = await r.json();
     preview = body?.ok ? body.room : null;
+    if (body?.error === "not_found") forget();
+    else if (!preview) return fail("network");
   } catch {
     return fail("network");
   }

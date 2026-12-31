@@ -11,6 +11,7 @@ device suite (e2e) runs only before an APK.
 | | `expo-doctor` (SDK version check skipped) | Config, plugin and native-module setup problems |
 | | Bundle check (`expo export --platform android`) | JS that won't bundle, i.e. a broken OTA |
 | PRs touching `supabase/` (CI `db`) | Migrations, SQL smoke test, types drift | Schema and RPC breakage |
+| PRs touching `web/` or the migrations (CI `web`) | `web/tests/guest.mjs`: a browser guest joins, shares, stops, loses connection, is removed. The page's own code and a real local server; the map and the location are stand-ins, so not how it looks or what an iPhone allows | The browser page sharing when it shouldn't, or not when it should |
 | **Before an APK** | The checklist below | Native crashes, real flows on a device |
 
 Component tests render with Jest stand-ins for native modules
