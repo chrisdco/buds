@@ -17,7 +17,8 @@ adb logcat -d > logcat.txt
 if [ -f drive-results/report.txt ]; then
   sed -n 's/^FAILED /::error title=drive::/p' drive-results/report.txt
   echo "::notice title=drive::$(sed ':a;N;$!ba;s/\n/%0A/g' drive-results/report.txt)"
-  echo "::notice title=frames::$(grep -E 'Total frames|Janky frames|percentile' drive-results/frames.txt | head -7 | tr '\n' ';')"
+  echo "::notice title=frames::$(tr '\n' ';' < drive-results/frames.txt)"
 fi
-grep -E "FATAL EXCEPTION|ReactNativeJS.*(Error|error)" logcat.txt | sort | uniq -c | head -5 | sed 's/^/::warning title=logcat::/'
+# Only the app's own crashes: the emulator's system apps crash by themselves.
+grep -A6 "Process: com.buds.app" logcat.txt | head -14 | sed 's/^/::error title=app crash::/'
 exit "$rc"

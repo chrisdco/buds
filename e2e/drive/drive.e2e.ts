@@ -22,19 +22,46 @@ test("drive with a friend", async ({ app, device, screen }) => {
   mkdirSync(OUT, { recursive: true });
   const failed: string[] = [];
   let n = 0;
+  /** What a person would read on the screen now, top to bottom. */
+  const onScreen = async () => {
+    try {
+      const all = await screen.getByText(/\S/).allTextContents();
+      return [...new Set(all.map((t) => (t ?? "").trim()).filter(Boolean))].join(" / ");
+    } catch (e) {
+      return `unknown (${String((e as Error).message).slice(0, 80)})`;
+    }
+  };
+  /** Frames drawn since the last call. Only good for comparing one view with another. */
+  const frames = (view: string) => {
+    const stats = adb("shell", "dumpsys", "gfxinfo", "com.buds.app").toString();
+    const pick = (re: RegExp) => stats.match(re)?.[1] ?? "?";
+    appendFileSync(
+      `${OUT}/frames.txt`,
+      `${view}: ${pick(/Total frames rendered: (\d+)/)} frames, half under ${pick(/50th percentile: (\d+)ms/)} ms, 90% under ${pick(/90th percentile: (\d+)ms/)} ms\n`,
+    );
+    adb("shell", "dumpsys", "gfxinfo", "com.buds.app", "reset");
+  };
   const step = async (name: string, run: () => Promise<void>) => {
     n++;
     let line = `ok ${name}`;
+    let stuck = false;
     try {
       await test.step(name, run);
     } catch (e) {
       failed.push(name);
       line = `FAILED ${name}: ${String((e as Error).message ?? e).split("\n").slice(0, 3).join(" ")}`;
+      line += ` | on screen: ${(await onScreen()).slice(0, 900)}`;
+      stuck = true;
     }
     try {
       writeFileSync(`${OUT}/${String(n).padStart(2, "0")}-${name.replace(/[^a-z0-9]+/gi, "-")}.png`, adb("exec-out", "screencap", "-p"));
     } catch {
       line += " (no picture)";
+    }
+    // Close what the failed step left open, so the next one starts on the map.
+    if (stuck && !(await screen.getByTestId("room-invite").isVisible().catch(() => true))) {
+      adb("shell", "input", "keyevent", "4");
+      await sleep(1_500);
     }
     appendFileSync(`${OUT}/report.txt`, `${line}\n`);
   };
@@ -60,6 +87,7 @@ test("drive with a friend", async ({ app, device, screen }) => {
     }, 2_500);
 
     await step("join from the invite link", async () => {
+      await sleep(1_000);
       await device.openLink(`buds://join/${asha.code}`, { app: "com.buds.app" });
       const name = screen.getByTestId("deeplink-join-name");
       await sleep(3_000);
@@ -68,7 +96,7 @@ test("drive with a friend", async ({ app, device, screen }) => {
         await screen.getByTestId("deeplink-join-submit").tap();
       }
       await map();
-      await expect(screen.getByTestId(`marker-${asha.id}`)).toBeVisible({ timeout: 30_000 });
+      await expect(screen.getByTestId(`member-card-${asha.id}`)).toBeVisible({ timeout: 30_000 });
     });
     await step("ready to go warns about a phone that may pause", async () => {
       await screen.getByTestId("room-ready").tap();
@@ -76,7 +104,11 @@ test("drive with a friend", async ({ app, device, screen }) => {
       await screen.getByTestId("nav-back").tap();
       await map();
     });
-    await step("faces", () => sleep(8_000));
+    await step("faces", async () => {
+      adb("shell", "dumpsys", "gfxinfo", "com.buds.app", "reset");
+      await sleep(15_000);
+      frames("faces");
+    });
     await step("choose cars and scooters", async () => {
       await screen.getByTestId("room-settings").tap();
       await screen.scrollUntilVisible(screen.getByTestId("settings-map-vehicles"));
@@ -85,7 +117,9 @@ test("drive with a friend", async ({ app, device, screen }) => {
     await step("cars on the map", async () => {
       await screen.getByTestId("nav-back").tap();
       await map();
-      await sleep(6_000);
+      adb("shell", "dumpsys", "gfxinfo", "com.buds.app", "reset");
+      await sleep(15_000);
+      frames("cars");
     });
     await step("ride along", async () => {
       await screen.getByTestId(`member-card-${asha.id}`).longPress();
@@ -94,11 +128,12 @@ test("drive with a friend", async ({ app, device, screen }) => {
       await sleep(4_000);
     });
     await step("ride along, 30 seconds on video", async () => {
+      adb("shell", "dumpsys", "gfxinfo", "com.buds.app", "reset");
       const film = spawn("adb", ["shell", "screenrecord", "--time-limit", "30", "--bit-rate", "3000000", "/sdcard/ride.mp4"]);
       await new Promise((resolve) => film.on("exit", resolve));
       adb("pull", "/sdcard/ride.mp4", `${OUT}/ride-along.mp4`);
-      // How smooth: frames drawn and how many came late.
-      writeFileSync(`${OUT}/frames.txt`, adb("shell", "dumpsys", "gfxinfo", "com.buds.app"));
+      frames("ride along");
+      await expect(screen.getByTestId("ride-bar")).toBeVisible();
     });
     await step("back to the whole map", async () => {
       await screen.getByTestId("ride-bar").tap();
@@ -106,9 +141,9 @@ test("drive with a friend", async ({ app, device, screen }) => {
     });
     await step("a friend sends SOS", async () => {
       await asha.sos(true);
-      await expect(screen.getByText(/SOS — Asha needs help/)).toBeVisible({ timeout: 15_000 });
+      await expect(screen.getByTestId("sos-banner")).toBeVisible({ timeout: 15_000 });
       await asha.sos(false);
-      await expect(screen.getByText(/SOS — Asha needs help/)).toBeHidden({ timeout: 15_000 });
+      await expect(screen.getByTestId("sos-banner")).toBeHidden({ timeout: 15_000 });
     });
     await step("no internet offers a text message", async () => {
       await device.setAirplaneMode(true);
