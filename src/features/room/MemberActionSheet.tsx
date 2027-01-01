@@ -94,6 +94,14 @@ export function MemberActionSheet({
             onPress={run(() => onNavigate(member.userId))}
           />
         )}
+        {member?.pos && isTraveler && member.arrivedAt == null && (
+          <SheetButton
+            label={isSelf ? "Drive view" : "Ride along"}
+            variant="text"
+            testID="member-ride-along"
+            onPress={run(() => useUiStore.getState().setRideWith(member.userId))}
+          />
+        )}
         {watchPlaces.map((place) => (
           <SheetButton
             key={place.kind}

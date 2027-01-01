@@ -83,6 +83,12 @@ it("an invite link that hit a bad connection can be tried again", async () => {
   expect(app.pathname()).toBe("/room/r1");
 });
 
+it("a share live link joins to watch, never to share", async () => {
+  joinRoom.mockResolvedValue(joined("r1"));
+  await open("/join/ABC234?watch=1");
+  expect(joinRoom).toHaveBeenCalledWith(expect.objectContaining({ role: "spectator" }));
+});
+
 it("doesn't offer a retry when the room has ended", async () => {
   joinRoom.mockResolvedValue({ ok: false, error: "room_ended" });
   await open("/join/ABC234");

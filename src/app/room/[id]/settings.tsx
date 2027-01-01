@@ -11,6 +11,8 @@ import { colorForUser, space } from "@/constants/theme";
 import { extendedExpiryIso } from "@/lib/expiry";
 import { watchMessage } from "@/lib/invite";
 import { TripIcon, TripIconPicker } from "@/features/trips/TripIcon";
+import { TravelPicker } from "@/features/room/TravelPicker";
+import { useVariant, useVariantsStore } from "@/lib/variants";
 import { roomEmoji } from "@/lib/tripEmoji";
 import { MODE_OPTIONS } from "@/modes/modeOptions";
 import { requestBatteryOptimizationExemption } from "@/services/location/battery";
@@ -64,6 +66,7 @@ export default function RoomSettingsScreen() {
   const backgroundSharing = useSessionStore((s) => s.backgroundSharing);
   const [error, setError] = useState<string | null>(null);
   const [pickingIcon, setPickingIcon] = useState(false);
+  const mapPeople = useVariant("mapPeople", myUserId);
 
   if (!room) return null;
   const isHost = room.host_id === myUserId;
@@ -239,6 +242,8 @@ export default function RoomSettingsScreen() {
 
         {me?.role === "traveler" && (
           <>
+            <SectionHeader title="How you're travelling" />
+            <TravelPicker roomId={room.id} />
             <SectionHeader title="Privacy" />
             <GroupedCard>
               <ListRow
@@ -273,6 +278,23 @@ export default function RoomSettingsScreen() {
             </Text>
           </>
         )}
+
+        <SectionHeader title="People on the map" />
+        <View style={styles.chips}>
+          <Chip
+            label="Faces"
+            selected={mapPeople === "faces"}
+            testID="settings-map-faces"
+            onPress={() => useVariantsStore.getState().choose("mapPeople", "faces")}
+          />
+          <Chip
+            label="Cars and scooters"
+            selected={mapPeople === "vehicles"}
+            testID="settings-map-vehicles"
+            onPress={() => useVariantsStore.getState().choose("mapPeople", "vehicles")}
+          />
+        </View>
+        <Text style={[ts.meta, styles.note]}>Only changes your own map.</Text>
 
         <SectionHeader title="Access" />
         <GroupedCard>

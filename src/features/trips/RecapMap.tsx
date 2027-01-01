@@ -2,6 +2,8 @@ import { Camera, GeoJSONSource, Layer, Map } from "@maplibre/maplibre-react-nati
 import { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { useTripReplay } from "./useTripReplay";
+
 import { radius } from "@/constants/theme";
 import { recapBounds } from "@/lib/tripRecap";
 import type { TripTrack } from "@/lib/tripTrack";
@@ -10,13 +12,17 @@ import { useColors, useScheme } from "@/theme";
 
 // The recap's picture: your path and where you were going, framed to fit.
 // A still map: no gestures, no attribution clutter beyond the (i) button.
+// With `replayAs`, a button drives your car along it (docs/car-view.md).
 
 export function RecapMap({
   track,
   dest,
   color,
   height = 200,
+  replayAs,
 }: {
+  /** Your user id: offers the replay, in your vehicle and color. */
+  replayAs?: string | null;
   track: TripTrack | null;
   dest: { lat: number; lng: number } | null;
   color: string;
@@ -53,6 +59,8 @@ export function RecapMap({
     }
     return { type: "FeatureCollection" as const, features };
   }, [track, dest]);
+
+  const replay = useTripReplay(track, replayAs ?? null);
 
   if (!bounds) return null;
   return (
@@ -96,7 +104,9 @@ export function RecapMap({
             }}
           />
         </GeoJSONSource>
+        {replay.layer}
       </Map>
+      {replay.button}
     </View>
   );
 }

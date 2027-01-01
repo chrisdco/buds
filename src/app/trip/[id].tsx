@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, Share, Text, View } from "react-native";
 
 import { GroupedCard, ListRow, NavHeader, SectionHeader, StickyFooter } from "@/components/layout";
 import { Pair } from "@/components/Pair";
@@ -17,6 +17,7 @@ import { TripIcon } from "@/features/trips/TripIcon";
 import { useRejoin } from "@/features/trips/useRejoin";
 import { formatDistanceM } from "@/lib/geo";
 import { formatDurationS } from "@/lib/time";
+import { homeMessage, YOU_ARE_HOME } from "@/lib/roomExit";
 import { goAgainParams, shortDate } from "@/lib/tripHistory";
 import { arrivalLabel, arrivalOrder, recapStats } from "@/lib/tripRecap";
 import { getTrack, type TripTrack } from "@/lib/tripTrack";
@@ -109,7 +110,7 @@ export default function TripDetailScreen() {
         </View>
 
         {track && track.pts.length >= 2 ? (
-          <RecapMap track={track} dest={dest} color={myUserId ? colorForUser(myUserId) : colors.accent} />
+          <RecapMap track={track} dest={dest} color={myUserId ? colorForUser(myUserId) : colors.accent} replayAs={myUserId} />
         ) : null}
         {tiles.length > 0 ? (
           <View style={styles.tiles}>
@@ -117,6 +118,15 @@ export default function TripDetailScreen() {
           </View>
         ) : null}
         <View style={styles.share}>
+          {endTitle === YOU_ARE_HOME && trip.endedAtMs != null ? (
+            <Button
+              label="Tell someone you're home"
+              testID="trip-tell-home"
+              onPress={() =>
+                void Share.share({ message: homeMessage(trip.arrivals?.[myUserId ?? ""] ?? trip.endedAtMs ?? nowMs) }).catch(() => {})
+              }
+            />
+          ) : null}
           <Button label="Share recap" variant="ghost" testID="trip-share-recap" onPress={() => router.push({ pathname: "/card/[id]", params: { id } })} />
         </View>
         <TripPhotos roomId={id} endedAtMs={trip.endedAtMs} />
@@ -190,7 +200,7 @@ const useStyles = makeStyles(() => ({
   ended: { flexDirection: "row", alignItems: "center", gap: space.md, marginVertical: space.md },
   endedText: { flex: 1, gap: space.xs },
   tiles: { marginTop: space.sm },
-  share: { marginTop: space.sm },
+  share: { marginTop: space.sm, gap: space.sm },
   title: { marginTop: space.xs },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: space.sm },
   centerSub: { textAlign: "center" },

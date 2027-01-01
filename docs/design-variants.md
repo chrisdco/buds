@@ -16,6 +16,7 @@ someone might prefer, not a worse version of the same idea.
 |---|---|---|---|---|
 | `carsSheet` | `grouped`, `flat` | A/B 50/50 | Cars screen, "Group the list by car" | Room sheet, half and full detent, events with cars |
 | `carsMap` | `perCar`, `everyone` | default only | Cars screen, "One marker per car" | Map, events with cars |
+| `mapPeople` | `faces`, `vehicles` | default only | Trip settings, "People on the map" | Map, everyone on the way ([car-view.md](car-view.md)) |
 
 The sheet already changes with its detent: the peek leads with the trip
 context ("Leave by 12:05", one pinned action), and pulling it up shows

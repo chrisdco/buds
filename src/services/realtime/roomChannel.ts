@@ -3,6 +3,8 @@ import { AppState } from "react-native";
 import { resetTalk } from "@/features/talk/inbound";
 import { recordRoomVisit } from "@/lib/activeRoom";
 import { serverNowMs, setServerNowMs } from "@/lib/time";
+import { myTravel, useTravelStore } from "@/lib/travel";
+import { isPausedByBattery } from "@/services/location/battery";
 import { roomsRpc } from "@/services/rpc/rooms";
 import {
   dispatchControl,
@@ -45,6 +47,28 @@ export function setRoomTransportFactory(factory: RoomTransportFactory): void {
   transportFactory = factory;
 }
 
+// Android may pause Buds with the screen off: the group's "Ready to go?"
+// list says so before it happens. Asked on connect and on every return.
+let phoneMayPause = false;
+
+function checkPhoneMayPause(gen: number): void {
+  void isPausedByBattery().then((risk) => {
+    if (gen !== generation || risk === phoneMayPause) return;
+    phoneMayPause = risk;
+    retrackPresence();
+  });
+}
+
+/** After the battery question: did the answer change anything? */
+export function recheckPhone(): void {
+  checkPhoneMayPause(generation);
+}
+
+/** Tell the others again after something in presenceMeta changed. */
+export function retrackPresence(): void {
+  if (isRoomChannelLive()) transport?.track(presenceMeta());
+}
+
 function presenceMeta(): PresenceMeta {
   const session = useSessionStore.getState();
   const me = session.userId
@@ -57,6 +81,8 @@ function presenceMeta(): PresenceMeta {
     sharing: me?.sharing ?? true,
     appState: AppState.currentState === "active" ? "fg" : "bg",
     dev: session.deviceId,
+    go: myTravel(currentRoomId),
+    ...(phoneMayPause ? { risk: true } : null),
   };
 }
 
@@ -181,8 +207,19 @@ export async function connectRoomChannel(roomId: string): Promise<void> {
 
   // Presence meta changes on app-state transitions only (not per tick).
   appStateSub = AppState.addEventListener("change", () => {
-    if (gen === generation) t.track(presenceMeta());
+    if (gen !== generation) return;
+    t.track(presenceMeta());
+    if (AppState.currentState === "active") checkPhoneMayPause(gen);
   });
+  const travelSub = useTravelStore.subscribe(retrackPresence);
+  const appSub = appStateSub;
+  appStateSub = {
+    remove: () => {
+      appSub.remove();
+      travelSub();
+    },
+  };
+  checkPhoneMayPause(gen);
   quietTimer = startQuietLookup(roomId, gen);
 }
 

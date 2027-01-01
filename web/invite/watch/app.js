@@ -11,6 +11,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.108.1";
 const { code, share, supabaseUrl, publishableKey, apkUrl } = window.BUDS;
 const view = document.getElementById("view");
 const say = document.getElementById("say");
+const TITLE = document.title;
 // So a reload, or opening the link again, is still you and not a second
 // "Sam" on everyone's map. Forgotten when you leave or the trip ends.
 // One note per trip: a second tab can be on another one.
@@ -75,6 +76,11 @@ const STATUS = {
   battery: "Low battery", network: "Bad network",
 };
 const STATUS_TTL_MS = 30 * 60_000;
+// Same as the app (membersStore.ts): an SOS nobody cleared stops showing.
+const SOS_TTL_MS = 30 * 60_000;
+/** How people travel (src/lib/travel.ts), and the road service's word for it. */
+const TRAVEL = { car: "Car", two: "Two-wheeler", walk: "On foot" };
+const PROFILE = { car: "drive", two: "drive", walk: "walk" };
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -119,6 +125,8 @@ const state = {
   members: new Map(), // userId -> { row, pos }
   dests: [],
   offsetMs: 0, // server - local
+  goes: new Map(), // userId -> how they travel, from presence
+  sosSeen: new Set(), // SOS already said out loud, as "user:time"
   ended: false,
 };
 
@@ -127,6 +135,8 @@ const serverNow = () => Date.now() + state.offsetMs;
 function applyMember(row) {
   if (!row) return;
   if (row.user_id === state.me) {
+    // Watchers are let go as the trip ends: the ending says it better.
+    if (row.left_at && state.closing) return;
     if (row.left_at || row.kicked) return end(row.kicked ? "kicked" : (state.leaving ?? "dropped"));
   }
   if (row.left_at || row.kicked || row.role !== "traveler") {
@@ -161,7 +171,7 @@ function applyRoom(room) {
   if (!room) return;
   state.room = room;
   const watching = state.role === "viewer";
-  if (room.status !== "active") end("ended");
+  if (room.status !== "active") tripEnded(room);
   else if (watching && room.settings?.web_view !== true) end("off");
 }
 
@@ -191,6 +201,30 @@ function destFor(m) {
     : null;
   return leader ? state.dests.find((d) => d.member_id === leader.row.id) : undefined;
 }
+
+/** The regroup stop, while one is set (src/modes/stop.ts). */
+function stopOf(room) {
+  const s = room?.stop;
+  if (!s || typeof s !== "object") return null;
+  const lat = Number(s.lat);
+  const lng = Number(s.lng);
+  if (s.lat == null || s.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  const label = typeof s.label === "string" && s.label.trim() ? s.label.trim() : "the stop";
+  return { id: `stop:${lat},${lng}`, lat, lng, label };
+}
+
+/** Where someone is heading now: a regroup stop comes first. Arriving still means the destination. */
+const targetFor = (m) => (!m.row.arrived_at && stopOf(state.room)) || destFor(m);
+
+/** People asking for help right now, newest first. */
+function sosNow() {
+  return [...state.members.values()]
+    .map((m) => ({ m, at: m.row.sos_at ? Date.parse(m.row.sos_at) : NaN }))
+    .filter(({ at }) => Number.isFinite(at) && serverNow() - at < SOS_TTL_MS)
+    .sort((a, b) => b.at - a.at);
+}
+
+const goOf = (uid) => state.goes.get(uid) ?? "car";
 
 function ago(ms) {
   const mins = Math.floor(ms / 60_000);
@@ -223,7 +257,7 @@ function lineOf(m) {
   if (m.row.arrived_at) return { sub: "", value: "Arrived" };
   if (!m.pos) return { sub: m.row.user_id === state.me ? geoLine() : "No location yet", value: "" };
   const age = serverNow() - m.pos.at;
-  const dest = destFor(m);
+  const dest = targetFor(m);
   const route = routes.get(m.row.user_id);
   const part = dest && route?.dest === dest.id ? shareLeft(route, m.pos, dest) : 1;
   const left = dest ? (route?.dest === dest.id ? route.distanceM * part : distanceM(m.pos, dest)) : null;
@@ -241,7 +275,7 @@ function minutes(s) {
 
 // ---------------------------------------------------------------- routes
 
-const routes = new Map(); // userId -> { dest, durationS, distanceM, coords, lat, lng, at }
+const routes = new Map(); // userId -> { dest, go, durationS, distanceM, coords, lat, lng, at }
 let routing = false;
 
 /** Road times from the app's own route service: again after real movement. */
@@ -250,7 +284,8 @@ async function refreshRoutes() {
   routing = true;
   try {
     for (const [uid, m] of [...state.members]) {
-      const dest = destFor(m);
+      const dest = targetFor(m);
+      const go = goOf(uid);
       if (!dest || !m.pos || m.row.arrived_at) {
         routes.delete(uid);
         continue;
@@ -260,14 +295,14 @@ async function refreshRoutes() {
       const moved = old ? distanceM(old, m.pos) : Infinity;
       // The app's pace (routeManager.ts): people come here on mobile data.
       const fresh = uid === state.me ? 120_000 : 300_000;
-      if (old?.dest === dest.id && (age < fresh || moved < 150)) continue;
+      if (old?.dest === dest.id && old.go === go && (age < fresh || moved < 150)) continue;
       const { data } = await supabase.functions.invoke("route", {
-        body: { from: { lat: m.pos.lat, lng: m.pos.lng }, to: { lat: dest.lat, lng: dest.lng } },
+        body: { from: { lat: m.pos.lat, lng: m.pos.lng }, to: { lat: dest.lat, lng: dest.lng }, profile: PROFILE[go] },
       });
       if (state.ended) return;
       if (data && Number.isFinite(data.durationS) && Array.isArray(data.coords)) {
-        routes.set(uid, { dest: dest.id, durationS: data.durationS, distanceM: data.distanceM, coords: data.coords, lat: m.pos.lat, lng: m.pos.lng, at: Date.now() });
-      } else if (old?.dest !== dest.id) {
+        routes.set(uid, { dest: dest.id, go, durationS: data.durationS, distanceM: data.distanceM, coords: data.coords, lat: m.pos.lat, lng: m.pos.lng, at: Date.now() });
+      } else if (old?.dest !== dest.id || old?.go !== go) {
         routes.delete(uid);
       }
     }
@@ -335,6 +370,7 @@ function faceEl(userId, name) {
 function drawMap() {
   if (!map) return;
   drawRoutes();
+  const calling = new Set(sosNow().map(({ m }) => m.row.user_id));
   const seen = new Set();
   const pts = [];
   for (const [uid, m] of state.members) {
@@ -350,6 +386,7 @@ function drawMap() {
       mk.setLngLat([m.pos.lng, m.pos.lat]);
     }
     mk.getElement().classList.toggle("stale", isAway(m));
+    mk.getElement().classList.toggle("sos", calling.has(uid));
   }
   for (const [uid, mk] of markers) {
     if (!seen.has(uid)) {
@@ -358,12 +395,13 @@ function drawMap() {
     }
   }
   const dseen = new Set();
-  for (const d of state.dests) {
+  const stop = stopOf(state.room);
+  for (const d of stop ? [...state.dests, stop] : state.dests) {
     dseen.add(d.id);
     pts.push([d.lng, d.lat]);
     if (!destMarkers.has(d.id)) {
       const el = document.createElement("div");
-      el.className = "dest";
+      el.className = d.id === stop?.id ? "dest stop" : "dest";
       el.title = d.label;
       destMarkers.set(d.id, new window.maplibregl.Marker({ element: el }).setLngLat([d.lng, d.lat]).addTo(map));
     }
@@ -394,6 +432,7 @@ function fitTo(pts) {
 
 function render() {
   if (state.ended || !state.room) return;
+  announceSos();
   const eta = (m) => (m.row.arrived_at ? Infinity : (routes.get(m.row.user_id)?.durationS ?? 1e9));
   const list = [...state.members.values()].sort((a, b) =>
     eta(a) - eta(b) || a.row.display_name.localeCompare(b.row.display_name),
@@ -401,9 +440,9 @@ function render() {
   const roomDest = state.dests.find((d) => d.member_id == null);
   const arrived = list.filter((m) => m.row.arrived_at).length;
   const title = roomDest?.label || state.room.name;
-  show(`<div class="head"><div><h1>${esc(title)}</h1>
+  show(`${sosHtml()}${stopHtml(list)}<div class="head"><div><h1>${esc(title)}</h1>
     <p class="dim">${list.length ? (roomDest ? `${arrived} of ${list.length} arrived` : `${list.length} on the map`) : "Waiting for people to share"}</p></div>
-    ${roomDest ? `<a class="chip" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${Number(roomDest.lat)},${Number(roomDest.lng)}">Directions</a>` : ""}</div>
+    ${roomDest ? `<a class="chip" target="_blank" rel="noopener" href="${directions(roomDest)}">Directions</a>` : ""}</div>
   <ul class="members">${list
     .map((m) => {
       const status = statusOf(m.row);
@@ -419,6 +458,47 @@ function render() {
     })
     .join("")}</ul>
   ${footer()}`);
+}
+
+const directions = (p) => `https://www.google.com/maps/dir/?api=1&destination=${Number(p.lat)},${Number(p.lng)}`;
+
+/** Someone needs help: first thing on the page, whoever is looking. */
+function sosHtml() {
+  return sosNow()
+    .filter(({ m }) => m.row.user_id !== state.me)
+    .map(({ m, at }) => {
+      const seen = m.pos ? `Location from ${ago(serverNow() - m.pos.at)}` : "No location yet";
+      return `<div class="sos-card"><div><strong>SOS: ${esc(m.row.display_name)} needs help</strong>
+        <span>Sent ${ago(serverNow() - at)}. ${seen.replace("from now", "is live")}. Call them.</span></div>
+        ${m.pos ? `<a class="chip" target="_blank" rel="noopener" href="${directions(m.pos)}">Go to them</a>` : ""}</div>`;
+    })
+    .join("");
+}
+
+/** Everyone is meeting somewhere before the destination. */
+function stopHtml(list) {
+  const stop = stopOf(state.room);
+  if (!stop) return "";
+  const radius = (Number(state.room.settings?.arrival_radius_m) || 75) * 1.5;
+  const going = list.filter((m) => !m.row.arrived_at);
+  const there = going.filter((m) => m.pos && distanceM(m.pos, stop) <= radius).length;
+  return `<div class="stop-card"><div><strong>Regroup at ${esc(stop.label)}</strong>
+    <span>${there} of ${going.length} there. Everyone stops here first.</span></div>
+    <a class="chip" target="_blank" rel="noopener" href="${directions(stop)}">Directions</a></div>`;
+}
+
+/** Says a new SOS once: spoken by screen readers, a buzz, and the tab's title. */
+function announceSos() {
+  const calls = sosNow().filter(({ m }) => m.row.user_id !== state.me);
+  document.title = calls.length ? `SOS: ${calls[0].m.row.display_name}` : TITLE;
+  for (const { m, at } of calls) {
+    const key = `${m.row.user_id}:${at}`;
+    if (state.sosSeen.has(key)) continue;
+    state.sosSeen.add(key);
+    say.textContent = `SOS. ${m.row.display_name} needs help.`;
+    navigator.vibrate?.([300, 120, 300, 120, 600]);
+    document.getElementById("panel").scrollTop = 0;
+  }
 }
 
 const initial = (name) => ([...(name || "?").trim()][0] || "?").toUpperCase();
@@ -451,12 +531,19 @@ function footer() {
   const [note, main] = geo.on
     ? [geo.problem ? esc(geo.problem) : `Stops when you lock your phone or leave this page.${app}`, `<button class="btn" type="button" data-do="stop">Stop sharing</button>`]
     : [geo.problem ? esc(geo.problem) : "You're not sharing. Others see where you last were.", `<button class="btn primary" type="button" data-do="share">Share location</button>`];
-  return `<div class="foot"><p class="dim">${note}</p><div class="row">${main}<button class="btn" type="button" data-do="leave">Leave</button></div></div>`;
+  const mine = goOf(state.me);
+  const by = geo.on && !state.members.get(state.me)?.row.arrived_at
+    ? `<div class="by" role="group" aria-label="How you're travelling">${Object.entries(TRAVEL)
+        .map(([go, label]) => `<button type="button" data-go="${go}" aria-pressed="${go === mine}">${label}</button>`)
+        .join("")}</div>`
+    : "";
+  return `<div class="foot">${by}<p class="dim">${note}</p><div class="row">${main}<button class="btn" type="button" data-do="leave">Leave</button></div></div>`;
 }
 
 view.addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn || !map) return;
+  if (btn.dataset.go) return setGo(btn.dataset.go);
   const act = ACTIONS[btn.dataset.do];
   if (act) {
     btn.disabled = true; // one tap, one go; the redraw brings it back
@@ -691,11 +778,22 @@ async function tellSharing() {
   }
 }
 
+/** Car, two-wheeler or on foot: changes your minutes for everyone. */
+function setGo(go) {
+  if (!TRAVEL[go]) return;
+  state.goes.set(state.me, go);
+  const v = readSaved();
+  if (v) store.setItem(SAVED_KEY, JSON.stringify({ ...v, go }));
+  track();
+  render();
+  void refreshRoutes();
+}
+
 /** Tells the others you're here, and whether the page is on screen. */
 function track() {
   if (!live || state.role !== "traveler" || geo.moved) return;
   const me = state.members.get(state.me);
-  void channel.track({ v: 1, name: me?.row.display_name ?? "", role: "traveler", sharing: geo.on, appState: document.hidden ? "bg" : "fg", dev: "web" });
+  void channel.track({ v: 1, name: me?.row.display_name ?? "", role: "traveler", sharing: geo.on, appState: document.hidden ? "bg" : "fg", dev: "web", go: goOf(state.me) });
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -780,6 +878,27 @@ let live = false; // the channel is up
 let downAt = null; // since when it isn't
 let timer = null;
 
+const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+/**
+ * The trip is over. "Share until I get home" says so only when the server
+ * marked them home: ending it by hand is not the same thing. The mark can
+ * land just after the end, so give it a moment.
+ */
+function tripEnded(room) {
+  if (state.ended || state.closing) return;
+  if (room.settings?.stop_on_arrival !== true) return end("ended");
+  state.closing = true;
+  const host = () => state.members.get(room.host_id)?.row;
+  const finish = () => {
+    const at = host()?.arrived_at ? Date.parse(host().arrived_at) : NaN;
+    if (Number.isFinite(at)) state.home = { name: host().display_name, at };
+    end(state.home ? "home" : "ended");
+  };
+  if (host()?.arrived_at) finish();
+  else setTimeout(finish, 1_500);
+}
+
 function end(why) {
   if (state.ended) return;
   state.ended = true;
@@ -792,6 +911,7 @@ function end(why) {
   markers.clear();
   forget();
   if (why === "kicked") fail("kicked");
+  else if (why === "home") message(`${state.home.name} got home at ${clock(state.home.at)}`, "Sharing stopped by itself.");
   else if (why === "left") message("You've left the trip", "You're off everyone's map.");
   else if (why === "app") message("Getting Buds", "You're off the map here. Once it's installed, open your invite link again.");
   else if (why === "off") message("Watching was turned off", "The host stopped sharing this trip with browsers.");
@@ -818,7 +938,7 @@ async function snapshot() {
   if (data?.error === "not_member" && state.role === "traveler") return end(state.leaving ?? "dropped"), false;
   if (error || !data || data.ok === false) {
     // Not a member any more: dropped, removed, or the room is gone.
-    if (data && data.ok === false) end(data.error === "kicked" ? "kicked" : "ended");
+    if (data && data.ok === false) data.error === "kicked" ? end("kicked") : tripEnded(state.room);
     return false;
   }
   if (typeof data.server_now_ms === "number") state.offsetMs = data.server_now_ms - Date.now();
@@ -856,13 +976,25 @@ async function connect() {
   });
   channel.on("broadcast", { event: "room_change" }, ({ payload }) => {
     applyRoom(payload?.record);
+    drawMap();
     render();
+    void refreshRoutes();
   });
   channel.on("broadcast", { event: "dest_change" }, ({ payload }) => {
     applyDest(payload?.operation, payload?.record, payload?.old_record);
     drawMap();
     render();
     void refreshRoutes();
+  });
+  channel.on("presence", { event: "sync" }, () => {
+    let changed = false;
+    for (const [uid, metas] of Object.entries(channel.presenceState())) {
+      const go = metas[metas.length - 1]?.go;
+      if (uid === state.me || !TRAVEL[go] || state.goes.get(uid) === go) continue;
+      state.goes.set(uid, go);
+      changed = true;
+    }
+    if (changed) void refreshRoutes();
   });
   channel.subscribe(async (status) => {
     if (state.ended || channel !== mine) return;
@@ -909,7 +1041,9 @@ async function enter(name, role) {
   state.room = data.room;
   state.me = data.member.user_id;
   state.role = data.member.role === "viewer" ? "viewer" : "traveler";
-  store.setItem(SAVED_KEY, JSON.stringify({ code, name, role: state.role, off: saved?.off === true }));
+  const go = TRAVEL[saved?.go] ? saved.go : "car";
+  state.goes.set(state.me, go);
+  store.setItem(SAVED_KEY, JSON.stringify({ code, name, role: state.role, off: saved?.off === true, go }));
   return true;
 }
 

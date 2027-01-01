@@ -11,6 +11,7 @@ import type { MemberLive } from "@/types/contracts";
 import { makeStyles } from "@/theme";
 
 import { placeOnRoute, useGlidingPosition } from "./glide";
+import { Vehicle, vehicleImage, VehicleImages } from "./VehicleLayer";
 
 interface MemberMarkersProps {
   members: MemberLive[];
@@ -31,9 +32,17 @@ interface MemberMarkersProps {
   statusByUser?: Record<string, { label: string; help: boolean }>;
   /** The native location puck is drawing you: skip your own face. */
   hideSelf?: boolean;
+  /** Show people as the car or scooter they travel in (docs/car-view.md). */
+  vehicles?: boolean;
+}
+
+/** Drawn as a vehicle: on the way, and not on foot. */
+export function showsVehicle(m: MemberLive): boolean {
+  return m.go !== "walk" && m.arrivedAt == null && m.role === "traveler";
 }
 
 const FACE = 30;
+const PILL_FACE = 18;
 const RING = 3;
 const DOT = FACE + RING * 2 + 4; // face + color ring + white edge
 
@@ -55,6 +64,7 @@ export function MemberMarkers({
   etaByUser,
   statusByUser,
   hideSelf,
+  vehicles,
 }: MemberMarkersProps) {
   const selected = new Set(selectedIds ?? []);
   // Each face is its own memoized marker: a position tick re-renders only
@@ -62,6 +72,7 @@ export function MemberMarkers({
   // not every native marker view on the map.
   return (
     <>
+      {vehicles && <VehicleImages />}
       {members
         .filter((m) => m.pos && !(hideSelf && m.userId === myUserId))
         .map((m) => {
@@ -80,6 +91,7 @@ export function MemberMarkers({
               etaS={etaByUser?.[m.userId]}
               statusText={statusByUser?.[m.userId]?.label ?? null}
               statusHelp={statusByUser?.[m.userId]?.help ?? false}
+              vehicle={vehicles === true && showsVehicle(m)}
               onToggleFocus={onToggleFocus}
               onLongPressMember={onLongPressMember}
             />
@@ -108,9 +120,11 @@ const MemberMarker = memo(function MemberMarker({
   ageText,
   statusText,
   statusHelp,
+  vehicle,
   onToggleFocus,
   onLongPressMember,
 }: {
+  vehicle: boolean;
   statusText: string | null;
   /** Help kinds (car trouble, lost) stand out. */
   statusHelp: boolean;
@@ -141,7 +155,7 @@ const MemberMarker = memo(function MemberMarker({
     () => placeOnRoute(pos.lat, pos.lng, pos.accuracy, route),
     [pos.lat, pos.lng, pos.accuracy, route],
   );
-  const lngLat = useGlidingPosition(target, pos.atMs);
+  const { lngLat, bearing } = useGlidingPosition(target, pos.atMs, route, heading);
   // Built once per real change: the ~30 fps glide only moves the marker,
   // React skips this subtree (same element) on every animation frame.
   const content = useMemo(
@@ -159,19 +173,25 @@ const MemberMarker = memo(function MemberMarker({
         onLongPress={onLongPressMember ? () => onLongPressMember(m.userId) : undefined}
       >
         <View style={styles.dotArea}>
-          {isSelf && <View style={styles.selfHalo} />}
-          {/* Heading cone: a wedge riding the ring's edge, rotated
-          with the device bearing, only while actually moving. */}
-          {heading != null && state === "moving" && (
-            <View style={[styles.cone, { transform: [{ rotate: `${Math.round(heading)}deg` }] }]}>
-              <View style={[styles.coneTip, { borderBottomColor: color }]} />
-            </View>
+          {/* As a vehicle the map draws them; this stays the place to tap. */}
+          {vehicle ? null : (
+            <>
+              {isSelf && <View style={styles.selfHalo} />}
+              {/* Heading cone: a wedge riding the ring's edge, rotated
+              with the device bearing, only while actually moving. */}
+              {heading != null && state === "moving" && (
+                <View style={[styles.cone, { transform: [{ rotate: `${Math.round(heading)}deg` }] }]}>
+                  <View style={[styles.coneTip, { borderBottomColor: color }]} />
+                </View>
+              )}
+              <View style={[styles.dot, { backgroundColor: color }, (isSelf || isSelected) && styles.dotEmphasis]}>
+                <Face userId={m.userId} name={m.name} />
+              </View>
+            </>
           )}
-          <View style={[styles.dot, { backgroundColor: color }, (isSelf || isSelected) && styles.dotEmphasis]}>
-            <Face userId={m.userId} name={m.name} />
-          </View>
         </View>
-        <View style={styles.pill}>
+        <View style={[styles.pill, vehicle && styles.pillWithFace, vehicle && isSelected && styles.pillSelected]}>
+          {vehicle && <BudFace userId={m.userId} name={m.name} size={PILL_FACE} />}
           <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={PILL_FONT_CAP}>
             {shortLabel}
           </Text>
@@ -207,13 +227,24 @@ const MemberMarker = memo(function MemberMarker({
         )}
       </Pressable>
     ),
-    [styles, faded, dimmed, onToggleFocus, onLongPressMember, label, shortLabel, isSelected, m.userId, m.name, isSelf, heading, state, color, etaS, ageText, statusText, statusHelp],
+    [styles, faded, dimmed, onToggleFocus, onLongPressMember, label, shortLabel, isSelected, m.userId, m.name, isSelf, heading, state, color, etaS, ageText, statusText, statusHelp, vehicle],
   );
   return (
-    <Marker id={m.userId} lngLat={lngLat} anchor="center">
-      {/* Pressable (not Marker onPress) so a face takes long-press too. */}
-      {content}
-    </Marker>
+    <>
+      {vehicle && (
+        <Vehicle
+          id={m.userId}
+          image={vehicleImage(m.userId, m.go === "two" ? "two" : "car")}
+          lngLat={lngLat}
+          bearing={Math.round(bearing)}
+          faded={faded || dimmed}
+        />
+      )}
+      <Marker id={m.userId} lngLat={lngLat} anchor="center">
+        {/* Pressable (not Marker onPress) so a face takes long-press too. */}
+        {content}
+      </Marker>
+    </>
   );
 });
 
@@ -265,6 +296,8 @@ const useStyles = makeStyles((colors) => ({
     maxWidth: 150,
     elevation: 3,
   },
+  pillWithFace: { paddingLeft: 3 },
+  pillSelected: { borderWidth: 2, borderColor: colors.text },
   name: {
     color: colors.text,
     fontSize: 12,

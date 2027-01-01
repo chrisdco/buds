@@ -68,8 +68,13 @@ export default function ShareLiveScreen() {
     form.setHours(v === "none" ? null : Number(v));
   };
 
-  const settings: RoomSettings | undefined =
-    value === "home" ? { stop_on_arrival: true, arrival_radius_m: HOME_ARRIVAL_RADIUS_M } : undefined;
+  // Only you share, so the link is for watching: a friend who opens it in a
+  // browser isn't asked for their own location.
+  const settings: RoomSettings = {
+    web_view: true,
+    web_join: false,
+    ...(value === "home" ? { stop_on_arrival: true, arrival_radius_m: HOME_ARRIVAL_RADIUS_M } : null),
+  };
 
   return (
     <Screen>

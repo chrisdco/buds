@@ -14,8 +14,8 @@ test("tabs switch and Share live opens", async ({ app, device, screen }) => {
   await expect(screen.getByTestId("stat-trips")).toBeVisible();
 
   await screen.getByTestId("tab-profile").tap();
-  await expect(screen.getByText("Your name")).toBeVisible();
-  await expect(screen.getByText("Settings")).toBeVisible();
+  await expect(screen.getByTestId("profile-edit")).toBeVisible();
+  await expect(screen.getByTestId("profile-settings")).toBeVisible();
 
   await screen.getByTestId("tab-home").tap();
   await expect(screen.getByText("Where to?")).toBeVisible();

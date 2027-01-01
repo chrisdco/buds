@@ -2,6 +2,7 @@ import * as Haptics from "expo-haptics";
 import { useCallback, useMemo } from "react";
 
 import type { SosBannerItem } from "@/features/room/SosBanner";
+import { openSms, positionText } from "@/lib/sms";
 import { serverOffsetMs } from "@/lib/time";
 import { roomsRpc } from "@/services/rpc/rooms";
 import { activeSos, useMembersStore } from "@/stores/membersStore";
@@ -70,6 +71,18 @@ export function useRoomSos(args: {
       const res = await roomsRpc.setSos(roomId, true);
       if (!res.ok) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+        // No internet is when help matters most: a text may still get through.
+        const me = useMembersStore.getState().members[myUserId];
+        if (res.error === "network" && me?.pos) {
+          const text = await useUiStore.getState().requestConfirm({
+            title: "SOS didn't send",
+            body: "There's no internet. Send a text message with where you are instead?",
+            confirmLabel: "Write a text",
+            destructive: true,
+          });
+          if (!text) return;
+          if (await openSms(positionText({ name: me.name, lat: me.pos.lat, lng: me.pos.lng, atMs: me.pos.atMs, help: true }))) return;
+        }
         useUiStore.getState().pushAlerts([
           {
             id: "sos-failed",

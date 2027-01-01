@@ -42,6 +42,7 @@ import { useColors } from "@/theme";
 // re-runs the sharing setup, and re-asking every time is a nag loop.
 const explained = new Set<string>();
 const KEEP_RUNNING_ASK_MS = 20_000;
+const HOME_MARK_WAIT_MS = 1_500;
 
 /** True the first time `key` is seen while the app is on screen. */
 function explainOnce(key: string): boolean {
@@ -220,21 +221,40 @@ export default function RoomLayout() {
     clearActiveRoom();
     const endedByMe = exitReason === "ended" && useRoomStore.getState().endingRoomId === id;
     const room = useRoomStore.getState().room;
-    const members = useMembersStore.getState().members;
-    const hostName = room ? (members[room.host_id]?.name ?? null) : null;
-    const msg = roomExitMessage(exitReason, room, useSessionStore.getState().userId, hostName, Date.now());
+    const exitMessage = () => {
+      const host = room ? useMembersStore.getState().members[room.host_id] : undefined;
+      const homeMs = host?.arrivedAt ? Date.parse(host.arrivedAt) : NaN;
+      return roomExitMessage(
+        exitReason,
+        room,
+        useSessionStore.getState().userId,
+        host?.name ?? null,
+        Number.isFinite(homeMs) ? homeMs : null,
+      );
+    };
 
     if (exitReason === "ended") {
-      // The trip is over: land on its recap. Arrivals are read now, before
-      // the channel teardown clears the members.
-      const arrivals: Record<string, number> = {};
-      for (const m of Object.values(members)) {
-        const ms = m.arrivedAt ? Date.parse(m.arrivedAt) : NaN;
-        if (Number.isFinite(ms)) arrivals[m.userId] = ms;
-      }
-      const title = endedByMe ? "Trip ended" : msg.title === "Trip over" ? "Trip over" : msg.title;
-      const body = endedByMe ? "" : msg.title === "Trip over" ? "The host ended this trip." : msg.body;
+      let left = false;
       void (async () => {
+        // The server ends "until I get home" and marks the arrival together,
+        // but the mark can reach us a moment after the end.
+        const homeKnown = () => room == null || useMembersStore.getState().members[room.host_id]?.arrivedAt != null;
+        if (room?.settings.stop_on_arrival && !homeKnown()) {
+          await new Promise((resolve) => setTimeout(resolve, HOME_MARK_WAIT_MS));
+        }
+        // Walked away meanwhile: just note that it's over.
+        if (left) return void finishTrip(id, Date.now(), {});
+        const members = useMembersStore.getState().members;
+        const msg = exitMessage();
+        // The trip is over: land on its recap. Arrivals are read now, before
+        // the channel teardown clears the members.
+        const arrivals: Record<string, number> = {};
+        for (const m of Object.values(members)) {
+          const ms = m.arrivedAt ? Date.parse(m.arrivedAt) : NaN;
+          if (Number.isFinite(ms)) arrivals[m.userId] = ms;
+        }
+        const title = endedByMe ? "Trip ended" : msg.title === "Trip over" ? "Trip over" : msg.title;
+        const body = endedByMe ? "" : msg.title === "Trip over" ? "The host ended this trip." : msg.body;
         await Promise.all([finishTrip(id, Date.now(), arrivals), flushTracks()]);
         await useRecentsStore.getState().refresh();
         if (useRecentsStore.getState().recents?.some((r) => r.id === id)) {
@@ -247,8 +267,11 @@ export default function RoomLayout() {
           router.dismissTo("/");
         }
       })();
-      return;
+      return () => {
+        left = true;
+      };
     }
+    const msg = exitMessage();
     // Shown as you leave: it must outlast the room's UI reset.
     void showNotice(msg.title, msg.body, { keepOnReset: true });
     router.dismissTo("/");
