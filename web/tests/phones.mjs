@@ -197,6 +197,14 @@ describe(`a guest on ${ios ? "an iPhone" : "Android"}`, { concurrency: 3 }, () =
     assert.ok(Date.now() - from < 5_000);
     await says(page, "Sam (you)");
     await page.locator("#map canvas").waitFor();
+    // You and the place, both on the map and not under the sheet.
+    await until("Sam's face on the map", async () => (await page.locator(".face").count()) === 1);
+    await wait(500);
+    const sheet = await page.locator("#panel").boundingBox();
+    for (const mark of [".face", ".dest"]) {
+      const at = await page.locator(mark).boundingBox();
+      assert.ok(at.x >= 0 && at.y >= 0 && at.x + at.width <= sheet.width && at.y + at.height <= sheet.y, `${mark} is out of sight: ${JSON.stringify({ at, sheet })}`);
+    }
     await wait(2_500);
     await picture(page, "3-sharing");
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -252,6 +260,7 @@ describe(`a guest on ${ios ? "an iPhone" : "Android"}`, { concurrency: 3 }, () =
     await picture(page, "5-offline");
     await tap(page, "Leave");
     await says(page, "still on the trip, but not sharing", 30_000);
+    await page.locator("li", { hasText: "Sam (you)" }).getByText("Sharing paused").waitFor();
     await picture(page, "6-leave-failed");
     await context.setOffline(false);
     await wait(500);
@@ -259,7 +268,7 @@ describe(`a guest on ${ios ? "an iPhone" : "Android"}`, { concurrency: 3 }, () =
     await tap(page, "Leave");
     await says(page, "You've left the trip");
     assert.equal(await room.member("Sam"), undefined);
-    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter((k) => /^(buds|sb-)/.test(k))), []);
+    await until("nothing kept in the browser", () => page.evaluate(() => !Object.keys(localStorage).some((k) => /^(buds|sb-)/.test(k))));
   });
 
   test("the signal goes and comes back: sharing carries on", async () => {
@@ -283,7 +292,7 @@ describe(`a guest on ${ios ? "an iPhone" : "Android"}`, { concurrency: 3 }, () =
     await page.locator("li", { hasText: "Asha" }).waitFor();
     assert.equal(room.ticks.length, 0);
     await context.grantPermissions(["geolocation"]);
-    await tap(page, "Share location");
+    await tap(page, "Try again");
     await until("Asha sees Sam", async () => (await drive(room, context, 0, 2)) > 0, 15_000);
   });
 
