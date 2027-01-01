@@ -444,9 +444,13 @@ function footer() {
     return `<div class="foot"><p class="dim">Sharing moved to your other tab.</p>
     <div class="row"><button class="btn primary" type="button" data-do="share">Share from here</button><button class="btn" type="button" data-do="leave">Leave</button></div></div>`;
   }
+  if (geo.refused && !geo.on && geo.problem) {
+    return `<div class="foot"><p class="dim">${esc(geo.problem)}</p>
+    <div class="row"><button class="btn primary" type="button" data-do="share">Try again</button><button class="btn" type="button" data-do="leave">Leave</button></div></div>`;
+  }
   const [note, main] = geo.on
     ? [geo.problem ? esc(geo.problem) : `Stops when you lock your phone or leave this page.${app}`, `<button class="btn" type="button" data-do="stop">Stop sharing</button>`]
-    : [geo.problem ? esc(geo.problem) : "You're not sharing. Others see where you last were.", `<button class="btn primary" type="button" data-do="share">${geo.refused ? "Try again" : "Share location"}</button>`];
+    : [geo.problem ? esc(geo.problem) : "You're not sharing. Others see where you last were.", `<button class="btn primary" type="button" data-do="share">Share location</button>`];
   return `<div class="foot"><p class="dim">${note}</p><div class="row">${main}<button class="btn" type="button" data-do="leave">Leave</button></div></div>`;
 }
 
