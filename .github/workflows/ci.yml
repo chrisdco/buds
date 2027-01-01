@@ -149,3 +149,45 @@ jobs:
         run: supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,storage-api
       - name: Browser guest tests
         run: SUPABASE_ANON_KEY=$(supabase status -o json | jq -r .ANON_KEY) npm run test:web
+
+  # The invite and trip pages in real browser engines, set up as an Android
+  # phone and an iPhone, two tabs and lost signal included (web/tests).
+  phones:
+    needs: changes
+    if: needs.changes.outputs.web == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - phone: android
+            engine: chromium
+          - phone: iphone
+            engine: webkit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        id: modules
+        with:
+          path: node_modules
+          key: modules-${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v2
+        with:
+          version: 2.117.0
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Start stack + apply migrations
+        run: supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,storage-api
+      - name: Phone tests
+        env:
+          PHONE: ${{ matrix.phone }}
+          PICTURES: "1"
+        run: SUPABASE_ANON_KEY=$(supabase status -o json | jq -r .ANON_KEY) npm run test:phones
