@@ -84,6 +84,10 @@ same link opens Buds when it's installed and the browser page when it isn't.
 - Where a guest was is forgotten an hour after their page goes quiet
   (migration 0026), and 10 minutes after they leave or the trip ends. Then
   the next sweep, at most 15 minutes later.
+- Location refused: the page says how to allow it, and "Try again" loads the
+  page anew, because an iPhone remembers a no until then.
+- The map shows the place and everyone on it, you included, until somebody
+  moves it by hand.
 - Opened inside Instagram, Facebook and the like, the page first offers the
   phone's own browser: theirs often can't share a location.
 - Minutes come from the `route` function, like in the app. If it doesn't

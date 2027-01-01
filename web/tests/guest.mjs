@@ -65,6 +65,7 @@ async function sam(room, opts) {
 before(async () => {
   const { error } = await asha.auth.signInAnonymously();
   assert.ifError(error);
+  await wait(1_000); // the local servers' clocks can be a moment apart
   await asha.realtime.setAuth();
 });
 
@@ -200,6 +201,14 @@ describe("a guest in the browser", { concurrency: true }, () => {
     const tick = await until("the newest location", () => room.ticks[n], 25_000);
     assert.equal(tick.la, +here[0].toFixed(5));
     await until("the warning is gone", () => !tab.text().includes("No connection"), 8_000);
+  });
+
+  test("the browser stops reporting the location: the page starts it again", async () => {
+    const room = await trip();
+    const { tab } = await sam(room);
+    tab.deaf = true;
+    const first = [...tab.watches.keys()][0];
+    await until("a new watch", () => tab.watches.size === 1 && !tab.watches.has(first), 20_000);
   });
 
   test("back online behind a locked screen: nothing is sent", async () => {

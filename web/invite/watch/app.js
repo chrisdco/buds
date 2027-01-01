@@ -18,21 +18,22 @@ const SAVED = "buds-trip:";
 const SAVED_KEY = SAVED + code;
 // Some apps open links in a browser of their own that keeps nothing; the trip
 // still works there, a reload just asks your name again.
+let kept = null; // the browser's own storage, when it has any
 const store = (() => {
   try {
     localStorage.setItem("buds-check", "1");
     localStorage.removeItem("buds-check");
-    return localStorage;
+    return (kept = localStorage);
   } catch {
-    const kept = new Map();
+    const notes = new Map();
     return {
       get length() {
-        return kept.size;
+        return notes.size;
       },
-      key: (i) => [...kept.keys()][i] ?? null,
-      getItem: (k) => kept.get(k) ?? null,
-      setItem: (k, v) => void kept.set(k, String(v)),
-      removeItem: (k) => void kept.delete(k),
+      key: (i) => [...notes.keys()][i] ?? null,
+      getItem: (k) => notes.get(k) ?? null,
+      setItem: (k, v) => void notes.set(k, String(v)),
+      removeItem: (k) => void notes.delete(k),
     };
   }
 })();
@@ -297,7 +298,8 @@ function drawRoutes() {
 let map = null;
 const markers = new Map(); // userId -> maplibregl.Marker
 const destMarkers = new Map();
-let fitted = false;
+let framed = 0; // how many people and places the view was fitted to
+let touched = false; // moved by hand: leave it where it is
 
 function initMap() {
   map = new window.maplibregl.Map({
@@ -306,6 +308,9 @@ function initMap() {
     center: [78.9, 20.6],
     zoom: 3,
     attributionControl: { compact: true },
+  });
+  map.on("movestart", (e) => {
+    if (e.originalEvent) touched = true;
   });
   map.on("load", () => {
     map.addSource("routes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -369,23 +374,20 @@ function drawMap() {
       destMarkers.delete(id);
     }
   }
-  if (!fitted && pts.length) {
-    fitted = true;
+  // Again when someone is new: your own location comes after the destination.
+  if (!touched && pts.length > framed) {
+    framed = pts.length;
     fitTo(pts);
   }
 }
 
 function fitTo(pts) {
-  if (pts.length === 1) {
-    map.jumpTo({ center: pts[0], zoom: 14 });
-    return;
-  }
   const b = new window.maplibregl.LngLatBounds(pts[0], pts[0]);
   for (const p of pts) b.extend(p);
   // The sheet covers the bottom on a phone and the left on a computer.
   const box = document.getElementById("panel").getBoundingClientRect();
   const wide = window.innerWidth >= 720;
-  map.fitBounds(b, { padding: { top: 70, left: wide ? box.right + 50 : 50, right: 50, bottom: wide ? 50 : box.height + 40 }, maxZoom: 15, duration: 0 });
+  map.fitBounds(b, { padding: { top: 70, left: wide ? box.right + 50 : 50, right: 50, bottom: wide ? 50 : box.height + 40 }, maxZoom: pts.length === 1 ? 14 : 15, duration: 0 });
 }
 
 // ---------------------------------------------------------------- panel
@@ -442,6 +444,10 @@ function footer() {
     return `<div class="foot"><p class="dim">Sharing moved to your other tab.</p>
     <div class="row"><button class="btn primary" type="button" data-do="share">Share from here</button><button class="btn" type="button" data-do="leave">Leave</button></div></div>`;
   }
+  if (geo.refused && !geo.on && geo.problem) {
+    return `<div class="foot"><p class="dim">${esc(geo.problem)}</p>
+    <div class="row"><button class="btn primary" type="button" data-do="share">Try again</button><button class="btn" type="button" data-do="leave">Leave</button></div></div>`;
+  }
   const [note, main] = geo.on
     ? [geo.problem ? esc(geo.problem) : `Stops when you lock your phone or leave this page.${app}`, `<button class="btn" type="button" data-do="stop">Stop sharing</button>`]
     : [geo.problem ? esc(geo.problem) : "You're not sharing. Others see where you last were.", `<button class="btn primary" type="button" data-do="share">Share location</button>`];
@@ -460,7 +466,9 @@ view.addEventListener("click", (e) => {
     return;
   }
   const m = state.members.get(btn.dataset.u);
-  if (m?.pos) map.easeTo({ center: [m.pos.lng, m.pos.lat], zoom: Math.max(map.getZoom(), 14) });
+  if (!m?.pos) return;
+  touched = true;
+  map.easeTo({ center: [m.pos.lng, m.pos.lat], zoom: Math.max(map.getZoom(), 14) });
 });
 
 // ---------------------------------------------------------------- your location
@@ -469,7 +477,7 @@ view.addEventListener("click", (e) => {
 // dropped, and sending slows down with you.
 const MAX_ACCURACY_M = 100;
 const MAX_SPEED_MS = 70;
-const geo = { on: null, watch: null, told: null, telling: false, asks: 0, last: null, sent: null, savedAt: 0, problem: null, jumps: 0, near: null, lock: null, moved: false };
+const geo = { on: null, watch: null, told: null, telling: false, asks: 0, last: null, sent: null, savedAt: 0, problem: null, jumps: 0, near: null, lock: null, moved: false, refused: false };
 
 const geoLine = () => (geo.on && !geo.problem ? "Finding your location" : "Not sharing");
 
@@ -552,20 +560,25 @@ function onGeoError(e) {
     if (!geo.last) problem("Still looking for your location. It's quicker outside or by a window.");
     return;
   }
+  geo.refused = true;
   void stopSharing().then(() =>
     problem(
       inApp
         ? `This app's browser can't share your location. ${OPEN_ELSEWHERE}`
-        : "Location is blocked for this page. Allow it in your browser's settings for this site, then tap Share location.",
+        : "Location is blocked for this page. Allow it in your browser's settings for this site, then tap Try again.",
     ),
   );
 }
 
 const OPEN_ELSEWHERE = android ? "Open the link in Chrome." : "Open the link in Safari.";
 
-function watchGeo() {
+function listen() {
   if (geo.watch != null) navigator.geolocation.clearWatch(geo.watch);
   geo.watch = navigator.geolocation.watchPosition(onFix, onGeoError, { enableHighAccuracy: true, maximumAge: 2_000, timeout: 20_000 });
+}
+
+function watchGeo() {
+  listen();
   // The page only shares while it's awake, so it asks the screen to stay on.
   releaseLock();
   const ask = geo.asks;
@@ -712,7 +725,13 @@ function rememberOff(off) {
 }
 
 const ACTIONS = {
-  share: startSharing,
+  share: () => {
+    // iPhones remember a no until the page is loaded again.
+    if (!geo.refused || store !== kept) return startSharing();
+    rememberOff(false);
+    location.reload();
+    return new Promise(() => {});
+  },
   stop: () => {
     rememberOff(true);
     return stopSharing();
@@ -738,6 +757,8 @@ async function leave(why) {
   if (state.role === "traveler") {
     rememberOff(true);
     stopGeo();
+    const me = state.members.get(state.me);
+    if (me) me.row = { ...me.row, sharing: false };
     track();
   }
   const { data, error } = await supabase.rpc("leave_room", { p_room_id: state.room.id });
@@ -918,10 +939,9 @@ async function start(name, role) {
   timer = setInterval(async () => {
     if (state.ended || document.hidden) return;
     if (++n % 12 === 0) await snapshot();
-    // A phone lying still may report nothing: ask, so others know you're here.
-    if (geo.on && geo.last && Date.now() - geo.last.at > 25_000) {
-      navigator.geolocation.getCurrentPosition(onFix, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 });
-    }
+    // Quiet: a phone lying still may report nothing, and Safari's engine can
+    // stop reporting for good after a reload. Starting over answers both.
+    if (geo.on && geo.last && Date.now() - geo.last.at > 10_000) listen();
     checkArrival();
     drawMap();
     render();
