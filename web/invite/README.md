@@ -41,6 +41,24 @@ a room live in a browser, once the host turns on "Watch in a browser"
 - The invite page shows "Watch in browser" when the room allows it
   (`webView` from the `invite-preview` function).
 
+## Testing the trip page
+
+With Docker running, from the repo root:
+
+```bash
+npx supabase start
+SUPABASE_ANON_KEY=$(npx supabase status -o json | jq -r .ANON_KEY) npm run test:web
+```
+
+It runs `watch/app.js` against the local stack in about 30 seconds. Local
+sign-ups are limited to 30 an hour, so a second run in a row may need
+`docker restart supabase_auth_buds`.
+
+`npm run test:phones` opens the same pages in a real engine, after
+`npx playwright install chromium webkit`: as an Android phone, or with
+`PHONE=iphone` in Safari's engine. CI runs both. `PICTURES=1` prints a
+screenshot of each step into the log.
+
 ## Publishing
 
 Automatic: merging a change in this folder to `main` publishes it. Vercel

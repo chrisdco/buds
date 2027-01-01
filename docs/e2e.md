@@ -11,6 +11,8 @@ device suite (e2e) runs only before an APK.
 | | `expo-doctor` (SDK version check skipped) | Config, plugin and native-module setup problems |
 | | Bundle check (`expo export --platform android`) | JS that won't bundle, i.e. a broken OTA |
 | PRs touching `supabase/` (CI `db`) | Migrations, SQL smoke test, types drift | Schema and RPC breakage |
+| PRs touching `web/` or the migrations (CI `web`) | `web/tests/guest.mjs`: a browser guest joins, shares, stops, loses connection, is removed. The page's own code and a real local server; the map and the location are stand-ins, so not how it looks | The browser page sharing when it shouldn't, or not when it should |
+| | The same pages in Chrome's and Safari's engines, set up as a Pixel and an iPhone (CI `phones`, `web/tests/phones.mjs`): two tabs, lost signal, location refused, reload, leaving | What only a real engine does. Not a phone: no GPS, no lock screen |
 | **Before an APK** | The checklist below | Native crashes, real flows on a device |
 
 Component tests render with Jest stand-ins for native modules
@@ -40,6 +42,7 @@ Config is `e2e.config.ts`; shared steps are in `e2e/helpers.ts`.
 | Test | Covers |
 |---|---|
 | `event.e2e.ts` | Event room: first stop required, plan pill, itinerary, add and drive a car, end from settings |
+| `guest.e2e.ts` | A friend sharing from a browser (`web/tests/friend.mjs` runs the page's own code), seen in the app: live, paused behind a lock, stopped, gone |
 | `room.e2e.ts` | Meet up: create, destination search, adjust-pin cancel, member focus, road route and Navigate, arrival, end trip |
 | `tabs.e2e.ts` | Home / Trips / Profile tabs, a trip preset |
 

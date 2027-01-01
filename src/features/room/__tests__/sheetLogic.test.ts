@@ -81,6 +81,7 @@ describe("member rows", () => {
     const gone = m("sam", { viaWeb: true, online: false, pos });
     expect(memberMeta(gone, undefined, "km", now, tags)).toBe("Browser · Paused, seen 3 min ago");
     expect(memberMeta(m("sam", { viaWeb: true, online: true, appState: "bg" }), undefined, "km", now, tags)).toBe("Browser · Paused");
+    expect(memberMeta(m("sam", { viaWeb: true, online: true, appState: "fg", sharing: false, pos }), undefined, "km", now, tags)).toBe("Browser · Paused, seen 3 min ago");
     expect(memberMeta(m("sam", { viaWeb: true, online: true, appState: "fg" }), undefined, "km", now, tags)).not.toMatch(/Paused/);
     // The same silence from the app is still offline.
     expect(memberMeta({ ...gone, viaWeb: false }, undefined, "km", now, tags)).not.toMatch(/Paused/);

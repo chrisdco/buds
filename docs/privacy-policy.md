@@ -15,7 +15,13 @@ explains what Buds collects, why, and what you control.
   sharing, including with the screen off. Live updates pass through our
   realtime service and are not stored; a single "last known position" is
   kept so members who reconnect can see where you were, and it is deleted
-  within about 15 minutes of the trip ending or you leaving the room.
+  within about 25 minutes of the trip ending or you leaving the room.
+- **Joining from a browser**, without the app, shares the same things: the
+  name you type, and your location while the page is open. Closing the page,
+  locking the phone or tapping Stop ends it. Your last known position is also
+  deleted if the page has been closed for a bit over an hour. Your browser
+  remembers your name for that trip until you leave, or until the page next
+  sees that the trip has ended.
 - **Trip details you enter:** room names and destinations.
 - **Your display name**, shown to members of rooms you join.
 - **An anonymous account ID** created on first launch. Buds has no email,
