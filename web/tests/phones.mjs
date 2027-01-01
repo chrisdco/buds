@@ -244,7 +244,7 @@ describe(`a guest on ${ios ? "an iPhone" : "Android"}`, { concurrency: 3 }, () =
     const { context, page, id } = await sam(room);
     await page.reload();
     await says(page, "Sam (you)");
-    await until("sharing again", async () => (await drive(room, context, 0, 2)) > 0, 15_000);
+    await until("sharing again", async () => (await drive(room, context, 0, 2)) > 0, 25_000);
     assert.equal((await room.member("Sam")).user_id, id);
     await tap(page, "Stop sharing");
     await page.reload();

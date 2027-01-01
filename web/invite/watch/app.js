@@ -572,9 +572,13 @@ function onGeoError(e) {
 
 const OPEN_ELSEWHERE = android ? "Open the link in Chrome." : "Open the link in Safari.";
 
-function watchGeo() {
+function listen() {
   if (geo.watch != null) navigator.geolocation.clearWatch(geo.watch);
   geo.watch = navigator.geolocation.watchPosition(onFix, onGeoError, { enableHighAccuracy: true, maximumAge: 2_000, timeout: 20_000 });
+}
+
+function watchGeo() {
+  listen();
   // The page only shares while it's awake, so it asks the screen to stay on.
   releaseLock();
   const ask = geo.asks;
@@ -935,10 +939,9 @@ async function start(name, role) {
   timer = setInterval(async () => {
     if (state.ended || document.hidden) return;
     if (++n % 12 === 0) await snapshot();
-    // A phone lying still may report nothing: ask, so others know you're here.
-    if (geo.on && geo.last && Date.now() - geo.last.at > 25_000) {
-      navigator.geolocation.getCurrentPosition(onFix, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 });
-    }
+    // Quiet: a phone lying still may report nothing, and Safari's engine can
+    // stop reporting for good after a reload. Starting over answers both.
+    if (geo.on && geo.last && Date.now() - geo.last.at > 10_000) listen();
     checkArrival();
     drawMap();
     render();

@@ -103,7 +103,7 @@ function openTab(box, code, { share = true, preview = {} } = {}) {
   };
   // A phone says where it is every second, also when it stands still.
   const beat = setInterval(() => {
-    if (tab.fix) for (const ok of [...tab.watches.values()]) ok(tab.fix);
+    if (tab.fix && !tab.deaf) for (const ok of [...tab.watches.values()]) ok(tab.fix);
   }, 1_000);
   define(window.navigator, "geolocation", () => geolocation);
   define(window.navigator, "userAgent", () => box.userAgent);

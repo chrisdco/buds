@@ -202,6 +202,14 @@ describe("a guest in the browser", { concurrency: true }, () => {
     await until("the warning is gone", () => !tab.text().includes("No connection"), 8_000);
   });
 
+  test("the browser stops reporting the location: the page starts it again", async () => {
+    const room = await trip();
+    const { tab } = await sam(room);
+    tab.deaf = true;
+    const first = [...tab.watches.keys()][0];
+    await until("a new watch", () => tab.watches.size === 1 && !tab.watches.has(first), 20_000);
+  });
+
   test("back online behind a locked screen: nothing is sent", async () => {
     const room = await trip();
     const { box, tab, id } = await sam(room);
